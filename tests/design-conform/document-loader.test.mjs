@@ -1,0 +1,404 @@
+import assert from "node:assert/strict";
+import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+import { parseStylesheet } from "../../plugins/stuffbucket/skills/design-conform/scripts/lib/css-model.mjs";
+import {
+  TargetLoadError,
+  loadTarget,
+} from "../../plugins/stuffbucket/skills/design-conform/scripts/lib/document-loader.mjs";
+import {
+  getAttribute,
+  getAttributeSource,
+  nodeId,
+  queryAll,
+  sourceOf,
+  walkElements,
+} from "../../plugins/stuffbucket/skills/design-conform/scripts/lib/dom-utils.mjs";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const loaderDir = path.join(here, "fixtures", "loader");
+const fixture = (...parts) => path.join(loaderDir, ...parts);
+
+const neverFetch = async (url) => {
+  throw new Error(`unexpected network access: ${url}`);
+};
+
+/** Build an injected fetch from a { url: response } table, recording calls. */
+function fakeFetch(table) {
+  const calls = [];
+  const impl = async (url, init = {}) => {
+    calls.push({ url: String(url), init });
+    const entry = table[String(url)];
+    if (!entry) {
+      return makeResponse(404, "not found");
+    }
+    return makeResponse(entry.status ?? 200, entry.body ?? "", entry.headers);
+  };
+  impl.calls = calls;
+  return impl;
+}
+
+function makeResponse(status, body, headers = {}) {
+  const lower = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]));
+  return {
+    status,
+    ok: status >= 200 && status < 300,
+    headers: { get: (name) => lower[name.toLowerCase()] ?? null },
+    text: async () => body,
+  };
+}
+
+const byBasename = (snapshot, name) =>
+  snapshot.stylesheets.find((sheet) => sheet.identity.split(/[\\/]/).pop().split("?")[0] === name);
+
+test("loads file HTML, inline CSS, linked CSS, and recursive same-origin imports", async () => {
+  const htmlPath = fixture("basic", "index.html");
+  const snapshot = await loadTarget(htmlPath, { fetchImpl: neverFetch });
+
+  assert.equal(snapshot.input.kind, "file");
+  assert.equal(snapshot.input.identity, await realpath(htmlPath));
+  assert.equal(snapshot.input.root, path.dirname(await realpath(htmlPath)));
+  assert.match(snapshot.html, /^<!doctype html>/);
+  assert.deepEqual(snapshot.diagnostics, []);
+
+  // Cascade order: imports precede their importer, document order otherwise.
+  assert.deepEqual(
+    snapshot.stylesheets.map((sheet) => [sheet.kind, path.basename(sheet.identity.split("#")[0])]),
+    [
+      ["import", "reset.css"],
+      ["import", "theme.css"],
+      ["link", "main.css"],
+      ["inline", "index.html"],
+    ],
+  );
+  const [reset, theme, main, inline] = snapshot.stylesheets;
+  assert.deepEqual(main.imports, [reset.id, theme.id]);
+  assert.equal(theme.conditions.media, "screen");
+  assert.equal(theme.referrer, main.id);
+  assert.equal(main.referrer, null);
+  assert.ok(snapshot.stylesheets.every((sheet) => sheet.withinRoot === true));
+  assert.equal(new Set(snapshot.stylesheets.map((sheet) => sheet.id)).size, 4);
+
+  const important = main.declarations.find((decl) => decl.prop === "color");
+  assert.equal(important.value, "var(--brand)");
+  assert.equal(important.important, true);
+  assert.equal(important.selector, "a");
+  assert.equal(important.source.file, main.source);
+  assert.equal(important.source.start.line, 4);
+  assert.deepEqual(
+    main.atRules.map((rule) => [rule.name, rule.params]),
+    [
+      ["import", '"reset.css"'],
+      ["import", 'url("./nested/theme.css") screen'],
+    ],
+  );
+
+  const dark = theme.declarations.find((decl) => decl.prop === "--brand");
+  assert.deepEqual(
+    dark.context.map((rule) => [rule.name, rule.params]),
+    [["media", "(prefers-color-scheme: dark)"]],
+  );
+
+  // Inline spans are expressed in document coordinates.
+  const inlineColor = inline.declarations.find((decl) => decl.prop === "color");
+  assert.equal(inlineColor.source.file, snapshot.input.identity);
+  assert.equal(inlineColor.source.start.line, 8);
+  assert.equal(inlineColor.source.start.column, 15);
+  assert.equal(inlineColor.source.start.offset, snapshot.html.indexOf("color: #123456"));
+
+  assert.equal(snapshot.nodes.length, walkElements(snapshot.document).length);
+  const paragraph = queryAll(snapshot.document, "p.inline");
+  assert.equal(paragraph.length, 1);
+  assert.equal(getAttribute(queryAll(snapshot.document, "main")[0], "ID"), "app");
+
+  // Scripts are recorded and never fetched or executed.
+  assert.equal(snapshot.scripts.length, 2);
+  assert.equal(snapshot.scripts[0].src, "js/app.js");
+  assert.equal(snapshot.scripts[0].inline, false);
+  assert.equal(snapshot.scripts[0].defer, true);
+  assert.equal(snapshot.scripts[0].resolved, path.join(path.dirname(await realpath(htmlPath)), "js", "app.js"));
+  assert.equal(snapshot.scripts[1].inline, true);
+  assert.equal(snapshot.scripts[1].src, null);
+
+  assert.equal(snapshot.capabilities.staticDocument, true);
+  assert.equal(snapshot.capabilities.runtimeDom, false);
+  assert.equal(snapshot.capabilities.layout, false);
+  assert.deepEqual(snapshot.capabilities.unavailableStylesheets, []);
+  assert.equal(snapshot.capabilities.applicationShell.probable, false);
+});
+
+test("deduplicates stylesheet URLs and terminates import cycles", async () => {
+  const snapshot = await loadTarget(fixture("cycle", "index.html"), { fetchImpl: neverFetch });
+
+  assert.deepEqual(
+    snapshot.stylesheets.map((sheet) => path.basename(sheet.identity)),
+    ["b.css", "a.css"],
+  );
+  const [b, a] = snapshot.stylesheets;
+  assert.deepEqual(a.imports, [b.id]);
+  assert.deepEqual(b.imports, []);
+
+  const codes = snapshot.diagnostics.map((diagnostic) => diagnostic.code).sort();
+  assert.deepEqual(codes, ["duplicate-stylesheet", "duplicate-stylesheet", "import-cycle"]);
+  const cycle = snapshot.diagnostics.find((diagnostic) => diagnostic.code === "import-cycle");
+  assert.equal(cycle.severity, "notice");
+  assert.equal(path.basename(cycle.source.file), "b.css");
+});
+
+test("records cross-origin CSS as unavailable unless explicitly supplied", async () => {
+  const htmlPath = fixture("cross-origin", "index.html");
+
+  const plain = await loadTarget(htmlPath, { fetchImpl: neverFetch });
+  assert.deepEqual(plain.stylesheets.map((sheet) => path.basename(sheet.identity)), ["local.css"]);
+  assert.deepEqual(
+    plain.capabilities.unavailableStylesheets.map(({ href, reason, referrer }) => ({ href, reason, referrer })),
+    [
+      { href: "https://cdn.example.test/lib.css", reason: "cross-origin", referrer: null },
+      {
+        href: "https://cdn.example.test/more.css",
+        reason: "cross-origin",
+        referrer: plain.stylesheets[0].id,
+      },
+    ],
+  );
+  assert.ok(plain.capabilities.unavailableStylesheets.every((entry) => entry.conditional === false));
+  assert.ok(plain.diagnostics.some((diagnostic) => diagnostic.code === "stylesheet-unavailable"));
+
+  const fetchImpl = fakeFetch({
+    "https://cdn.example.test/lib.css": { body: ".lib { color: red; }" },
+  });
+  const supplied = await loadTarget(htmlPath, {
+    extraStylesheets: ["https://cdn.example.test/lib.css"],
+    fetchImpl,
+  });
+  assert.deepEqual(fetchImpl.calls.map((call) => call.url), ["https://cdn.example.test/lib.css"]);
+  assert.equal(fetchImpl.calls[0].init.redirect, "manual");
+  const lib = supplied.stylesheets.find((sheet) => sheet.identity === "https://cdn.example.test/lib.css");
+  assert.equal(lib.kind, "link");
+  assert.equal(lib.supplied, true);
+  assert.equal(lib.withinRoot, false);
+  assert.equal(lib.declarations[0].prop, "color");
+  assert.deepEqual(
+    supplied.capabilities.unavailableStylesheets.map((entry) => entry.href),
+    ["https://cdn.example.test/more.css"],
+  );
+
+  // A supplied sheet that the document never references is still analyzed.
+  const extra = fixture("basic", "css", "reset.css");
+  const withLocal = await loadTarget(htmlPath, { extraStylesheets: [extra], fetchImpl: neverFetch });
+  const resetSheet = byBasename(withLocal, "reset.css");
+  assert.equal(resetSheet.kind, "supplied");
+  assert.equal(resetSheet.supplied, true);
+  assert.equal(resetSheet.withinRoot, false);
+});
+
+test("throws an operational error for a missing required same-origin stylesheet", async () => {
+  await assert.rejects(
+    loadTarget(fixture("missing", "index.html"), { fetchImpl: neverFetch }),
+    (error) => {
+      assert.ok(error instanceof TargetLoadError);
+      assert.equal(error.code, "STYLESHEET_UNAVAILABLE");
+      assert.match(error.message, /nope\.css/);
+      assert.equal(path.basename(error.identity), "nope.css");
+      return true;
+    },
+  );
+
+  await assert.rejects(loadTarget(fixture("missing", "absent.html"), { fetchImpl: neverFetch }), (error) => {
+    assert.ok(error instanceof TargetLoadError);
+    assert.equal(error.code, "TARGET_UNREADABLE");
+    return true;
+  });
+
+  const fetchImpl = fakeFetch({
+    "https://site.test/index.html": { body: '<link rel="stylesheet" href="/s.css"><p>x</p>' },
+  });
+  await assert.rejects(loadTarget("https://site.test/index.html", { fetchImpl }), (error) => {
+    assert.equal(error.code, "STYLESHEET_UNAVAILABLE");
+    assert.match(error.message, /404/);
+    return true;
+  });
+
+  // A conditional import cannot be shown to affect the selected scheme, so it
+  // is recorded for the report layer instead of failing the whole run.
+  const dir = await mkdtemp(path.join(os.tmpdir(), "dc-cond-"));
+  try {
+    await writeFile(path.join(dir, "index.html"), '<link rel="stylesheet" href="a.css"><p>x</p>');
+    await writeFile(path.join(dir, "a.css"), '@import url("dark.css") (prefers-color-scheme: dark);\na{color:red}');
+    const snapshot = await loadTarget(path.join(dir, "index.html"), { fetchImpl: neverFetch });
+    assert.equal(snapshot.stylesheets.length, 1);
+    const [entry] = snapshot.capabilities.unavailableStylesheets;
+    assert.equal(entry.reason, "not-found");
+    assert.equal(entry.conditional, true);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("loads URL targets through the injected fetch and never follows redirects off-origin", async () => {
+  const fetchImpl = fakeFetch({
+    "https://site.test/app/index.html": {
+      body: '<link rel="stylesheet" href="s.css"><link rel="stylesheet" href="hop.css"><p>x</p>',
+    },
+    "https://site.test/app/s.css": { body: "@import '/shared.css';\n.s { color: red; }" },
+    "https://site.test/shared.css": { body: ".shared { color: blue; }" },
+    "https://site.test/app/hop.css": {
+      status: 302,
+      headers: { location: "https://evil.test/x.css" },
+    },
+  });
+  const snapshot = await loadTarget("https://site.test/app/index.html", { fetchImpl });
+
+  assert.equal(snapshot.input.kind, "url");
+  assert.equal(snapshot.input.root, "https://site.test");
+  assert.equal(snapshot.input.identity, "https://site.test/app/index.html");
+  assert.deepEqual(
+    snapshot.stylesheets.map((sheet) => sheet.identity),
+    ["https://site.test/shared.css", "https://site.test/app/s.css"],
+  );
+  assert.ok(fetchImpl.calls.every((call) => !call.url.startsWith("https://evil.test")));
+  assert.deepEqual(
+    snapshot.capabilities.unavailableStylesheets.map(({ href, reason }) => ({ href, reason })),
+    [{ href: "hop.css", reason: "cross-origin-redirect" }],
+  );
+});
+
+test("preserves source locations for UTF-8 BOM and CRLF input", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "dc-bom-"));
+  try {
+    const html =
+      '﻿<!doctype html>\r\n<html><head><link rel="stylesheet" href="x.css"><style>\r\n.a {\r\n  color: red;\r\n}\r\n</style></head><body>\r\n<p id="x">hi</p></body></html>';
+    await writeFile(path.join(dir, "index.html"), html, "utf8");
+    await writeFile(path.join(dir, "x.css"), "﻿.b {\r\n  color: blue;\r\n}\r\n", "utf8");
+
+    const snapshot = await loadTarget(path.join(dir, "index.html"), { fetchImpl: neverFetch });
+
+    assert.equal(snapshot.input.bom, true);
+    assert.ok(!snapshot.html.startsWith("﻿"));
+    assert.equal(snapshot.html.startsWith("<!doctype html>\r\n"), true);
+
+    const [p] = queryAll(snapshot.document, "p");
+    const span = sourceOf(p);
+    assert.equal(span.file, snapshot.input.identity);
+    assert.deepEqual(span.start, { line: 7, column: 1, offset: snapshot.html.indexOf("<p id") });
+    assert.deepEqual(span.end, { line: 7, column: 17, offset: snapshot.html.indexOf("</body>") });
+    assert.equal(getAttributeSource(p, "id").start.offset, snapshot.html.indexOf('id="x"'));
+
+    const external = snapshot.stylesheets.find((sheet) => sheet.kind === "link");
+    assert.equal(external.bom, true);
+    assert.ok(!external.text.startsWith("﻿"));
+    const blue = external.declarations[0];
+    assert.deepEqual(blue.source.start, { line: 2, column: 3, offset: external.text.indexOf("color") });
+
+    const inline = snapshot.stylesheets.find((sheet) => sheet.kind === "inline");
+    const red = inline.declarations[0];
+    assert.deepEqual(red.source.start, { line: 4, column: 3, offset: snapshot.html.indexOf("color: red") });
+    assert.equal(snapshot.html.slice(red.source.start.offset, red.source.end.offset), "color: red;");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("detects a probable client-rendered application shell", async () => {
+  const shell = await loadTarget(fixture("shell", "index.html"), { fetchImpl: neverFetch });
+  assert.equal(shell.capabilities.applicationShell.probable, true);
+  assert.ok(shell.capabilities.applicationShell.signals.includes("empty-mount-point"));
+  assert.ok(shell.capabilities.applicationShell.signals.includes("noscript-required"));
+  assert.equal(shell.scripts[0].type, "module");
+  assert.equal(shell.scripts[0].module, true);
+  assert.ok(
+    shell.capabilities.unsupportedFeatures.some((entry) => entry.feature === "client-rendered-shell"),
+  );
+  const warning = shell.diagnostics.find((diagnostic) => diagnostic.code === "application-shell");
+  assert.equal(warning.severity, "warning");
+
+  const staticPage = await loadTarget(fixture("shell", "static.html"), { fetchImpl: neverFetch });
+  assert.equal(staticPage.capabilities.applicationShell.probable, false);
+  assert.deepEqual(staticPage.capabilities.unsupportedFeatures, []);
+});
+
+test("preserves resolved source identity and target root so containment can be checked", async () => {
+  const snapshot = await loadTarget(fixture("contain", "site", "index.html"), { fetchImpl: neverFetch });
+  const root = path.dirname(await realpath(fixture("contain", "site", "index.html")));
+
+  assert.equal(snapshot.input.root, root);
+  assert.equal(snapshot.input.base, pathToFileURL(snapshot.input.identity).href);
+  const [sheet] = snapshot.stylesheets;
+  assert.equal(sheet.identity, path.join(path.dirname(root), "outside.css"));
+  assert.equal(sheet.withinRoot, false);
+  assert.equal(sheet.href, "../outside.css");
+  // Reading is not refused here; the report layer decides what to do.
+  assert.equal(sheet.declarations[0].prop, "color");
+});
+
+test("DOM helpers give stable ids, case-insensitive attributes, and skip template contents", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "dc-dom-"));
+  try {
+    const file = path.join(dir, "index.html");
+    await writeFile(
+      file,
+      '<!doctype html><div ID="a" Class="x y"><span class="x">1</span></div><template><p class="x">hidden</p></template><p class="x">2</p>',
+    );
+    const first = await loadTarget(file, { fetchImpl: neverFetch });
+    const second = await loadTarget(file, { fetchImpl: neverFetch });
+
+    const ids = (snapshot) => walkElements(snapshot.document).map((node) => `${node.name}:${nodeId(node)}`);
+    assert.deepEqual(ids(first), ids(second));
+    assert.deepEqual(
+      walkElements(first.document).map((node) => node.name),
+      ["html", "head", "body", "div", "span", "template", "p"],
+    );
+    assert.equal(new Set(ids(first)).size, ids(first).length);
+
+    const matches = queryAll(first.document, ".x");
+    assert.deepEqual(matches.map((node) => node.name), ["div", "span", "p"]);
+    assert.equal(getAttribute(matches[0], "class"), "x y");
+    assert.equal(getAttribute(matches[0], "missing"), null);
+    assert.equal(nodeId(matches[0]), nodeId(queryAll(second.document, "div")[0]));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("parseStylesheet retains spans for declarations, rules, and at-rules and reports syntax errors", () => {
+  const model = parseStylesheet({
+    id: "s",
+    source: "/x/y.css",
+    text: '@font-face { font-family: "F"; }\n@media print { a { color: red !important; } }\n.b { --x: 1px }',
+  });
+  assert.equal(model.id, "s");
+  assert.equal(model.source, "/x/y.css");
+  assert.equal(model.parsed, true);
+
+  const face = model.declarations.find((decl) => decl.prop === "font-family");
+  assert.equal(face.context[0].name, "font-face");
+  assert.equal(face.selector, null);
+
+  const red = model.declarations.find((decl) => decl.prop === "color");
+  assert.equal(red.important, true);
+  assert.equal(red.value, "red");
+  assert.equal(red.selector, "a");
+  assert.deepEqual(red.context.map((rule) => rule.name), ["media"]);
+  assert.deepEqual(red.source.start, { line: 2, column: 20, offset: 52 });
+
+  const custom = model.declarations.find((decl) => decl.prop === "--x");
+  assert.equal(custom.custom, true);
+  assert.equal(custom.value, "1px");
+  assert.deepEqual(model.rules.map((rule) => rule.selector), ["a", ".b"]);
+  assert.deepEqual(model.atRules.map((rule) => rule.name), ["font-face", "media"]);
+  assert.deepEqual(
+    model.declarations.map((decl) => decl.order),
+    [0, 1, 2],
+  );
+
+  const broken = parseStylesheet({ id: "bad", source: "/x/bad.css", text: "a { color: red" });
+  assert.equal(broken.parsed, false);
+  assert.equal(broken.diagnostics[0].code, "css-parse-error");
+  assert.equal(broken.diagnostics[0].severity, "error");
+  assert.equal(broken.diagnostics[0].source.start.line, 1);
+  assert.deepEqual(broken.declarations, []);
+});

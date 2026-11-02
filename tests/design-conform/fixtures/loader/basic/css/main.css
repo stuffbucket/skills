@@ -1,0 +1,4 @@
+@import "reset.css";
+@import url("./nested/theme.css") screen;
+:root { --brand: #0a0; }
+a { color: var(--brand) !important; }
