@@ -489,10 +489,14 @@ function createNamer(elements) {
 
   return function nameOf(element) {
     const state = { unresolved: false };
-    const result = (text) => ({ name: collapse(text), unresolved: state.unresolved });
+    // `brokenLabelledby`: aria-labelledby is non-empty and every id is missing,
+    // which markup reports as html/broken-aria-labelledby on this same node.
+    const ids = tokens(getAttribute(element, "aria-labelledby"));
+    const brokenLabelledby = ids.length > 0 && ids.every((id) => !byId.has(id));
+    const result = (text) => ({ name: collapse(text), unresolved: state.unresolved, brokenLabelledby });
 
     // Missing ids are a markup finding; here they simply contribute nothing.
-    const referenced = tokens(getAttribute(element, "aria-labelledby"))
+    const referenced = ids
       .map((id) => byId.get(id))
       .filter(Boolean)
       .map((reference) => getAttribute(reference, "aria-label")?.trim() || contentText(reference, state));
@@ -771,10 +775,11 @@ export function analyzeSemantics(context) {
       }
     }
 
-    // 8. Accessible names the validator configuration does not check.
+    // 8. Accessible names the validator configuration does not check. A name that is
+    //    missing only because every aria-labelledby id is absent is markup's finding.
     if (needsName(element) && !namedByValidator.has(element)) {
-      const { name, unresolved } = nameOf(element);
-      if (!name) {
+      const { name, unresolved, brokenLabelledby } = nameOf(element);
+      if (!name && !brokenLabelledby) {
         custom("missing-accessible-name", element, {
           message: `${describeElement(element)} has no accessible name`,
           value: describeElement(element),

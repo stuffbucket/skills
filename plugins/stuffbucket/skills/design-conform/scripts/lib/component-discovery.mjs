@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 
+import { parse as parseSelector } from "css-what";
+
 import { getAttribute, nodeId, queryAll, walkElements } from "./dom-utils.mjs";
 
 /**
@@ -499,6 +501,92 @@ function deepFreeze(value) {
 }
 
 /**
+ * Pseudo-classes whose result depends only on the static tree. Everything else
+ * is refused: runtime state (`:hover`, `:focus-within`, `:visited`, `:target`,
+ * `:checked`) would match nothing statically and silently check nothing, and
+ * css-select's text and jQuery extensions (`:contains`, `:icontains`,
+ * `:button`, `:input`, `:header`) are not standard CSS.
+ */
+const STATIC_PSEUDOS = new Set([
+  "not", "is", "where", "has", "root", "empty",
+  "first-child", "last-child", "only-child", "first-of-type", "last-of-type", "only-of-type",
+  "nth-child", "nth-last-child", "nth-of-type", "nth-last-of-type",
+]);
+const SELECTOR_LISTS = new Set(["not", "is", "where", "has"]);
+const NTH_PSEUDOS = new Set(["nth-child", "nth-last-child", "nth-of-type", "nth-last-of-type"]);
+const NTH_FORMULA = /^\s*(?:odd|even|[+-]?\d*n(?:\s*[+-]\s*\d+)?|[+-]?\d+)\s*$/i;
+const COMBINATORS = new Set(["descendant", "child", "sibling", "adjacent"]);
+
+/**
+ * Reason a parsed selector list is not static standard CSS, or null when it is.
+ * `relative` permits a leading combinator, as inside `:has()`.
+ */
+function staticSelectorProblem(list, relative) {
+  if (list.length === 0) {
+    return "selector is empty";
+  }
+  for (const sequence of list) {
+    if (sequence.length === 0) {
+      return "selector list contains an empty selector";
+    }
+    for (const [index, token] of sequence.entries()) {
+      if (token.type === "parent" || token.type === "column-combinator") {
+        return `the ${token.type} combinator is not standard CSS`;
+      }
+      if (COMBINATORS.has(token.type)) {
+        if (index === sequence.length - 1) {
+          return "selector ends with a dangling combinator";
+        }
+        if (index === 0 && !relative) {
+          return "selector starts with a combinator";
+        }
+        continue;
+      }
+      if (token.namespace) {
+        return `namespace prefix "${token.namespace}|" is not supported`;
+      }
+      if (token.type === "pseudo-element") {
+        return `::${token.name} is a pseudo-element, which never matches a document node`;
+      }
+      if (token.type === "pseudo") {
+        if (!STATIC_PSEUDOS.has(token.name)) {
+          return `:${token.name} is not a static standard pseudo-class`;
+        }
+        if (SELECTOR_LISTS.has(token.name)) {
+          const nested = Array.isArray(token.data) ? staticSelectorProblem(token.data, token.name === "has") : `:${token.name}() requires a selector list`;
+          if (nested) {
+            return nested;
+          }
+        } else if (NTH_PSEUDOS.has(token.name)) {
+          if (typeof token.data !== "string" || !NTH_FORMULA.test(token.data)) {
+            return `:${token.name}(${token.data ?? ""}) is not a supported An+B formula`;
+          }
+        } else if (token.data !== null) {
+          return `:${token.name} does not take an argument`;
+        }
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Reason a contract selector cannot be evaluated as static standard CSS, or
+ * null when it can. Only accepted selectors are passed to css-select.
+ * @param {string} selector
+ * @returns {string | null}
+ */
+export function staticSelectorError(selector) {
+  let list;
+  try {
+    list = parseSelector(selector);
+  } catch (error) {
+    return error.message;
+  }
+  return staticSelectorProblem(list, false);
+}
+
+/**
  * Match reviewed contract selectors through css-select. A selector the matcher
  * cannot evaluate is recorded as unresolved; it never matches by guesswork.
  *
@@ -511,6 +599,11 @@ export function matchContractComponents(document, components) {
   const matches = new Map();
   const unresolved = [];
   for (const component of components ?? []) {
+    const problem = staticSelectorError(component.selector);
+    if (problem) {
+      unresolved.push({ name: component.name, selector: component.selector, reason: problem });
+      continue;
+    }
     let nodes;
     try {
       nodes = queryAll(document, component.selector);

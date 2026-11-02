@@ -130,12 +130,22 @@ test("reports missing labels, accessible names, document language, and empty con
   const unnamed = byRule(findings, "semantics/missing-accessible-name");
   assert.deepEqual(
     unnamed.map((finding) => finding.nodeId),
-    ["#email", "#plan", "#bio", "#nickname", '[role="checkbox"]', "svg.untitled"].map((selector) => idOf(target, selector)),
+    ["#email", "#plan", "#bio", "#nickname", '[role="checkbox"]', "#empty-ref-input", "svg.untitled"].map((selector) => idOf(target, selector)),
   );
   assert.ok(unnamed.every((finding) => finding.severity === "warning" && finding.evidence === "source"));
 
+  // When every aria-labelledby id is missing and nothing else names the node, markup's
+  // html/broken-aria-labelledby is the one finding; an existing but empty reference is not markup's.
+  const markupFindings = analyzeMarkup({ target, htmlValidation });
+  for (const selector of ["#broken-ref", "#broken-button"]) {
+    const id = idOf(target, selector);
+    assert.deepEqual(byRule(atNode(findings, id), "semantics/missing-accessible-name"), [], selector);
+    assert.equal(byRule(atNode(markupFindings, id), "html/broken-aria-labelledby").length, 1, selector);
+  }
+  assert.deepEqual(byRule(atNode(markupFindings, idOf(target, "#empty-ref-input")), "html/broken-aria-labelledby"), []);
+
   // Labelled controls are named; hidden inputs and submit buttons need no label.
-  for (const selector of ["#first", "label > input", '[aria-label="Search"]', "[aria-labelledby]", "input[title]", '[type="hidden"]', '[type="submit"]', '[role="switch"]', "svg.titled"]) {
+  for (const selector of ["#first", "label > input", '[aria-label="Search"]', '[aria-labelledby="phone-label"]', "input[title]", '[type="hidden"]', '[type="submit"]', '[role="switch"]', "svg.titled"]) {
     assert.deepEqual(byRule(atNode(findings, idOf(target, selector)), "semantics/missing-accessible-name"), [], selector);
   }
 
@@ -445,4 +455,66 @@ test("emits project component verdicts for reviewed contract mappings", async ()
   assert.deepEqual(components.unresolved.map((entry) => entry.name), ["legacy-widget"]);
   // Mapped selectors are not re-suggested.
   assert.ok(!components.suggestions.some((suggestion) => suggestion.selector === ".promo-panel"));
+});
+
+test("accepts only static standard CSS as contract selector authority", async () => {
+  const mapping = (name, selector, extra = {}) => ({ name, selector, ...extra });
+  const design = {
+    ...createDiscoveryDesign(),
+    mode: "conformance",
+    source: "/virtual/.design-conform.json",
+    components: [
+      // Runtime-state pseudos match zero nodes statically, which would silently check nothing.
+      mapping("hover-button", "button:hover", { requires: ["accessible-name"] }),
+      mapping("focus-region", "main:focus-within", { allowedElements: ["main"] }),
+      mapping("visited-link", "a:visited"),
+      mapping("target-panel", "section:target"),
+      // css-select text and jQuery extensions currently match and would become authoritative.
+      mapping("text-card", 'div:contains("Inferred only")', { allowedElements: ["section"] }),
+      mapping("jquery-button", ":button", { allowedElements: ["div"] }),
+      mapping("nested-text", 'main :is(div:icontains("inferred"))', { allowedElements: ["section"] }),
+      // Malformed or relative selectors.
+      mapping("dangling", "nav >", { allowedElements: ["div"] }),
+      mapping("leading", "> a", { allowedElements: ["div"] }),
+      mapping("trailing-list", "nav,"),
+      mapping("blank", "   "),
+      mapping("pseudo-element", "p::before"),
+      mapping("nth-of", "div:nth-child(2 of .card)"),
+      // Supported static structural selectors.
+      mapping("first-promo", ".promo-panel:first-of-type", { requires: ["accessible-name"] }),
+      mapping("crumbs", "nav:has(> a):not([hidden])", { allowedElements: ["nav"] }),
+    ],
+  };
+  const { target, components, findings } = await analyze("contract.html", design);
+
+  const rejected = [
+    "hover-button", "focus-region", "visited-link", "target-panel", "text-card", "jquery-button",
+    "nested-text", "dangling", "leading", "trailing-list", "blank", "pseudo-element", "nth-of",
+  ];
+  assert.deepEqual(components.unresolved.map((entry) => entry.name), rejected);
+  const unresolved = byRule(findings, "component/unresolved-selector");
+  assert.deepEqual(unresolved.map((finding) => finding.component.name).sort(), [...rejected].sort());
+  assert.ok(unresolved.every((finding) => finding.evidence === "unresolved" && finding.nodeId === null));
+  assert.match(unresolved.find((finding) => finding.component.name === "hover-button").message, /:hover/);
+  // Rejection happens before css-select, so the reason is the static validator's.
+  assert.match(unresolved.find((finding) => finding.component.name === "nth-of").message, /An\+B/);
+  assert.match(unresolved.find((finding) => finding.component.name === "dangling").message, /dangling combinator/);
+
+  // Rejected selectors never match: the inferred cards stay non-authoritative with no verdicts.
+  for (const node of queryAll(target.document, "div.card")) {
+    const candidate = candidateFor(components, nodeId(node));
+    assert.equal(candidate.authoritative, false);
+    assert.ok(candidate.evidence.every((entry) => entry.kind !== "contract"));
+    assert.deepEqual(atNode(findings, nodeId(node)), []);
+  }
+  assert.deepEqual(byRule(findings, "component/disallowed-element"), []);
+
+  // Supported structural pseudos resolve and produce verdicts.
+  const firstPromo = idOf(target, ".promo-panel:not([aria-label])");
+  assert.equal(candidateFor(components, firstPromo).identity, "first-promo");
+  assert.deepEqual(
+    byRule(findings, "component/missing-accessible-name").map((finding) => [finding.nodeId, finding.component.name]),
+    [[firstPromo, "first-promo"]],
+  );
+  assert.equal(candidateFor(components, idOf(target, "nav.breadcrumbs")).identity, "crumbs");
 });
