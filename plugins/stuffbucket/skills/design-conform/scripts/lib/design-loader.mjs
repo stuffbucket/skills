@@ -158,13 +158,19 @@ async function loadSource(declared, contractDir, readFile) {
   return { source, bytes };
 }
 
-function authorityFor(domain, theme, sources) {
-  const canonical = sources.filter(
-    (source) => source.role === "canonical" && source.domains.includes(domain) && source.themes.includes(theme),
+function coveringSources(role, domain, theme, sources) {
+  return sources.filter(
+    (source) => source.role === role && source.domains.includes(domain) && source.themes.includes(theme),
   );
+}
+
+function authorityFor(canonical, supplemental) {
   const sourceIds = canonical.map((source) => source.id);
   if (canonical.length === 0) return { status: "not-configured", sourceIds };
-  const open = canonical.length > 1 || canonical.some((source) => source.status === "unreadable");
+  const open =
+    canonical.length > 1 ||
+    supplemental.length > 0 ||
+    canonical.some((source) => source.status === "unreadable");
   return { status: open ? "blocked" : "canonical", sourceIds };
 }
 
@@ -231,8 +237,22 @@ export async function loadDesignContract(filePath, { readFile = fsReadFile } = {
   const authorityByTheme = new Map(themeNames.map((name) => [name, {}]));
   for (const domain of DESIGN_DOMAINS) {
     for (const name of themeNames) {
-      const authority = authorityFor(domain, name, sources);
+      const canonical = coveringSources("canonical", domain, name, sources);
+      // Version 1 has no namespace semantics: supplemental sources must be disjoint from
+      // canonical sources by domain and theme.
+      const supplemental = canonical.length > 0 ? coveringSources("supplemental", domain, name, sources) : [];
+      const authority = authorityFor(canonical, supplemental);
       authorityByTheme.get(name)[domain] = authority;
+      if (supplemental.length > 0) {
+        diagnostics.push({
+          severity: "error",
+          domain,
+          theme: name,
+          code: "supplemental-overlap",
+          message: `Supplemental sources overlap canonical ${domain} authority for the ${name} theme: ${supplemental.map((source) => source.id).join(", ")}`,
+          sourceIds: [...authority.sourceIds, ...supplemental.map((source) => source.id)],
+        });
+      }
       if (authority.sourceIds.length > 1) {
         diagnostics.push({
           severity: "error",

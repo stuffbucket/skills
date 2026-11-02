@@ -134,6 +134,50 @@ test("rejects duplicate canonical authority in one domain and theme", async () =
   assert.deepEqual(roles.sources.map((s) => s.role), ["canonical", "generated", "supplemental"]);
 });
 
+test("blocks supplemental sources that overlap canonical authority by domain and theme", async () => {
+  const contract = {
+    schemaVersion: 1,
+    name: "Supplemental",
+    themes: ["light", "dark"],
+    sources: [
+      { id: "core", role: "canonical", type: "inline", domains: ["color"], tokens: { "--color-a": "#000" } },
+      { id: "extra", role: "supplemental", type: "inline", domains: ["color"], themes: ["light"], tokens: { "--color-b": "#fff" } },
+      { id: "type", role: "canonical", type: "inline", domains: ["typography"], tokens: { "--font-a": "serif" } },
+      { id: "extra-dark", role: "supplemental", type: "inline", domains: ["color"], themes: ["dark"], tokens: { "--color-c": "#eee" } },
+    ],
+  };
+  const contractPath = "/virtual/.design-conform.json";
+  const snapshot = await loadDesignContract(contractPath, {
+    readFile: async () => Buffer.from(JSON.stringify(contract)),
+  });
+
+  // Both supplemental color sources overlap the all-theme canonical color source, one per theme.
+  assert.deepEqual(
+    snapshot.diagnostics.map(({ severity, domain, theme, code, sourceIds }) => ({ severity, domain, theme, code, sourceIds })),
+    [
+      { severity: "error", domain: "color", theme: "light", code: "supplemental-overlap", sourceIds: ["core", "extra"] },
+      { severity: "error", domain: "color", theme: "dark", code: "supplemental-overlap", sourceIds: ["core", "extra-dark"] },
+    ],
+  );
+  for (const theme of snapshot.themes) {
+    assert.equal(theme.authority.color.status, "blocked");
+    assert.equal(theme.authority.typography.status, "canonical");
+  }
+
+  // Supplemental sources in a theme or domain with no canonical source are disjoint and fine.
+  const disjoint = { ...contract, sources: [
+    { id: "core", role: "canonical", type: "inline", domains: ["color"], themes: ["light"], tokens: { "--color-a": "#000" } },
+    { id: "extra", role: "supplemental", type: "inline", domains: ["color"], themes: ["dark"], tokens: { "--color-b": "#fff" } },
+    { id: "type-extra", role: "supplemental", type: "inline", domains: ["typography"], tokens: { "--font-b": "serif" } },
+  ] };
+  const clean = await loadDesignContract(contractPath, {
+    readFile: async () => Buffer.from(JSON.stringify(disjoint)),
+  });
+  assert.deepEqual(clean.diagnostics, []);
+  assert.equal(clean.themes[0].authority.color.status, "canonical");
+  assert.equal(clean.themes[1].authority.color.status, "not-configured");
+});
+
 test("keeps independent domains available when one canonical domain is invalid", async () => {
   const snapshot = await loadDesignContract(invalid("duplicate-authority.json"));
   const authority = (theme, domain) => theme.authority[domain];
