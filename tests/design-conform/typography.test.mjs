@@ -3,7 +3,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { analyzeColors } from "../../plugins/stuffbucket/skills/design-conform/scripts/lib/colors.mjs";
+import { analyzeColors, inventoryColors } from "../../plugins/stuffbucket/skills/design-conform/scripts/lib/colors.mjs";
 import {
   createDiscoveryDesign,
   loadDesignContract,
@@ -474,4 +474,55 @@ test("keeps configured stack policy separate from blocked token authority", asyn
   for (const rule of TOKEN_RULES) {
     assert.deepEqual(byRule(bypass.findings, rule), [], `${rule} withheld for bypass.html`);
   }
+});
+
+test("owns canonical tokens without typography patterns only when their kind is typographic", async () => {
+  const design = await loadDesignContract(fixture("design-mixed", ".design-conform.json"));
+  assert.deepEqual(design.tokenPatterns, { color: [], typography: [] });
+  const { findings } = await analyze("mixed.html", { design });
+  findings.forEach(assertActionable);
+
+  // Spacing, radius, shadow, z-index, duration, and (unresolved) color tokens in a shared
+  // color/typography source never become typography drift, bypass, or canonical notices.
+  assert.deepEqual(
+    findings.map((finding) => [finding.rule, finding.token, finding.selector, finding.scheme]),
+    [
+      ["typography/token-value-drift", "--font-size-base", ":root", null],
+      ["typography/token-value-drift", "--font-sans", ":root", null],
+      ["typography/token-bypass", "--font-size-base", ".a", null],
+    ],
+  );
+  for (const name of ["--color-bg", "--color-text", "--space-4", "--radius-sm", "--shadow-1", "--z-modal", "--duration-fast"]) {
+    assert.ok(!findings.some((finding) => finding.token === name || finding.actual.property === name), name);
+  }
+});
+
+test("reports undeclared typography tokens only in canonical schemes", async () => {
+  const design = await loadDesignContract(fixture("design-light-only", ".design-conform.json"));
+  assert.equal(design.themes.find((theme) => theme.name === "dark").authority.typography.status, "not-configured");
+  const { findings, context } = await analyze("light-only.html", { design });
+  findings.forEach(assertActionable);
+  assert.deepEqual(
+    byRule(findings, "typography/undeclared-token").map((finding) => [finding.token, finding.scheme]),
+    [["--font-size-extra", "light"]],
+    "dark has no canonical typography authority, so no dark verdict",
+  );
+  assert.deepEqual(typographyChecks(context).tokens.schemes, { light: "canonical", dark: "not-configured" });
+  assert.equal(typographyChecks(context).tokens.status, "partial");
+});
+
+test("keeps family tokens named after color keywords out of color analysis", async () => {
+  const { findings, target, context } = await analyze("named-colors.html");
+  findings.forEach(assertActionable);
+  assert.deepEqual(
+    byRule(findings, "typography/off-stack").map((finding) => [finding.selector, finding.actual.family]),
+    [
+      [".display", "Coral"],
+      [".alt", "Tomato Sans"],
+    ],
+  );
+  assert.deepEqual(analyzeColors(context), []);
+  const discovery = { target, design: createDiscoveryDesign() };
+  assert.deepEqual(analyzeColors(discovery), []);
+  assert.deepEqual(inventoryColors(discovery).literals, [], "Coral and Tomato are family names, not color literals");
 });

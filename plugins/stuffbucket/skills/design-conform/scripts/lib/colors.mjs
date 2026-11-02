@@ -8,7 +8,16 @@ import {
 import { isFunctionNode, isSimpleBlockNode, isTokenNode, isWhiteSpaceOrCommentNode } from "@csstools/css-parser-algorithms";
 import { isTokenComma, isTokenHash, isTokenIdent } from "@csstools/css-tokenizer";
 
-import { parseStylesheet } from "./css-model.mjs";
+import {
+  applicableSchemes,
+  canonicalSheets,
+  createCollector,
+  findingFactory,
+  malformedOutcome,
+  memoizeByContext,
+  referenceOutcome as domainReferenceOutcome,
+  unresolvedOutcome as domainUnresolvedOutcome,
+} from "./domain-analysis.mjs";
 import {
   collectRootTokens,
   declarationApplicability,
@@ -158,6 +167,9 @@ export function parseCssColor(value, { scheme } = {}) {
 }
 
 const isNamedFunction = (node, name) => isFunctionNode(node) && node.getName().toLowerCase() === name;
+
+/** True when a whole value (per scheme, after `light-dark()`) is one statically known color. */
+const isWholeColor = (value, schemes) => schemes.some((scheme) => parseCssColor(value, { scheme }) !== null);
 
 const containsVar = (node) =>
   (isFunctionNode(node) || isSimpleBlockNode(node)) &&
@@ -321,49 +333,8 @@ function normalizeIdentityToken(name) {
   return trimmed.startsWith("--") ? trimmed : `--${trimmed}`;
 }
 
-/** Canonical color sources of a design snapshot as stylesheet models. */
-function canonicalSheets(design) {
-  const sheets = [];
-  const problems = [];
-  for (const source of design.sources ?? []) {
-    if (source.role !== "canonical" || !source.domains.includes("color") || source.status !== "loaded") continue;
-    if (source.type === "css") {
-      const sheet = parseStylesheet({ id: `design:${source.id}`, text: source.text, source: source.path });
-      if (!sheet.parsed) problems.push({ source, diagnostic: sheet.diagnostics[0] });
-      sheets.push(Object.assign(sheet, { conditions: null, themes: [...source.themes] }));
-    } else {
-      const at = { line: null, column: null, offset: null };
-      sheets.push({
-        id: `design:${source.id}`,
-        source: design.source,
-        conditions: null,
-        themes: [...source.themes],
-        atRules: [],
-        declarations: Object.entries(source.tokens ?? {}).map(([prop, value], order) => ({
-          prop,
-          value,
-          important: false,
-          custom: true,
-          selector: ":root",
-          context: [],
-          order,
-          source: { file: design.source, start: at, end: at },
-        })),
-      });
-    }
-  }
-  return { sheets, problems };
-}
-
-const models = new WeakMap();
-
 /** The color model for a context; cached so analysis and inventory share one resolution pass. */
-function buildModel(context) {
-  if (context && typeof context === "object" && models.has(context)) return models.get(context);
-  const model = createModel(context);
-  models.set(context, model);
-  return model;
-}
+const buildModel = memoizeByContext(createModel);
 
 function createModel(context) {
   const { target, design } = context ?? {};
@@ -392,7 +363,7 @@ function createModel(context) {
     canonicalSchemes = schemes.filter(
       (scheme) => design.themes.find((theme) => theme.name === scheme)?.authority.color.status === "canonical",
     );
-    const { sheets, problems } = canonicalSheets(design);
+    const { sheets, problems } = canonicalSheets(design, "color");
     canonicalProblems.push(...problems);
     if (problems.length > 0) canonicalSchemes = [];
     canonical = collectRootTokens(sheets, { schemes: canonicalSchemes, themes, patterns: colorPatterns });
@@ -513,29 +484,7 @@ const RULE_TEXT = {
   },
 };
 
-function makeFinding(outcome, scheme) {
-  const text = RULE_TEXT[outcome.rule];
-  return {
-    findingId: null,
-    domain: "colors",
-    rule: outcome.rule,
-    severity: text.severity,
-    evidence: outcome.evidence,
-    change: null,
-    message: outcome.message,
-    impact: outcome.impact ?? text.impact,
-    recommendation: outcome.recommendation,
-    fixability: outcome.fixability ?? text.fixability,
-    suggestedSkill: text.suggestedSkill,
-    token: outcome.token ?? null,
-    expected: outcome.expected ?? null,
-    actual: outcome.actual,
-    scheme,
-    selector: outcome.selector ?? null,
-    nodeId: outcome.nodeId ?? null,
-    component: null,
-  };
-}
+const makeFinding = findingFactory("colors", RULE_TEXT);
 
 const actualOf = (record, value, resolved = null) => ({
   value,
@@ -554,90 +503,9 @@ function expectedOf(entry) {
 
 const pointOf = sourcePoint;
 
-/** Schemes in which a declaration may apply. */
-const applicableSchemes = (applicability, schemes) => schemes.filter((scheme) => applicability[scheme].state !== "no");
-
-/**
- * Collect per-scheme outcomes, then merge identical outcomes: an outcome
- * present in every selected scheme gets `scheme: null`.
- */
-function createCollector(model) {
-  const outcomes = [];
-  return {
-    nodeId: null,
-    add(position, scheme, outcome) {
-      outcomes.push({ position, scheme, outcome: { nodeId: this.nodeId, ...outcome } });
-    },
-    findings() {
-      const groups = new Map();
-      for (const item of outcomes) {
-        const { rule, token, selector, nodeId, actual, expected, evidence, message } = item.outcome;
-        const key = JSON.stringify([item.position, rule, token, selector, nodeId, actual.value, actual.source, expected, evidence, message]);
-        if (!groups.has(key)) groups.set(key, { ...item, schemes: [] });
-        groups.get(key).schemes.push(item.scheme);
-      }
-      const findings = [];
-      for (const group of groups.values()) {
-        const schemes = [...new Set(group.schemes)];
-        const merged = schemes.includes(null) || (model.schemes.length > 1 && model.schemes.every((scheme) => schemes.includes(scheme)));
-        if (merged) {
-          findings.push({ position: group.position, schemeIndex: -1, finding: makeFinding(group.outcome, null) });
-        } else {
-          for (const scheme of schemes) {
-            findings.push({ position: group.position, schemeIndex: model.schemes.indexOf(scheme), finding: makeFinding(group.outcome, scheme) });
-          }
-        }
-      }
-      findings.sort(
-        (a, b) =>
-          a.position[0] - b.position[0] ||
-          a.position[1] - b.position[1] ||
-          a.position[2] - b.position[2] ||
-          a.schemeIndex - b.schemeIndex,
-      );
-      return findings.map((entry) => entry.finding);
-    },
-  };
-}
-
-/** Outcome for a resolution that failed with missing/cycle/unsupported. */
-function referenceOutcome(resolution, record, base) {
-  if (resolution.malformed) return null;
-  if (resolution.status === "missing" && resolution.missing.length > 0) {
-    const name = resolution.missing[0];
-    return {
-      ...base,
-      rule: "colors/missing-reference",
-      evidence: "unresolved",
-      token: name,
-      message: `${record.prop}: var(${name}) has no definition and no fallback`,
-      recommendation: `Define ${name}, reference an existing token, or add a fallback.`,
-    };
-  }
-  if (resolution.status === "cycle" && (resolution.cycleRefs.length > 0 || resolution.cycle.includes(record.prop))) {
-    const name = resolution.cycleRefs[0] ?? record.prop;
-    return {
-      ...base,
-      rule: "colors/reference-cycle",
-      evidence: "unresolved",
-      token: name,
-      message: `${record.prop} depends on a var() reference cycle: ${resolution.cycle.join(" -> ")}`,
-      recommendation: `Break the cycle so ${name} resolves to a concrete value.`,
-    };
-  }
-  return null;
-}
-
-function unresolvedOutcome(base, token, reason) {
-  return {
-    ...base,
-    rule: "colors/unresolved-value",
-    evidence: "unresolved",
-    token,
-    message: `Cannot resolve ${token ?? base.actual.property} statically: ${reason}`,
-    recommendation: "Review this value manually or supply the missing stylesheet or theme selector configuration.",
-  };
-}
+/** Outcome for a resolution that failed with a direct missing reference or cycle. */
+const referenceOutcome = (resolution, record, base) => domainReferenceOutcome("colors", resolution, record, base);
+const unresolvedOutcome = (base, token, reason) => domainUnresolvedOutcome("colors", base, token, reason);
 
 function literalOutcomes(model, collector, position, record, sheetApplicability, selector, { reportInvalid = true } = {}) {
   const { invalid } = scanLiterals(record.value);
@@ -721,19 +589,15 @@ function analyzeCustomProperty(model, collector, position, record, declaration, 
   const refs = findVarReferences(record.value);
 
   if (!colorToken) {
-    // Non-color custom properties can still hide a hard-coded color.
-    literalOutcomes(model, collector, position, record, applicability, selector, { reportInvalid: false });
+    // A non-color custom property is scanned only when its whole value is a color; arbitrary
+    // values such as `Coral, serif` (a font stack) are never tokenized for named colors.
+    if (isWholeColor(record.value, model.schemes)) {
+      literalOutcomes(model, collector, position, record, applicability, selector, { reportInvalid: false });
+    }
     return;
   }
   if (refs.some((ref) => ref.malformed)) {
-    collector.add(position, null, {
-      ...base,
-      rule: "colors/malformed-reference",
-      evidence: "source",
-      token: name,
-      message: `${name}: malformed var() reference in "${record.value}"`,
-      recommendation: "Use var(--name) or var(--name, fallback).",
-    });
+    collector.add(position, null, malformedOutcome("colors", base, record, name));
     return;
   }
 
@@ -787,7 +651,8 @@ function analyzeCustomProperty(model, collector, position, record, declaration, 
   }
 
   if (model.conformance && model.canonicalSchemes.length > 0) {
-    const schemes = applicableSchemes(applicability, model.schemes);
+    // A verdict needs canonical authority in that scheme.
+    const schemes = applicableSchemes(applicability, model.canonicalSchemes);
     if (schemes.length > 0) {
       collector.add(position, schemes.length === 1 ? schemes[0] : null, {
         ...base,
@@ -813,13 +678,7 @@ function analyzeColorProperty(model, collector, position, record, declaration, a
   const base = { selector, actual: actualOf(record, record.value) };
   const refs = findVarReferences(record.value);
   if (refs.some((ref) => ref.malformed)) {
-    collector.add(position, null, {
-      ...base,
-      rule: "colors/malformed-reference",
-      evidence: "source",
-      message: `${record.prop}: malformed var() reference in "${record.value}"`,
-      recommendation: "Use var(--name) or var(--name, fallback).",
-    });
+    collector.add(position, null, malformedOutcome("colors", base, record));
     return;
   }
 
@@ -899,7 +758,7 @@ function canonicalUnresolved(model, collector) {
  */
 export function analyzeColors(context) {
   const model = buildModel(context);
-  const collector = createCollector(model);
+  const collector = createCollector(model.schemes, makeFinding);
   canonicalUnresolved(model, collector);
 
   model.sources.forEach((sheet, sheetIndex) => {
@@ -963,7 +822,7 @@ export function inventoryColors(context) {
   model.sources.forEach((sheet) => {
     for (const declaration of sheet.declarations ?? []) {
       if (isDescriptor(declaration) || (!declaration.custom && !isColorProperty(declaration.prop))) continue;
-      if (declaration.custom && names.has(declaration.prop)) continue;
+      if (declaration.custom && (names.has(declaration.prop) || !isWholeColor(declaration.value, schemes))) continue;
       for (const literal of scanLiterals(declaration.value).literals) {
         literals.push({
           selector: declaration.selector,

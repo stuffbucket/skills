@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "name": "Typography Fixture (light-only canonical)",
+  "themes": ["light", "dark"],
+  "sources": [
+    {
+      "id": "core-type",
+      "role": "canonical",
+      "type": "css",
+      "path": "../design/type.css",
+      "domains": ["typography"],
+      "themes": ["light"]
+    }
+  ],
+  "tokenPatterns": {
+    "color": ["--color-*"],
+    "typography": ["--font-*", "--text-*", "--leading-*", "--tracking-*"]
+  }
+}

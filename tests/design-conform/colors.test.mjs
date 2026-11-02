@@ -723,3 +723,36 @@ test("analyzes light-dark() branches only in their own scheme", async () => {
   assert.equal(findings[0].actual.resolved, "rgb(0, 0, 0)");
   assert.equal(findings[0].expected.value, "#f5f5f5");
 });
+
+test("reports undeclared color tokens only in canonical schemes", async () => {
+  const design = await loadDesignContract(fixture("design-light-only", ".design-conform.json"));
+  assert.equal(design.themes.find((theme) => theme.name === "dark").authority.color.status, "not-configured");
+  const { findings } = await analyze("light-only.html", { design });
+  findings.forEach(assertActionable);
+  assert.deepEqual(
+    byRule(findings, "colors/undeclared-token").map((finding) => [finding.token, finding.scheme]),
+    [["--color-extra", "light"]],
+    "dark has no canonical color authority, so no dark verdict",
+  );
+});
+
+test("scans custom properties for colors only when the whole value is a color", async () => {
+  const { findings, target } = await analyze("named-families.html");
+  findings.forEach(assertActionable);
+  // Coral and Tomato inside family lists are names, not colors; a token whose whole value is a color still counts.
+  assert.deepEqual(
+    findings.map((finding) => [finding.rule, finding.selector, finding.actual.property, finding.actual.value]),
+    [["colors/off-design", ":root", "--accent-raw", "tomato"]],
+  );
+
+  const discovery = { target, design: createDiscoveryDesign() };
+  assert.deepEqual(analyzeColors(discovery), []);
+  assert.deepEqual(inventoryColors(discovery).literals, []);
+  assert.deepEqual(
+    inventoryColors(discovery).tokens.map((row) => [row.name, row.scheme]),
+    [
+      ["--accent-raw", "dark"],
+      ["--accent-raw", "light"],
+    ],
+  );
+});
