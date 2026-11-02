@@ -4,13 +4,16 @@
 // Loads a built HTML file or URL and its static stylesheet graph, optionally a
 // `.design-conform.json` design contract, and reports markup, semantic, color,
 // and typography findings. Nothing in the target is executed and no browser is
-// launched. Findings never change the exit status:
+// launched. With --compare, findings are classified against an earlier report
+// as new, unchanged, or resolved. Findings never change the exit status:
 //
 //   0  analysis completed (with or without findings)
-//   1  operational failure: unreadable target, design contract, or required stylesheet
-//   2  invalid arguments
+//   1  operational failure: unreadable target, design contract, required
+//      stylesheet, or comparison report (unreadable, not JSON, or schema-invalid)
+//   2  invalid arguments, including a comparison report that cannot be compared
+//      (schema version, design fingerprint, mode, or analysis options differ)
 //   3  internal failure, including a report that violates its JSON schema
-import { realpathSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { URL, fileURLToPath } from "node:url";
@@ -24,11 +27,12 @@ import {
   normalizeSchemes,
 } from "./lib/analysis-context.mjs";
 import { analyzeColors } from "./lib/colors.mjs";
+import { ComparisonError, assertComparable } from "./lib/comparison.mjs";
 import { DesignContractError, createDiscoveryDesign, loadDesignContract } from "./lib/design-loader.mjs";
 import { TargetLoadError, loadTarget } from "./lib/document-loader.mjs";
 import { validateHtmlSource } from "./lib/html-validation.mjs";
 import { analyzeMarkup } from "./lib/markup.mjs";
-import { collectReport, formatJson, formatText, validateReport } from "./lib/report.mjs";
+import { REPORT_SCHEMA_VERSION, collectReport, formatJson, formatText, validateReport } from "./lib/report.mjs";
 import { analyzeSemantics } from "./lib/semantics.mjs";
 import { analyzeTypography } from "./lib/typography.mjs";
 
@@ -50,11 +54,15 @@ export const USAGE = `usage: node conform.mjs <file-or-url> [options]
   --identity-token <name>  report background use of this color token (e.g. color-brand)
   --discover-components    include component candidates and suggested contract mappings
   --stylesheet <input>     extra stylesheet file or URL to analyze; repeatable
+  --compare <report.json>  classify findings against an earlier --json report
+                           (same design fingerprint, --checks, --schemes, and
+                           --identity-token; run from the same directory)
   --json                   print the versioned JSON report
   -h, --help               show this help
 
 Findings never change the exit status. Exit codes: 0 analysis completed,
-1 unreadable required input, 2 invalid arguments, 3 internal failure.
+1 unreadable required input, 2 invalid arguments or incomparable reports,
+3 internal failure. Suggested skills are hints; nothing is invoked or edited.
 `;
 
 class UsageError extends Error {}
@@ -84,6 +92,7 @@ export function parseCliArguments(argv) {
         "identity-token": { type: "string" },
         "discover-components": { type: "boolean" },
         stylesheet: { type: "string", multiple: true },
+        compare: { type: "string" },
         json: { type: "boolean" },
         help: { type: "boolean", short: "h" },
       },
@@ -98,6 +107,7 @@ export function parseCliArguments(argv) {
     throw new UsageError(positionals.length === 0 ? "a target file or URL is required" : `expected one target, got ${positionals.length}`);
   }
   if (values.design !== undefined && values.design.trim() === "") throw new UsageError("--design expects a path");
+  if (values.compare !== undefined && values.compare.trim() === "") throw new UsageError("--compare expects a path to a JSON report");
   const stylesheets = values.stylesheet ?? [];
   if (stylesheets.some((entry) => entry.trim() === "")) throw new UsageError("--stylesheet expects a path or URL");
   for (const value of [positionals[0], ...stylesheets]) {
@@ -118,6 +128,7 @@ export function parseCliArguments(argv) {
       identityToken: normalizeIdentityToken(values["identity-token"] ?? null),
       discoverComponents: Boolean(values["discover-components"]),
       stylesheets,
+      compare: values.compare ?? null,
       json: Boolean(values.json),
     };
   } catch (error) {
@@ -127,13 +138,65 @@ export function parseCliArguments(argv) {
 }
 
 /**
+ * Read and schema-validate an earlier JSON report.
+ * @param {string} file Path as given on the command line.
+ * @throws {ComparisonError} "unreadable" for unreadable, non-JSON, or schema-invalid
+ *   input; "incompatible" for another report schema version.
+ */
+export function loadComparisonReport(file, { cwd = process.cwd() } = {}) {
+  let text;
+  try {
+    text = readFileSync(path.resolve(cwd, file), "utf8");
+  } catch (error) {
+    throw new ComparisonError(`Cannot read comparison report ${file}: ${error.code ?? error.message}`, "unreadable");
+  }
+  let previous;
+  try {
+    previous = JSON.parse(text);
+  } catch (error) {
+    throw new ComparisonError(`comparison report ${file} is not valid JSON: ${error.message}`, "unreadable");
+  }
+  if (!previous || typeof previous !== "object" || Array.isArray(previous) || !("schemaVersion" in previous)) {
+    throw new ComparisonError(`comparison report ${file} is not a design-conform JSON report`, "unreadable");
+  }
+  if (previous.schemaVersion !== REPORT_SCHEMA_VERSION) {
+    throw new ComparisonError(
+      `cannot compare a report with schema version ${JSON.stringify(previous.schemaVersion)} to schema version ${REPORT_SCHEMA_VERSION}`,
+    );
+  }
+  const { valid, errors } = validateReport(previous);
+  if (!valid) {
+    const detail = errors
+      .slice(0, 3)
+      .map((error) => `${error.instancePath || "/"} ${error.message}`)
+      .join("; ");
+    throw new ComparisonError(`comparison report ${file} violates the report schema: ${detail}`, "unreadable");
+  }
+  return previous;
+}
+
+/**
  * Load inputs, analyze, and collect the report for parsed options.
+ * The comparison report, when given, is validated before any analysis input
+ * is read, and its compatibility is checked as soon as the design is known.
  * @param {ReturnType<typeof parseCliArguments>} options
  * @param {{ cwd?: string, fetchImpl?: typeof fetch }} [environment]
  */
 export async function buildReport(options, { cwd = process.cwd(), fetchImpl = globalThis.fetch } = {}) {
   const resolveInput = (value) => (isUrl(value) ? value : path.resolve(cwd, value));
+  const previous = options.compare ? loadComparisonReport(options.compare, { cwd }) : null;
   const design = options.design ? await loadDesignContract(path.resolve(cwd, options.design)) : createDiscoveryDesign();
+  if (previous) {
+    assertComparable(
+      {
+        schemaVersion: REPORT_SCHEMA_VERSION,
+        mode: design.mode === "conformance" ? "conformance" : "discovery",
+        design: { fingerprint: design.fingerprint ?? null },
+        options: { checks: options.checks, schemes: options.schemes, identityToken: options.identityToken },
+      },
+      previous,
+    );
+  }
   const target = await loadTarget(resolveInput(options.input), {
     extraStylesheets: options.stylesheets.map(resolveInput),
     fetchImpl,
@@ -150,7 +213,7 @@ export async function buildReport(options, { cwd = process.cwd(), fetchImpl = gl
     discoverComponents: options.discoverComponents,
     cwd,
   });
-  return collectReport(context, analyzeContext(context));
+  return collectReport(context, analyzeContext(context), { previous });
 }
 
 /** Operational failures: required input that could not be read or used. */
@@ -188,6 +251,14 @@ export async function runConform(argv, { cwd = process.cwd(), fetchImpl = global
   try {
     report = await buildReport(options, { cwd, fetchImpl });
   } catch (error) {
+    if (error instanceof ComparisonError) {
+      if (error.kind === "incompatible") {
+        stderr.write(`design-conform: invalid comparison: ${error.message}\n`);
+        return EXIT.usage;
+      }
+      stderr.write(`design-conform: ${error.message}\n`);
+      return EXIT.operational;
+    }
     const message = operationalMessage(error);
     if (message !== null) {
       stderr.write(`design-conform: ${message}\n`);

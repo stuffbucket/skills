@@ -6,6 +6,7 @@ import Ajv from "ajv";
 
 import { DOMAINS } from "./analysis-context.mjs";
 import { inventoryColors } from "./colors.mjs";
+import { REPORT_SCHEMA_VERSION, assignFindingIds, compareReports, enrichFinding } from "./comparison.mjs";
 import { inventoryTypography } from "./typography.mjs";
 
 /**
@@ -22,13 +23,14 @@ import { inventoryTypography } from "./typography.mjs";
  * with `/` separators. The context keeps absolute identities; only the report
  * is relativized, including absolute paths quoted inside messages.
  *
- * Extension point: findings are copied through `projectFinding`, which keeps
- * the reserved `findingId` and `change` fields null. Stable identity and
- * report comparison (new / unchanged / resolved) are applied to the collected
- * report, not inside analyzers.
+ * Findings are copied through `projectFinding`, which completes their action
+ * metadata (`comparison.mjs` routing). After publishing and sorting, every
+ * finding gets a stable semantic `findingId`; when a previous report is given,
+ * current findings get `change` (new / unchanged) and absent previous findings
+ * are listed in `resolvedFindings`. Analyzers never see identity or comparison.
  */
 
-export const REPORT_SCHEMA_VERSION = 1;
+export { REPORT_SCHEMA_VERSION };
 export const TEXT_SUGGESTION_LIMIT = 50;
 
 const SCHEME_ORDER = [null, "light", "dark"];
@@ -204,11 +206,12 @@ function pointOf(source) {
 
 const clone = (value) => (value === undefined ? null : JSON.parse(JSON.stringify(value)));
 
-/** A finding with exactly the version-1 fields, in schema order. */
+/** An actionable finding with exactly the version-1 fields, in schema order. */
 function projectFinding(finding) {
+  const enriched = enrichFinding(finding);
   const projected = {};
-  for (const key of FINDING_KEYS) projected[key] = clone(finding[key] ?? null);
-  // Reserved until stable identity and report comparison are applied.
+  for (const key of FINDING_KEYS) projected[key] = clone(enriched[key] ?? null);
+  // Assigned after publishing and sorting, from public paths.
   projected.findingId = null;
   projected.change = null;
   return projected;
@@ -387,9 +390,11 @@ function inventoriesOf(context) {
  * Collect one run into a ReportV1 value.
  * @param {import("./analysis-context.mjs").AnalysisContext} context
  * @param {object[]} findings Findings from the selected analyzers, in any order.
+ * @param {{ previous?: object | null }} [options] A schema-valid earlier report to compare with.
  * @returns {object} ReportV1
+ * @throws {import("./comparison.mjs").ComparisonError} when `previous` is not comparable.
  */
-export function collectReport(context, findings) {
+export function collectReport(context, findings, { previous = null } = {}) {
   const { design, target } = context;
   const publish = createPublisher(context);
   const report = publish({
@@ -408,12 +413,22 @@ export function collectReport(context, findings) {
     domains: clone(context.domains),
     capabilities: capabilitiesOf(context),
     summary: null,
+    comparisonSummary: null,
     findings: findings.map(projectFinding),
+    resolvedFindings: null,
     inventories: inventoriesOf(context),
     components: context.discoverComponents && context.components ? clone(context.components) : null,
   });
   // Sort after publishing so the order never depends on where the run happened.
   report.findings.sort(compareFindings);
+  // Identity uses public paths and the sorted order (for same-key ordinals).
+  report.findings = assignFindingIds(report.findings);
+  if (previous) {
+    const comparison = compareReports(report, previous);
+    report.findings = comparison.findings;
+    report.resolvedFindings = comparison.resolvedFindings.sort(compareFindings);
+    report.comparisonSummary = comparison.comparisonSummary;
+  }
   report.summary = summarize(report.findings);
   for (const gap of report.capabilities.incompleteInputs) {
     gap.findings = report.findings.filter((finding) => citesInput(finding, gap.input)).length;
@@ -499,12 +514,48 @@ function textCapabilities(report, lines) {
   }
 }
 
-function textFinding(finding, lines) {
+function textFinding(finding, lines, indent) {
   const scheme = finding.scheme ? ` (${finding.scheme})` : "";
   const selector = finding.selector ? ` ${finding.selector}` : "";
-  lines.push(`    ${finding.severity} ${finding.rule} [${finding.evidence}]${scheme} ${where(finding.actual.source)}${selector}`);
-  lines.push(`      ${finding.message}`);
-  lines.push(`      Fix: ${finding.recommendation}`);
+  lines.push(`${indent}${finding.severity} ${finding.rule} [${finding.evidence}]${scheme} ${where(finding.actual.source)}${selector}`);
+  lines.push(`${indent}  ${finding.message}`);
+  // The route is a hint for the reader; nothing is invoked or edited.
+  lines.push(`${indent}  Fix (${finding.fixability}; ${finding.suggestedSkill}): ${finding.recommendation}`);
+  lines.push(`${indent}  ID: ${finding.findingId}`);
+}
+
+/** Findings grouped by selected domain; `inputs` are the unavailable inputs whose notices are aggregated. */
+function textDomainGroups(report, findings, inputs, lines, indent) {
+  for (const domain of report.options.checks) {
+    const inDomain = findings.filter((finding) => finding.domain === domain);
+    lines.push(`${indent}${domain} (${inDomain.length})`);
+    // Notices that only restate an unavailable input are aggregated; JSON keeps each one.
+    const aggregated = new Set(
+      inDomain.filter((finding) => finding.evidence === "unresolved" && inputs.some((gap) => citesInput(finding, gap.input))),
+    );
+    for (const finding of inDomain) {
+      if (!aggregated.has(finding)) textFinding(finding, lines, `${indent}  `);
+    }
+    if (aggregated.size > 0) {
+      lines.push(`${indent}  + ${plural(aggregated.size, "unresolved finding")} from incomplete inputs (see Incomplete inputs; listed individually in --json)`);
+    }
+  }
+}
+
+function textComparison(report, lines) {
+  const comparison = report.comparisonSummary;
+  const { baseline } = comparison;
+  lines.push(
+    "",
+    `Comparison: ${comparison.new} new, ${comparison.unchanged} unchanged, ${comparison.resolved} resolved ` +
+      `(baseline: ${baseline.mode}${baseline.fingerprint ? ` ${baseline.fingerprint}` : ""}, ${plural(baseline.findings, "finding")})`,
+  );
+  for (const change of comparison.domainStatusChanges) {
+    lines.push(
+      `  Warning: ${change.domain} status changed from ${change.previous} to ${change.current}; ` +
+        "resolved findings in this domain may reflect missing evidence rather than fixes.",
+    );
+  }
 }
 
 function textFindings(report, lines) {
@@ -515,20 +566,21 @@ function textFindings(report, lines) {
       `${summary.unresolved} with unresolved evidence (counted within the severities)`,
   );
   const inputs = report.capabilities.incompleteInputs.filter((gap) => gap.code === "stylesheet-unavailable" && gap.findings > 0);
-  lines.push("", "Findings:");
-  for (const domain of report.options.checks) {
-    const findings = report.findings.filter((finding) => finding.domain === domain);
-    lines.push(`  ${domain} (${findings.length})`);
-    // Notices that only restate an unavailable input are aggregated; JSON keeps each one.
-    const aggregated = new Set(
-      findings.filter((finding) => finding.evidence === "unresolved" && inputs.some((gap) => citesInput(finding, gap.input))),
-    );
-    for (const finding of findings) {
-      if (!aggregated.has(finding)) textFinding(finding, lines);
-    }
-    if (aggregated.size > 0) {
-      lines.push(`    + ${plural(aggregated.size, "unresolved finding")} from incomplete inputs (see Incomplete inputs; listed individually in --json)`);
-    }
+  if (!report.comparisonSummary) {
+    lines.push("", "Findings:");
+    textDomainGroups(report, report.findings, inputs, lines, "  ");
+    return;
+  }
+  textComparison(report, lines);
+  // New first, then unchanged, then resolved.
+  const groups = [
+    ["New findings", report.findings.filter((finding) => finding.change === "new"), inputs],
+    ["Unchanged findings", report.findings.filter((finding) => finding.change === "unchanged"), inputs],
+    ["Resolved findings", report.resolvedFindings, []],
+  ];
+  for (const [label, findings, groupInputs] of groups) {
+    lines.push("", `${label} (${findings.length}):`);
+    textDomainGroups(report, findings, groupInputs, lines, "  ");
   }
 }
 

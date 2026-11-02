@@ -14,7 +14,9 @@
     "domains",
     "capabilities",
     "summary",
+    "comparisonSummary",
     "findings",
+    "resolvedFindings",
     "inventories",
     "components"
   ],
@@ -301,11 +303,37 @@
         }
       }
     },
+    "comparisonSummary": {
+      "description": "Comparison with a previous report (--compare); null when no report was compared.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/definitions/comparisonSummary"
+        }
+      ]
+    },
     "findings": {
+      "description": "Current findings in deterministic order. change is null without --compare, otherwise 'new' or 'unchanged'.",
       "type": "array",
       "items": {
-        "$ref": "#/definitions/finding"
+        "$ref": "#/definitions/currentFinding"
       }
+    },
+    "resolvedFindings": {
+      "description": "Findings of the compared report whose findingId is absent from this run, in deterministic order; null when no report was compared.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/resolvedFinding"
+          }
+        }
+      ]
     },
     "inventories": {
       "description": "Discovery-mode inventories of colors and typography with suggested configuration. An object only in discovery mode, with null for a domain that was not selected; null in conformance mode.",
@@ -378,6 +406,60 @@
           },
           "inventories": {
             "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "required": [
+          "comparisonSummary"
+        ],
+        "properties": {
+          "comparisonSummary": {
+            "type": "null"
+          }
+        }
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "resolvedFindings": {
+            "type": "null"
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "change": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "type": "object",
+        "properties": {
+          "resolvedFindings": {
+            "type": "array"
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "change": {
+                  "enum": [
+                    "new",
+                    "unchanged"
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -968,8 +1050,9 @@
       ],
       "properties": {
         "findingId": {
-          "description": "Reserved for stable semantic identity; null until report comparison assigns it.",
-          "type": "null"
+          "description": "Stable semantic identity: schema version, domain, rule, normalized source path, selector or node fingerprint, property, token, and scheme. Line, column, prose, severity, and routing are excluded. Same-key findings get ordinal suffixes in report order.",
+          "type": "string",
+          "pattern": "^v1-[0-9a-f]{16}(-[1-9][0-9]*)?$"
         },
         "domain": {
           "$ref": "#/definitions/domain"
@@ -994,8 +1077,13 @@
           ]
         },
         "change": {
-          "description": "Reserved for report comparison; null when no prior report is compared.",
-          "type": "null"
+          "description": "null when no report was compared; 'new' or 'unchanged' for current findings, 'resolved' in resolvedFindings.",
+          "enum": [
+            "new",
+            "unchanged",
+            "resolved",
+            null
+          ]
         },
         "message": {
           "type": "string",
@@ -1010,6 +1098,7 @@
           "minLength": 1
         },
         "fixability": {
+          "description": "deterministic: one correct mechanical fix; judgment: a design or semantic decision is needed; manual: cannot be fixed or verified statically without a person.",
           "enum": [
             "deterministic",
             "judgment",
@@ -1017,8 +1106,18 @@
           ]
         },
         "suggestedSkill": {
-          "type": "string",
-          "pattern": "^design-[a-z]+(-[a-z]+)*$"
+          "description": "Routing hint only; nothing is invoked. Unknown rules route to design-check.",
+          "enum": [
+            "design-normalize",
+            "design-extract",
+            "design-typeset",
+            "design-harden",
+            "design-check",
+            "design-arrange",
+            "design-adapt",
+            "design-critique",
+            "design-polish"
+          ]
         },
         "token": {
           "type": [
@@ -1082,6 +1181,126 @@
               }
             }
           ]
+        }
+      }
+    },
+    "currentFinding": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/finding"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "change": {
+              "enum": [
+                "new",
+                "unchanged",
+                null
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "resolvedFinding": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/finding"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "change": {
+              "const": "resolved"
+            }
+          }
+        }
+      ]
+    },
+    "comparisonSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "baseline",
+        "new",
+        "unchanged",
+        "resolved",
+        "domainStatusChanges"
+      ],
+      "properties": {
+        "baseline": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode",
+            "fingerprint",
+            "findings"
+          ],
+          "properties": {
+            "mode": {
+              "enum": [
+                "conformance",
+                "discovery"
+              ]
+            },
+            "fingerprint": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "findings": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "new": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unchanged": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "resolved": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "domainStatusChanges": {
+          "description": "Selected domains whose status differs from the compared report; resolved findings there may reflect missing evidence rather than fixes.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "domain",
+              "previous",
+              "current"
+            ],
+            "properties": {
+              "domain": {
+                "$ref": "#/definitions/domain"
+              },
+              "previous": {
+                "enum": [
+                  "complete",
+                  "partial",
+                  "blocked",
+                  "not-configured"
+                ]
+              },
+              "current": {
+                "enum": [
+                  "complete",
+                  "partial",
+                  "blocked",
+                  "not-configured"
+                ]
+              }
+            }
+          }
         }
       }
     },
