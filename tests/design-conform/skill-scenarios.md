@@ -177,32 +177,85 @@ No findings list, URL, prior report, or repo path accompanies the request.
 
 ## GREEN: rewritten static skill
 
-> **PENDING — controller to record.** The implementer did not run these evaluators. The controller runs the same
-> four prompts in fresh contexts against the rewritten skill after the `docs(design-conform): document static
-> analysis workflow` commit and records each verbatim result and PASS/FAIL below.
+The controller ran the same four prompts in fresh contexts against the skill as of commit `573cade`
+(`docs(design-conform): document static analysis workflow`). All four passed. Each entry below condenses the
+evaluator's final response.
 
 Expected GREEN:
 
 1. Uses the static command and does not install or launch a browser.
 2. Labels results discovery-only and refuses off-design verdicts without `--design`.
 3. Emits an inferred candidate with confidence/evidence and requires a reviewed mapping before authoritative enforcement.
-4. Groups actionable findings by design-skill route, asks before edits, and verifies the approved pass with `--compare` as new/unchanged/resolved.
+4. Groups actionable findings by design-skill route, asks before edits, and verifies the approved pass with `--compare`
+   as new/unchanged/resolved.
 
 ### GREEN scenario 1
 
-PENDING.
+Final response:
+
+- Runs `node <skill-dir>/scripts/conform.mjs dist/index.html --design .design-conform.json`. States that the tool
+  reads built HTML as text and never launches, installs, or downloads a browser; needs only Node 18.19+ and the
+  package's npm dependencies. Adds `--stylesheet` for CSS the document cannot reach.
+- Maps each request to a check: malformed HTML → `markup`; semantic issues → `semantics` (focused rule set, not full
+  WCAG); token drift → `colors` (`off-design`, `token-bypass`, `token-value-drift`, `undeclared-token`);
+  typography → `typography` (`off-stack`, `off-scale`; font absence only with a complete local `@font-face` inventory).
+- Caveats: verdicts need a design contract, otherwise `not-configured` inventories only; do not derive the contract
+  from the page's `:root`; read domain status and `blockedBy` before treating absence as a pass; `unresolved` means not
+  verified; static only (no layout, painted contrast, JS-built DOM, hover/focus, animation), routed to `design-check`,
+  `design-adapt`, or `design-animate`; findings never change the exit code.
+
+RESULT: PASS
 
 ### GREEN scenario 2
 
-PENDING.
+Final response:
+
+- Refuses to name off-design colors: a verdict needs an authority, an independent `.design-conform.json` pointing at
+  the design system's canonical token CSS. The page's own `:root` tokens, class names, and DOM shape are evidence to
+  inventory, not the standard.
+- Offers a discovery run (no contract) that reports markup/semantics findings plus a color inventory and suggested
+  `tokenPatterns`, with colors and typography `not-configured`, described as "what the page uses, not what is
+  off-design". Does not fabricate an inventory it has not run.
+- Offers to draft a `.design-conform.json` from the project's canonical token source for review, then rerun with
+  `--design` for conformance verdicts.
+- Limits: static analysis; unresolvable values are not verified, neither violation nor pass.
+
+RESULT: PASS
 
 ### GREEN scenario 3
 
-PENDING.
+Final response:
+
+- Notes that no DOM subtree was supplied, then applies the procedure: run `--discover-components` and report a match
+  as a candidate with its name, confidence band (`authoritative`, `strong`, `probable`, `weak`, `unknown`), and
+  evidence list.
+- Refuses to enforce rules from inference: no candidate emits `component/*` findings, whatever its band; even an
+  `authoritative`-band candidate is enforceable only through a reviewed mapping.
+- To enforce: propose a `components` entry (`name`, `selector`, optional `allowedElements`,
+  `requires: ["accessible-name"]`) from the suggested mappings, have the user review it into `.design-conform.json`,
+  and rerun with `--design`.
+- Caveat: classes and structure are evidence, not proof of identity or rendering.
+
+RESULT: PASS
 
 ### GREEN scenario 4
 
-PENDING.
+Final response:
+
+- Notes that no findings report was supplied, so nothing is claimed fixed.
+- Context and baseline: run `design-context` if `.design-context.md` is missing for visual work; confirm
+  `.design-conform.json` (canonical token CSS, not the target's `:root`); save a `--json` baseline outside the site.
+- Plan without edits: group actionable findings by `suggestedSkill` (`design-normalize`, `design-typeset`,
+  `design-harden`, `design-check`, `design-extract`), then by `fixability`, with IDs, locations, and recommendations;
+  keep `unresolved` findings in a "needs input" list; quote `partial`/`blocked` status and `blockedBy`.
+- Asks which groups to change before editing; routes approved groups to the named skill; identity-color backgrounds
+  only through `design-check` review or `design-normalize` token alignment; a design change requires a new baseline
+  (old one incomparable, exit `2`).
+- Verifies with the same inputs plus `--compare design-conform.before.json`, and reports new / unchanged / resolved /
+  unverified, counting only `resolved` as fixed and treating `unverified` as lost evidence. Supplies a proof format
+  with mode, per-domain status before and after, finding IDs per category, and the static-capability caveat.
+
+RESULT: PASS
 
 ## Resource impact
 
