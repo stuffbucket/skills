@@ -183,10 +183,99 @@ function spanStart(span, fallbackFile) {
   return { file: span?.file ?? fallbackFile, line: span?.start.line ?? 1, column: span?.start.column ?? 1 };
 }
 
-function validatorFindings(target, htmlValidation, elementAt) {
+/**
+ * html-validate keeps its own element stack and implements optional end tags
+ * only one level deep. When a table element's end tag is omitted and a later
+ * tag closes it together with its parent (`<td>a<td>b<tr>`, or `</table>`
+ * after an open `<td>`), its stack keeps those elements open. The result is
+ * false `close-order` and `element-permitted-content` messages on conforming
+ * markup, followed by a cascade of end-tag messages. `walkElements` and the
+ * source ranges come from parse5, which implements the standard's tree
+ * construction, so they decide what is an artifact. Only these shapes are
+ * dropped, and only when the parse5 tree proves it:
+ *
+ * - `Unclosed element '<T>'` for a table element whose end tag is optional and
+ *   absent from the source.
+ * - `<E> element is not permitted as content under|a descendant of <P>` for a
+ *   table-family `P` that does not textually enclose `E`. A real misplacement
+ *   (such as a `<div>` in a `<tr>`) is enclosed by its `P` and is kept.
+ * - `End tag '</X>' seen but there were open elements` for a table element, or
+ *   `</body>` / `</html>`, when every open element beneath it is explained
+ *   (table case) or when a root cause is already reported (body and html).
+ *   Genuine roots keep their own messages, so no independent error is hidden.
+ */
+const TABLE_OPTIONAL = new Set(["caption", "colgroup", "thead", "tbody", "tfoot", "tr", "td", "th"]);
+const UNCLOSED = /^Unclosed element '<([^>]+)>'$/;
+const END_TAG_SEEN = /^End tag '<\/([^>]+)>' seen but there were open elements$/;
+const NOT_PERMITTED = /^<([^>]+)> element is not permitted as (?:content under|a descendant of) <([^>]+)>$/;
+
+function isDescendant(node, ancestor) {
+  for (let current = node.parent; current; current = current.parent) {
+    if (current === ancestor) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function withoutTableArtifacts(messages, elements, elementAt) {
+  const startOf = (node) => node.sourceCodeLocation?.startOffset;
+  const encloses = (node, offset) =>
+    node.sourceCodeLocation !== undefined &&
+    node.sourceCodeLocation.startOffset <= offset &&
+    offset < node.sourceCodeLocation.endOffset;
+
+  const unclosed = [];
+  for (const message of messages) {
+    const match = message.ruleId === "close-order" ? UNCLOSED.exec(message.message) : null;
+    if (match) {
+      const node = elementAt(message.offset);
+      const matched = node?.name === match[1] ? node : null;
+      const omitted = Boolean(matched) && TABLE_OPTIONAL.has(matched.name) && !matched.sourceCodeLocation?.endTag;
+      unclosed.push({ message, node: matched, artifact: omitted });
+    }
+  }
+  const artifacts = new Set(unclosed.filter((entry) => entry.artifact).map((entry) => entry.message));
+  // An open element that cannot be attributed to a parse5 node blocks every end-tag drop below.
+  const openUnder = (ancestor) =>
+    unclosed.filter((entry) => entry.node === null || isDescendant(entry.node, ancestor));
+
+  for (const message of messages) {
+    if (message.ruleId === "element-permitted-content") {
+      const match = NOT_PERMITTED.exec(message.message);
+      const node = match ? elementAt(message.offset) : null;
+      if (
+        match &&
+        node?.name === match[1] &&
+        TABLE_OPTIONAL.has(match[2]) &&
+        !elements.some((element) => element.name === match[2] && encloses(element, startOf(node)))
+      ) {
+        artifacts.add(message);
+      }
+    } else if (message.ruleId === "close-order") {
+      const match = END_TAG_SEEN.exec(message.message);
+      const node = match ? elementAt(message.offset) : null;
+      if (!match || node?.name !== match[1]) {
+        continue;
+      }
+      const open = openUnder(node);
+      if (node.name === "body" || node.name === "html") {
+        // html-validate reports the end of the document once for every earlier root cause.
+        if (open.length > 0) {
+          artifacts.add(message);
+        }
+      } else if ((TABLE_OPTIONAL.has(node.name) || node.name === "table") && open.length > 0 && open.every((entry) => entry.artifact)) {
+        artifacts.add(message);
+      }
+    }
+  }
+  return messages.filter((message) => !artifacts.has(message));
+}
+
+function validatorFindings(target, htmlValidation, elements, elementAt) {
   const file = target.input.identity;
   const findings = [];
-  for (const message of htmlValidation.messages) {
+  for (const message of withoutTableArtifacts(htmlValidation.messages, elements, elementAt)) {
     const ruleId = message.ruleId ?? "parser-error";
     const category = CATEGORY[RULE_CATEGORY.get(ruleId)];
     if (!category) {
@@ -357,6 +446,7 @@ export function analyzeMarkup(context) {
   if (!target || !htmlValidation) {
     throw new TypeError("analyzeMarkup requires context.target and context.htmlValidation");
   }
-  const elementAt = buildTagIndex(walkElements(target.document));
-  return [...validatorFindings(target, htmlValidation, elementAt), ...referenceFindings(target)].sort(compareFindings);
+  const elements = walkElements(target.document);
+  const elementAt = buildTagIndex(elements);
+  return [...validatorFindings(target, htmlValidation, elements, elementAt), ...referenceFindings(target)].sort(compareFindings);
 }

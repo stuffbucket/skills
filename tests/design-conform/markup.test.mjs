@@ -104,20 +104,68 @@ test("does not invent targets for fragment links when a base URL redirects them"
 
 test("reports browser-repaired misnesting and invalid structure", async () => {
   const { findings } = await analyze("repaired-structure.html");
-  const repaired = findings.filter((finding) => finding.actual.source.line <= 9);
+  // No derivative </body> or </html> close-order findings follow the root misnesting.
   assert.deepEqual(
-    repaired.map((finding) => [finding.rule, finding.severity, finding.actual.source.line, finding.message]),
+    findings.map((finding) => [finding.rule, finding.severity, finding.actual.source.line, finding.message]),
     [
       ["html/element-permitted-content", "error", 8, "<div> element is not permitted as content under <ul>"],
       ["html/close-order", "error", 9, "Unclosed element '<span>'"],
       ["html/close-order", "error", 9, "End tag '</div>' seen but there were open elements"],
     ],
   );
-  assert.equal(repaired[0].selector, "html > body > ul > div");
-  assert.equal(repaired[1].selector, "html > body > div > span");
-  assert.equal(repaired[0].actual.source.column, 6);
-  assert.ok(repaired[1].nodeId?.startsWith("n"));
+  assert.equal(findings[0].selector, "html > body > ul > div");
+  assert.equal(findings[1].selector, "html > body > div > span");
+  assert.equal(findings[0].actual.source.column, 6);
+  assert.ok(findings[1].nodeId?.startsWith("n"));
   assert.equal(byRule(findings, "html/no-implicit-close").length, 0);
+});
+
+test("keeps independent roots and drops only their derivative end-of-document noise", async () => {
+  const { findings } = await analyze("two-roots.html");
+  assert.deepEqual(
+    findings.map((finding) => [finding.actual.source.line, finding.message]),
+    [
+      [8, "Unclosed element '<span>'"],
+      [8, "End tag '</div>' seen but there were open elements"],
+      [9, "Unclosed element '<section>'"],
+    ],
+  );
+
+  const nested = await analyze("misnest-nested.html");
+  const messages = nested.findings.map((finding) => finding.message);
+  assert.ok(messages.includes("Unclosed element '<span>'"));
+  assert.ok(messages.includes("End tag '</div>' seen but there were open elements"));
+  assert.ok(!messages.some((message) => /<\/(body|html)>/.test(message)));
+});
+
+test("does not report valid table optional end tags", async () => {
+  const { htmlValidation, findings } = await analyze("table-optional-end-tags.html");
+  assert.deepEqual(findings, []);
+  // The validator model produces a false cascade for these conforming tables; it stays in the normalized report.
+  assert.ok(htmlValidation.messages.some((message) => message.ruleId === "close-order"));
+  assert.ok(htmlValidation.messages.some((message) => message.ruleId === "element-permitted-content"));
+});
+
+test("still reports genuinely invalid table structure", async () => {
+  const content = await analyze("table-invalid-content.html");
+  assert.deepEqual(
+    content.findings.map((finding) => [finding.rule, finding.actual.source.line, finding.message]),
+    [["html/element-permitted-content", 8, "<div> element is not permitted as content under <tr>"]],
+  );
+
+  const explicit = await analyze("table-invalid-explicit.html");
+  assert.deepEqual(
+    explicit.findings.map((finding) => [finding.rule, finding.actual.source.line, finding.message]),
+    [["html/element-permitted-content", 8, "<div> element is not permitted as content under <table>"]],
+  );
+});
+
+test("reports an independent error that follows table optional end tags", async () => {
+  const { findings } = await analyze("table-optional-then-error.html");
+  assert.deepEqual(
+    findings.map((finding) => [finding.rule, finding.actual.source.line, finding.message]),
+    [["html/element-permitted-content", 9, "<div> element is not permitted as content under <span>"]],
+  );
 });
 
 test("does not report valid optional end tags", async () => {
