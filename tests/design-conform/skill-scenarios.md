@@ -262,10 +262,11 @@ RESULT: PASS
 Measured on 2026-11-02 with Node v26.0.0 and npm 11.12.1 from isolated temporary archives of
 the repository's own history. Install scripts were disabled for every install and pack.
 
-Commands, for each revision (`023d61b` = approved design before implementation; current = the staged tree of this
-change, tree `2e4585359ef48af8b8bd42adf388b0567b84b167`):
+Commands, for each revision (before = `023d61b`, the approved design before implementation; after = commit
+`493d3e3`):
 
 ```sh
+mkdir -p /tmp/dc-task9/measure/<label>/src
 git -C <repo> archive --format=tar <rev> | tar -x -C /tmp/dc-task9/measure/<label>/src
 cd /tmp/dc-task9/measure/<label>/src
 npm ci --omit=dev --ignore-scripts --no-audit --no-fund
@@ -274,7 +275,7 @@ npm ls --omit=dev --all
 du -sk node_modules
 ```
 
-| Measure | Before (`023d61b`) | After (this change) | Delta |
+| Measure | Before (`023d61b`) | After (`493d3e3`) | Delta |
 | --- | --- | --- | --- |
 | Packed tarball | 560,084 B | 662,267 B | +102,183 B (+18.2%) |
 | Unpacked package | 1,705,190 B | 2,118,394 B | +413,204 B (+24.2%) |

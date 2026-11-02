@@ -17,7 +17,7 @@
   "ignores": [
     "node_modules/**",
     "site/node_modules/**",
-    ".superpowers/**",
+    ".superpowers/sdd/**",
     "THIRD_PARTY_NOTICES.md"
   ]
 }

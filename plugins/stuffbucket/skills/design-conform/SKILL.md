@@ -201,9 +201,12 @@ change before fixing the target.
   prerendered HTML instead.
 - CSS resolution is bounded: `:root` (and contract `themeSelectors`),
   light/dark `prefers-color-scheme` branches, source order, `!important`, and
-  nested `var()` with fallbacks. Selector specificity, inheritance,
-  element-scoped custom properties, layers, container queries, and dynamic or
-  incomplete CSS yield `unresolved` evidence and `partial` status, not verdicts.
+  nested `var()` with fallbacks. Values that depend on selector specificity,
+  inheritance, element-scoped custom properties, layers, container queries, or
+  dynamic CSS get `unresolved` evidence, not verdicts. Domain status becomes
+  `partial` only from context gaps: a selected scheme without design authority,
+  or an unavailable or unparseable input that may apply there (stylesheet,
+  style attribute, probable application shell, declarative shadow DOM).
 - Cross-origin stylesheets are not fetched implicitly; pass them with
   `--stylesheet` or accept a `partial` domain.
 - Markup validation follows the bundled HTML validator. Optional-end-tag edge

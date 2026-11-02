@@ -64,7 +64,7 @@ Read `domains` before reading findings. Status is decided before analysis.
 | Status | Meaning | Consequence |
 | --- | --- | --- |
 | `complete` | Every prerequisite is met for every selected scheme. | Absence of a finding is meaningful within static scope. |
-| `partial` | Analysis ran, but a scheme lacks authority or an input that may apply is missing (unavailable stylesheet, unparseable CSS, probable application shell, declarative shadow DOM). | Findings stand; absence is not a pass. Quote `blockedBy`. |
+| `partial` | Analysis ran, but a scheme lacks authority or an input that may apply is missing (unavailable stylesheet, unparseable stylesheet or style attribute, probable application shell, declarative shadow DOM). | Findings stand; absence is not a pass. Quote `blockedBy`. |
 | `blocked` | The contract configures the domain but no selected scheme has usable authority (duplicate authority, unreadable or unparseable canonical source). | No conformance claims for the domain. Fix the contract. |
 | `not-configured` | No policy: discovery mode, or the contract omits the domain. | Inventories only; no off-design verdicts. |
 
