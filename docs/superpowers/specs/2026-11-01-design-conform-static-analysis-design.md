@@ -15,7 +15,9 @@ The skill remains report-only. It records facts, source locations, and evidence 
 
 Keep these domains in one `design-conform` skill rather than creating four independently invoked skills.
 
-All four domains inspect the same document, share source locations and selectors, and need one coherent report. Separate skills would duplicate loading and parsing, create routing ambiguity, and require conversational state to pass between agents. Instead, implement each domain as an independent analyzer module under one deterministic command.
+All four domains inspect the same document, share source locations and selectors, and need one coherent report. Separate
+skills would duplicate loading and parsing, create routing ambiguity, and require conversational state to pass between
+agents. Instead, implement each domain as an independent analyzer module under one deterministic command.
 
 The command is the handoff boundary. The skill instructs an agent when and how to run it; scripts produce the facts. No analyzer depends on an agent remembering another skill's prose or output.
 
@@ -105,21 +107,29 @@ The design and target are independent inputs. Target-defined tokens never become
 
 ### DesignLoader
 
-The design loader validates `.design-conform.json`, loads its canonical sources, resolves aliases, rejects duplicate authority and cycles, and produces an immutable `DesignSnapshot` with a content fingerprint.
+The design loader validates `.design-conform.json`, loads its canonical sources, resolves aliases, rejects duplicate
+authority and cycles, and produces an immutable `DesignSnapshot` with a content fingerprint.
 
-Version one supports canonical CSS custom-property sources plus values declared directly in the contract. Token-name patterns assign CSS properties to color and typography domains. JavaScript and TypeScript configuration are never executed. DTCG JSON is a later adapter because full 2025-format support requires typed values, group extension, aliases, JSON Pointer references, and cycle handling beyond the initial scope.
+Version one supports canonical CSS custom-property sources plus values declared directly in the contract. Token-name
+patterns assign CSS properties to color and typography domains. JavaScript and TypeScript configuration are never
+executed. DTCG JSON is a later adapter because full 2025-format support requires typed values, group extension, aliases,
+JSON Pointer references, and cycle handling beyond the initial scope.
 
-A source has one role: `canonical`, `generated`, or `supplemental`. Only canonical sources define validity. Generated sources may be compared with their canonical origin; supplemental sources must occupy a disjoint domain or namespace.
+A source has one role: `canonical`, `generated`, or `supplemental`. Only canonical sources define validity. Generated
+sources may be compared with their canonical origin; supplemental sources must occupy a disjoint domain or namespace.
 
 ### DocumentLoader
 
 The loader performs all target I/O once.
 
-For a file input, it reads the HTML and resolves relative stylesheet paths against the HTML file. For a URL input, it fetches HTML and resolves stylesheet URLs against the document URL. Inline `<style>` blocks and `style` attributes are retained with source context.
+For a file input, it reads the HTML and resolves relative stylesheet paths against the HTML file. For a URL input, it
+fetches HTML and resolves stylesheet URLs against the document URL. Inline `<style>` blocks and `style` attributes are
+retained with source context.
 
 The initial implementation analyzes static document content only. It records scripts and signs of an application shell so the report can state that runtime DOM or styles may be absent.
 
-Cross-origin stylesheets are not fetched implicitly. They are listed as unavailable inputs in report capabilities. Same-origin stylesheet failure is an operational error because it makes the requested report incomplete.
+Cross-origin stylesheets are not fetched implicitly. They are listed as unavailable inputs in report capabilities.
+Same-origin stylesheet failure is an operational error because it makes the requested report incomplete.
 
 ### AnalysisContext
 
@@ -151,7 +161,8 @@ Each analyzer implements the equivalent of:
 analyze(context) -> Finding[]
 ```
 
-Analyzers do not mutate shared context or consume one another's prose output. Shared derived facts, such as token resolution, are services on `AnalysisContext`, not findings passed from one analyzer to another.
+Analyzers do not mutate shared context or consume one another's prose output. Shared derived facts, such as token
+resolution, are services on `AnalysisContext`, not findings passed from one analyzer to another.
 
 This avoids order-dependent results and permits each analyzer to run alone through `--checks`.
 
@@ -196,9 +207,12 @@ The DOM may support three different levels of component knowledge:
 2. strong semantic archetypes from native tags, roles, ARIA state, and structural context; and
 3. probable visual/component patterns from normalized classes, repeated child shape, content roles, and stylesheet selectors.
 
-Discovery produces candidates with a confidence band (`authoritative`, `strong`, `probable`, `weak`, or `unknown`) and an evidence list. It also clusters repeated structural fingerprints and reports outliers within a cluster.
+Discovery produces candidates with a confidence band (`authoritative`, `strong`, `probable`, `weak`, or `unknown`) and
+an evidence list. It also clusters repeated structural fingerprints and reports outliers within a cluster.
 
-Inferred identity may group findings and suggest a contract mapping. It may not trigger a project-specific component-conformance finding. Such findings require an explicit marker or a mapping accepted into the design contract. Framework runtime internals such as React Fiber or Vue private properties are never dependencies.
+Inferred identity may group findings and suggest a contract mapping. It may not trigger a project-specific
+component-conformance finding. Such findings require an explicit marker or a mapping accepted into the design contract.
+Framework runtime internals such as React Fiber or Vue private properties are never dependencies.
 
 ### Colors
 
@@ -300,7 +314,9 @@ JSON output uses a stable top-level schema:
 }
 ```
 
-`mode` is `conformance` only when a valid design contract is supplied. Otherwise it is `discovery`. Domain status is `complete`, `partial`, `blocked`, or `not-configured`; later domains never claim completeness when a prerequisite is open.
+`mode` is `conformance` only when a valid design contract is supplied. Otherwise it is `discovery`. Domain status is
+`complete`, `partial`, `blocked`, or `not-configured`; later domains never claim completeness when a prerequisite is
+open.
 
 Each finding contains:
 
@@ -333,15 +349,21 @@ Each finding contains:
 }
 ```
 
-Text output is a projection of this schema. The JSON report is the durable handoff format for CI, future adapters, or a later child skill. It contains findings and capabilities, not the full parsed document.
+Text output is a projection of this schema. The JSON report is the durable handoff format for CI, future adapters, or a
+later child skill. It contains findings and capabilities, not the full parsed document.
 
 ### Stable identity and comparison
 
-`findingId` is derived from semantic identity rather than line number: schema version, domain, rule, normalized source path, selector or node fingerprint, property/token, and scheme. Moving a declaration within the same source must not manufacture a new finding. When `--compare` is supplied, compatible current findings are marked `new` or `unchanged`, and prior findings absent from the current run are emitted in a separate `resolvedFindings` collection. Reports with different schema versions or design fingerprints are rejected as incompatible comparisons.
+`findingId` is derived from semantic identity rather than line number: schema version, domain, rule, normalized source
+path, selector or node fingerprint, property/token, and scheme. Moving a declaration within the same source must not
+manufacture a new finding. When `--compare` is supplied, compatible current findings are marked `new` or `unchanged`,
+and prior findings absent from the current run are emitted in a separate `resolvedFindings` collection. Reports with
+different schema versions or design fingerprints are rejected as incompatible comparisons.
 
 ### Actionability and design-skill routing
 
-Findings state why they matter and the next appropriate action without modifying source. `fixability` is `deterministic`, `judgment`, or `manual`. `suggestedSkill` is selected from the existing design family:
+Findings state why they matter and the next appropriate action without modifying source. `fixability` is
+`deterministic`, `judgment`, or `manual`. `suggestedSkill` is selected from the existing design family:
 
 | Finding domain | Default improvement route |
 | --- | --- |
@@ -381,7 +403,8 @@ establish .design-context.md + .design-conform.json
           report new / unchanged / resolved
 ```
 
-`.design-conform.json` carries deterministic machine policy. `.design-context.md` carries audience, brand personality, product intent, and other judgment context for transformation skills. Neither substitutes for the other.
+`.design-conform.json` carries deterministic machine policy. `.design-context.md` carries audience, brand personality,
+product intent, and other judgment context for transformation skills. Neither substitutes for the other.
 
 ## Skill organization
 
@@ -410,9 +433,12 @@ plugins/stuffbucket/skills/design-conform/
     └── fixtures/
 ```
 
-The exact number of modules may be reduced during implementation if neighboring responsibilities remain clearer together. Public behavior and analyzer boundaries take precedence over mirroring this tree literally.
+The exact number of modules may be reduced during implementation if neighboring responsibilities remain clearer
+together. Public behavior and analyzer boundaries take precedence over mirroring this tree literally.
 
-Do not create four child skills initially. If future usage shows that a domain needs an independent trigger, the child skill should invoke this same command with `--checks <domain>` and consume the same report schema rather than reimplementing analysis or passing conversational summaries.
+Do not create four child skills initially. If future usage shows that a domain needs an independent trigger, the child
+skill should invoke this same command with `--checks <domain>` and consume the same report schema rather than
+reimplementing analysis or passing conversational summaries.
 
 ## Dependency constraints
 
@@ -425,7 +451,8 @@ The implementation needs four capabilities:
 3. CSS parsing with source locations, and
 4. modern CSS color parsing.
 
-Selector matching is included only where a rule genuinely needs element context. Do not implement an unrestricted browser cascade. Shared resolution is limited to custom properties and the typography/color properties named above.
+Selector matching is included only where a rule genuinely needs element context. Do not implement an unrestricted
+browser cascade. Shared resolution is limited to custom properties and the typography/color properties named above.
 
 No dependency may download executables during installation or runtime.
 
@@ -443,7 +470,8 @@ Project-specific conformance requires an independent design contract:
 - A direct target literal may be reported as a token bypass even when its value happens to equal a canonical token.
 - Generic CSS families are recognized, but approved project stacks come only from the design contract.
 
-Without a design contract, colors and typography produce inventories, malformed-value findings, unresolved references, and suggested configuration. They do not issue off-design, off-stack, or token-drift findings.
+Without a design contract, colors and typography produce inventories, malformed-value findings, unresolved references,
+and suggested configuration. They do not issue off-design, off-stack, or token-drift findings.
 
 A canonical source may not contain duplicate authority or unresolved cycles. If the design graph is open for one domain, that domain is blocked while independent domains continue.
 
@@ -456,27 +484,41 @@ Version 1 does not implement a general browser cascade. It resolves custom-prope
 - source order and `!important` among competing declarations in the same supported scope, and
 - nested `var()` references with fallbacks.
 
-Selector specificity, element-scoped custom properties, inheritance, cascade layers, container queries, non-color media conditions, and `@supports` branches are retained as source evidence but marked unresolved whenever they affect a conclusion. An analyzer may still report an authored declaration without claiming its final computed value.
+Selector specificity, element-scoped custom properties, inheritance, cascade layers, container queries, non-color media
+conditions, and `@supports` branches are retained as source evidence but marked unresolved whenever they affect a
+conclusion. An analyzer may still report an authored declaration without claiming its final computed value.
 
 ### Standards boundary
 
-Markup parsing and objective markup findings use the current standards coverage of the selected HTML conformance dependency, whose package version is recorded in JSON capabilities. Semantic checks are a focused, named rule set covering the cases enumerated in this design, with the supported WAI-ARIA baseline also recorded in capabilities.
+Markup parsing and objective markup findings use the current standards coverage of the selected HTML conformance
+dependency, whose package version is recorded in JSON capabilities. Semantic checks are a focused, named rule set
+covering the cases enumerated in this design, with the supported WAI-ARIA baseline also recorded in capabilities.
 
-The implementation does not claim exhaustive accessible-name or accessibility conformance. Rules that cannot be established from static evidence are omitted or unresolved rather than inferred from event-handler names or class-name conventions.
+The implementation does not claim exhaustive accessible-name or accessibility conformance. Rules that cannot be
+established from static evidence are omitted or unresolved rather than inferred from event-handler names or class-name
+conventions.
 
 ### Stylesheet dependency graph
 
-The loader recursively follows same-origin `@import` rules, resolves relative paths or URLs, detects import cycles, and applies supported media conditions. A failed same-origin import is an operational error when it belongs to a selected scheme. Cross-origin styles and imports are not fetched implicitly; callers provide them with repeatable `--stylesheet` options. Unavailable conditional branches that cannot affect a selected scheme are recorded but do not fail the run.
+The loader recursively follows same-origin `@import` rules, resolves relative paths or URLs, detects import cycles, and
+applies supported media conditions. A failed same-origin import is an operational error when it belongs to a selected
+scheme. Cross-origin styles and imports are not fetched implicitly; callers provide them with repeatable `--stylesheet`
+options. Unavailable conditional branches that cannot affect a selected scheme are recorded but do not fail the run.
 
 ### JSON counting and optional fields
 
-The version 1 JSON objects shown in this design define required fields. Inapplicable finding fields are present as `null` so consumers do not need domain-specific shape checks. General unsupported features appear in `capabilities.unsupportedFeatures`, each with a feature name, source location when available, and impact statement.
+The version 1 JSON objects shown in this design define required fields. Inapplicable finding fields are present as
+`null` so consumers do not need domain-specific shape checks. General unsupported features appear in
+`capabilities.unsupportedFeatures`, each with a feature name, source location when available, and impact statement.
 
-Severity counts are mutually exclusive across `error`, `warning`, and `notice`. `summary.unresolved` is an additional evidence count and may overlap any severity count. The report schema documents this explicitly.
+Severity counts are mutually exclusive across `error`, `warning`, and `notice`. `summary.unresolved` is an additional
+evidence count and may overlap any severity count. The report schema documents this explicitly.
 
 ### Font-face completeness
 
-A missing-weight or missing-style finding is emitted only when the requested family has a locally available `@font-face` inventory sufficient to prove absence. System families, cross-origin font CSS, families with no local face declarations, and incomplete conditional inventories produce unresolved capability records rather than absence findings.
+A missing-weight or missing-style finding is emitted only when the requested family has a locally available `@font-face`
+inventory sufficient to prove absence. System families, cross-origin font CSS, families with no local face declarations,
+and incomplete conditional inventories produce unresolved capability records rather than absence findings.
 
 ## Handling unsupported inputs
 
@@ -535,7 +577,8 @@ Fixtures cover at least:
 - report schema compatibility,
 - exit-code behavior.
 
-Each analyzer receives focused unit fixtures. End-to-end tests run the CLI against representative built HTML. Existing repository validation, lint, structure tests, and full `npm test` remain required.
+Each analyzer receives focused unit fixtures. End-to-end tests run the CLI against representative built HTML. Existing
+repository validation, lint, structure tests, and full `npm test` remain required.
 
 ## Success criteria
 

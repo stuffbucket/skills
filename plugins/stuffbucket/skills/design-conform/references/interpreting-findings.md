@@ -1,105 +1,188 @@
 # Interpreting design-conform findings
 
-`design-conform` reports facts. It does not tell you what is wrong, because
-"wrong" is a property of a design system's intent, not of a rendered page. This
-note is how to turn the facts into rulings — and why the tool stops short of
-doing that for you.
+`design-conform` reports static facts and, when given a design contract,
+conformance verdicts against that contract. It never decides policy on its own
+and never edits source. This reference covers how to read a report honestly.
 
-## The core stance: report, don't gate
+## Design authority
 
-The same measured fact means opposite things on different surfaces:
+A verdict compares a target against an authority. There are exactly two kinds:
 
-- The brand color painting **57% of the viewport** is *correct* on a landing
-  hero whose whole job is to be the identity moment — and it is *drift* on a
-  settings panel, a form, or a content card.
-- A **600ms** transition is *right* for a deliberate editorial reveal and *wrong*
-  for a button hover.
-- An **off-token color** is a bug when it's a stray hex someone typed, and
-  expected when it's a third-party embed (a Stripe iframe, an OG image) that was
-  never meant to inherit the token set.
+| Authority | Source | Can produce |
+| --- | --- | --- |
+| Standards | HTML parsing and content models, WAI-ARIA, the focused semantic rule set | `html/*` and `semantics/*` findings in every mode |
+| Project design | `.design-conform.json` canonical sources and reviewed `components` entries | `colors/*`, `typography/*` policy findings and `component/*` findings |
 
-A tool that hard-codes "> 6% brand background = fail" would be right on one page
-and wrong on the next, and every project would immediately be maintaining a pile
-of inline suppressions to fight it. So this tool measures and ranks; **you rule.**
-That keeps the policy where it belongs — in the project, versioned, reviewed —
-instead of frozen into a detector's constants.
+Everything else is evidence, not authority:
 
-## Turning a finding into a ruling
+- The target's own `:root` custom properties. A page can declare any tokens it
+  likes; that it declares them proves nothing about the design system.
+- Class names, repeated DOM structure, and native element archetypes used for
+  component inference.
+- Suggested `tokenPatterns` and suggested component mappings. They are drafts for
+  a human to review into the contract.
 
-For each observation, ask three questions in order:
+Source roles inside a contract:
 
-1. **Is this surface allowed to do this?** The identity color as a full-bleed
-   background is sanctioned on exactly the surfaces your design system names as
-   identity moments. Everywhere else it is a candidate for drift. (This is why
-   `identity-color-as-background` reports *coverage* — so the one flood stands out
-   from the many marks, which read at a fraction of a percent.)
-2. **Is the value a token, a token derivation, or foreign?** An exact token →
-   fine. A `color-mix()`/alpha derivation of a token (`derived-alpha-color`) →
-   usually fine, sometimes worth pinning to a named token. A fully foreign value
-   → the strongest drift signal; find where it entered.
-3. **Did I author this, or did it arrive?** Third-party embeds, injected
-   widgets, and generated content produce off-token values you neither own nor
-   should "fix". Waive them by origin, not by muting the rule.
+- `canonical`: defines validity for its domains and themes.
+- `generated`: an output of the canonical source; recorded, not authoritative.
+- `supplemental`: must cover a domain/theme no canonical source covers.
+  Overlap blocks that domain.
 
-## Where the policy lives: a waiver layer
+## Dual provenance
 
-Capture rulings as project-side data, not as edits to the detector. A minimal
-shape that composes with the `--json` output:
+A conformance finding cites both sides of the comparison:
 
-```jsonc
-// design-conform.waivers.json  (example — this tool does not read it; your
-// wrapper/CI does, filtering the JSON report before deciding anything)
+- `expected`: the canonical value and the design source it came from (for
+  example `design/tokens.css:18:3`).
+- `actual`: the target value and where the target declared it (for example
+  `dist/assets/site.css:84:3`), plus `selector` and `scheme`.
+
+Quote both when reporting a finding. When `expected` is null, the finding is not
+a comparison (an invalid value, an unresolved reference, a markup error) and
+should not be described as drift.
+
+`token-bypass` can fire even when a literal equals a canonical token value: the
+literal will not follow the token when the design changes.
+
+## Evidence levels
+
+| Evidence | Meaning | How to report |
+| --- | --- | --- |
+| `source` | Observed directly in the markup or CSS. | A fact. |
+| `resolved` | Derived deterministically, such as a complete `var()` chain. | A fact, naming the token chain. |
+| `inferred` | Combined from several DOM signals (component discovery). | A candidate, never a verdict. |
+| `unresolved` | Depends on unsupported CSS, unavailable input, runtime state, or scripts. | "Not verified." Neither pass nor fail. |
+
+`summary.unresolved` counts unresolved findings in addition to (not instead of)
+their severity counts.
+
+## Domain status
+
+Read `domains` before reading findings. Status is decided before analysis.
+
+| Status | Meaning | Consequence |
+| --- | --- | --- |
+| `complete` | Every prerequisite is met for every selected scheme. | Absence of a finding is meaningful within static scope. |
+| `partial` | Analysis ran, but a scheme lacks authority or an input that may apply is missing (unavailable stylesheet, unparseable CSS, probable application shell, declarative shadow DOM). | Findings stand; absence is not a pass. Quote `blockedBy`. |
+| `blocked` | The contract configures the domain but no selected scheme has usable authority (duplicate authority, unreadable or unparseable canonical source). | No conformance claims for the domain. Fix the contract. |
+| `not-configured` | No policy: discovery mode, or the contract omits the domain. | Inventories only; no off-design verdicts. |
+
+`blockedBy` lists each open prerequisite with a code, the scheme it affects (or
+all schemes), and a message. Typical repairs: supply the missing CSS with
+`--stylesheet`, fix the canonical source, add the missing theme to the
+contract, or analyze prerendered HTML instead of an application shell.
+
+## Discovery inventories
+
+In discovery mode the report adds `inventories`:
+
+- `colors`: custom-property tokens by scheme and literal colors with locations.
+- `typography`: declarations, font families (first choice and generic),
+  tokens, local `@font-face` faces, and face requests.
+- `suggestedTokenPatterns` for each domain.
+
+Use them to show what the page uses and to draft a contract with the user. Do
+not rank inventory entries as violations.
+
+## Reviewed component mappings
+
+Component discovery assigns `authoritative`, `strong`, `probable`, `weak`, or
+`unknown` confidence with an evidence list, clusters repeated structures, and
+flags structural outliers. Inference only groups and suggests.
+
+To make a component enforceable:
+
+1. Run with `--discover-components` and read `components.suggestions`.
+2. Propose a `components` entry with a precise selector, plus the requirements
+   the design system actually holds: `allowedElements` and/or
+   `requires: ["accessible-name"]`.
+3. Have the user review it into `.design-conform.json`.
+4. Rerun with `--design`. Matching nodes are now checked:
+   `component/disallowed-element`, `component/missing-accessible-name`, and
+   `component/unresolved-selector` (the contract selector cannot be evaluated
+   statically; rewrite it with standard CSS selectors).
+
+A `data-ui`/`data-component` marker or a custom element name gives a candidate
+an authoritative identity, but rules still come only from a reviewed mapping.
+
+## Before/after comparison
+
+`--compare <before.json>` pairs findings by `findingId`. The ID is built from
+the domain, rule, public source path, selector (or node fingerprint), property,
+token, and scheme. It excludes line numbers and prose, so moving a declaration
+keeps its ID, while changing what it targets yields a new one.
+
+| Change | Meaning | Claim |
+| --- | --- | --- |
+| `new` | Present now, absent from the baseline. | A regression or newly exposed issue. |
+| `unchanged` | Present in both. | Not fixed. |
+| `resolved` | In the baseline, absent now, with no evidence regression in its domain. | Fixed, within static scope. |
+| `unverified` | In the baseline, absent now, but its domain's evidence regressed. | Not proven. Restore the input and rerun. |
+
+`comparisonSummary` also lists `domainStatusChanges` and `evidenceRegressions`.
+Quote them; they explain every unverified finding.
+
+Comparison is refused (exit `2`) when the baseline differs in schema version,
+mode, design fingerprint, checks, schemes, identity token, target, working
+directory, or supplied stylesheets. The fingerprint includes canonical source
+bytes, so a design edit requires a fresh baseline.
+
+A finding whose selector or file changed during a refactor shows as one
+`resolved` plus one `new`. Say so rather than counting it as a net fix.
+
+## Project waivers
+
+The tool reads no waiver file. Keep rulings as project data that a wrapper or
+CI step applies to the JSON report, keyed by stable `findingId` and always
+carrying a human reason:
+
+```json
 {
-  "identity-color-as-background": [
-    { "sel": "header.hero", "reason": "sanctioned identity moment (landing hero)" }
-  ],
-  "transition-all": [
-    { "reason": "global base transition; tracked, not yet migrated to explicit props" }
-  ],
-  "off-token-color": [
-    { "selPrefix": "iframe", "reason": "third-party embed; not in our token scope" }
+  "waivers": [
+    { "findingId": "v1-479994e04d751bf4", "reason": "Third-party checkout embed; outside our token scope", "until": "2027-01-31" }
   ]
 }
 ```
 
-The waiver file *is* the design-conformance policy for a project. It is small,
-legible, and every entry carries a human reason — which is exactly what a frozen
-threshold cannot give you. Reviewing the waiver file over time is how you watch
-the system's real boundaries move.
+Waive specific findings, not whole rules. Revisit waivers when the design
+fingerprint changes. The waiver file and the contract together are the project's
+policy; the tool's job is to keep the facts stable enough to rule on.
 
-## Relationship to the boundary-* family
+## Rule guide
 
-This tool is the *detection* end of a closure loop:
+| Rule | Read it as | Default route |
+| --- | --- | --- |
+| `html/*` | Standards markup error or recovered nonconformance. | `design-harden` |
+| `semantics/*` accessible name, ARIA, title, language | Static accessibility fact. | `design-check` |
+| `semantics/*` landmarks, headings, native elements, nesting | Structural robustness. | `design-harden` |
+| `colors/off-design` | Literal color not in the canonical palette. | `design-normalize` |
+| `colors/token-bypass` | Literal duplicates a canonical token. | `design-normalize` |
+| `colors/token-value-drift` | Target redefines a canonical token with another value. | `design-normalize` |
+| `colors/undeclared-token` | Target token matching a color pattern is absent from the contract. | `design-normalize` |
+| `colors/identity-background` | Background declaration uses the identity token. A notice for review, not a defect; no coverage is measured. | `design-check` |
+| `typography/off-stack` | First-choice family outside approved stacks. | `design-typeset` |
+| `typography/off-scale`, `token-bypass`, `token-value-drift` | Scale value outside or bypassing canonical tokens. | `design-typeset` |
+| `typography/missing-font-weight`, `missing-font-style` | Requested face absent from a complete local `@font-face` inventory. | `design-typeset` |
+| `*/missing-reference`, `reference-cycle`, `malformed-reference` | Broken `var()` graph. | Domain skill |
+| `colors/invalid-color`, `typography/invalid-value`, `invalid-font-face` | Value browsers drop as invalid. | Domain skill |
+| `*/unresolved-value`, `typography/font-face-unresolved` | Not statically determinable. | Needs input, not a fix |
+| `component/*` | Reviewed mapping violated or unmatchable. | `design-normalize` or `design-check` |
 
-- The token file (`:root` custom properties, a `theme.ts`, a `tokens.css`) is the
-  **seed** in `boundary-seed-encoding` — the single source of truth every color
-  should trace back to.
-- An off-token value is a **scope escape** (`boundary-scope-escape`): a value
-  whose identity left the seed's scope and now lives independently in the
-  cascade.
+Identity-color backgrounds route only through `design-check` review or
+`design-normalize` token alignment. A large brand surface can be intentional.
+Ask whether that surface is a sanctioned identity moment before changing it.
 
-`design-conform` reports the escapes at runtime. When you want to *close* one at
-the source — replace a stray hex with `var(--token)`, or hoist a repeated literal
-into the token file — reach for those skills. Reporting is the cheap, continuous
-signal; closure is the fix.
+## Static boundary
 
-## Reading the specific rules
+Report these as outside the analysis, not as passes:
 
-- **`off-token-color`** — strongest signal. A rendered opaque color equal to no
-  token. Trace it to source and either tokenize it or confirm it's foreign.
-- **`derived-alpha-color`** — a translucent color off the token set. Most are
-  `color-mix(... transparent)` or `rgba()` derivations of a token; benign, but a
-  cluster can mean an ad-hoc tint that deserves its own token.
-- **`identity-color-as-background`** — read the coverage column. Marks sit near
-  0%; a surface using the identity color reads as several percent to tens of
-  percent. One large number among small ones is the thing to look at.
-- **`motion`** — the measured duration and easing. Long durations and overshoot
-  easings (bounce/spring) are worth a glance against your motion contract; some
-  are intentional editorial motion. Note the load-snapshot limitation — JS-driven
-  motion may not appear.
-- **`transition-all`** — `transition-property: all` casts a wide net (transitions
-  properties you didn't intend, including layout). Usually a cheap tightening, but
-  not itself a defect.
-- **`off-stack-font`** — a first `font-family` outside the declared stacks. The
-  classic "a generic font crept in" signal. Confirm the element should inherit
-  your type system at all (again: embeds are exempt).
+- JavaScript-built DOM, runtime class or theme switches, adopted stylesheets.
+- Layout, paint, final visible color, contrast, wrapping, and overflow.
+- Hover, focus, interaction, animation, and transition timing.
+- Cascade beyond the bounded resolver: specificity, inheritance,
+  element-scoped custom properties, layers, container queries, non-color media
+  conditions, and `@supports` branches.
+- Which font actually loaded.
+- Validator edge cases around optional end tags, such as nested tables with
+  omitted end tags.

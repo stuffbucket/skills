@@ -1,10 +1,16 @@
 # Design Conform Static Analysis Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
+superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Replace PR #48's Chromium-backed analyzer with one browser-free `design-conform` skill that validates markup and semantics, compares colors and typography against an independent design contract, discovers probable DOM components without treating guesses as authoritative, and feeds measurable findings into a context → improve → verify design loop.
+**Goal:** Replace PR #48's Chromium-backed analyzer with one browser-free `design-conform` skill that validates markup
+and semantics, compares colors and typography against an independent design contract, discovers probable DOM components
+without treating guesses as authoritative, and feeds measurable findings into a context → improve → verify design loop.
 
-**Architecture:** Load and validate a canonical design into an immutable `DesignSnapshot`, load static HTML and its stylesheet graph into a `TargetSnapshot`, and expose both through one immutable `AnalysisContext`. Four independent analyzers append findings to one versioned report; domain status prevents an analyzer from claiming completeness when its prerequisites are unavailable.
+**Architecture:** Load and validate a canonical design into an immutable `DesignSnapshot`, load static HTML and its
+stylesheet graph into a `TargetSnapshot`, and expose both through one immutable `AnalysisContext`. Four independent
+analyzers append findings to one versioned report; domain status prevents an analyzer from claiming completeness when
+its prerequisites are unavailable.
 
 **Tech Stack:** Node.js ESM, Node built-in test runner, AJV 8, html-validate 9, parse5 7 with the htmlparser2 adapter, css-select 5, PostCSS 8, and CSSTools color/parser/tokenizer packages.
 
@@ -65,6 +71,7 @@
 ### Task 1: Design Contract and Dependency Floor
 
 **Files:**
+
 - Modify: `package.json`
 - Modify: `package-lock.json`
 - Create: `plugins/stuffbucket/skills/design-conform/scripts/lib/design-contract.schema.json`
@@ -75,6 +82,7 @@
 - Create: `tests/design-conform/fixtures/design/invalid/*.json`
 
 **Interfaces:**
+
 - Produces: `loadDesignContract(filePath, { readFile } = {}) -> Promise<DesignSnapshot>`.
 - `DesignSnapshot`: `{ mode, name, source, fingerprint, themes, sources, tokenPatterns, typography, components, diagnostics }`.
 - Produces: `createDiscoveryDesign() -> DesignSnapshot` with `mode: "discovery"` and no canonical policy.
@@ -118,7 +126,9 @@ npm install --save-exact \
 
 Move AJV out of `devDependencies`, add `engines.node: ">=18.19.0"`, and add `test:design-conform: "node --test tests/design-conform/*.test.mjs"`.
 
-Implement the two exported functions. Use AJV with `additionalProperties: false`; resolve source paths relative to the contract; hash normalized contract JSON plus canonical source bytes; report source-authority errors per domain rather than throwing after schema validation.
+Implement the two exported functions. Use AJV with `additionalProperties: false`; resolve source paths relative to the
+contract; hash normalized contract JSON plus canonical source bytes; report source-authority errors per domain rather
+than throwing after schema validation.
 
 - [ ] **Step 4: Verify GREEN**
 
@@ -136,6 +146,7 @@ git commit -m "feat(design-conform): add canonical design contract"
 ### Task 2: Static Document and Stylesheet Graph
 
 **Files:**
+
 - Create: `plugins/stuffbucket/skills/design-conform/scripts/lib/document-loader.mjs`
 - Create: `plugins/stuffbucket/skills/design-conform/scripts/lib/dom-utils.mjs`
 - Create: `plugins/stuffbucket/skills/design-conform/scripts/lib/css-model.mjs`
@@ -143,6 +154,7 @@ git commit -m "feat(design-conform): add canonical design contract"
 - Create: `tests/design-conform/fixtures/loader/**`
 
 **Interfaces:**
+
 - Produces: `loadTarget(input, { extraStylesheets = [], fetchImpl = globalThis.fetch } = {}) -> Promise<TargetSnapshot>`.
 - `TargetSnapshot`: `{ input, html, document, nodes, stylesheets, scripts, capabilities, diagnostics }`.
 - Produces: `walkElements(document)`, `getAttribute(node, name)`, `sourceOf(node)`, `queryAll(document, selector)`, and stable `nodeId(node)`.
@@ -171,7 +183,10 @@ Expected: FAIL because loader modules do not exist.
 
 - [ ] **Step 3: Implement loaders and DOM utilities**
 
-Parse HTML with parse5's htmlparser2 adapter and source locations. Resolve file paths with `path.resolve` and URLs with `new URL`; recursively follow `@import`; track visited canonical identifiers; classify missing same-origin inputs as operational errors and cross-origin inputs as capability gaps. Parse CSS with `postcss.parse(text, { from })` and retain `node.source.input.from`, line, and column.
+Parse HTML with parse5's htmlparser2 adapter and source locations. Resolve file paths with `path.resolve` and URLs with
+`new URL`; recursively follow `@import`; track visited canonical identifiers; classify missing same-origin inputs as
+operational errors and cross-origin inputs as capability gaps. Parse CSS with `postcss.parse(text, { from })` and retain
+`node.source.input.from`, line, and column.
 
 - [ ] **Step 4: Verify GREEN**
 
@@ -189,12 +204,14 @@ git commit -m "feat(design-conform): load static document graph"
 ### Task 3: Standards-Based Markup Findings
 
 **Files:**
+
 - Create: `plugins/stuffbucket/skills/design-conform/scripts/lib/html-validation.mjs`
 - Create: `plugins/stuffbucket/skills/design-conform/scripts/lib/markup.mjs`
 - Create: `tests/design-conform/markup.test.mjs`
 - Create: `tests/design-conform/fixtures/markup/*.html`
 
 **Interfaces:**
+
 - Produces: `validateHtmlSource({ source, file }) -> Promise<HtmlValidation>`.
 - Produces: `analyzeMarkup(context) -> Finding[]`.
 - `Finding` uses the report fields in the spec and structural rules prefixed with `html/`.
@@ -219,7 +236,9 @@ Expected: FAIL because markup modules do not exist.
 
 - [ ] **Step 3: Implement HTML validation and markup mapping**
 
-Configure html-validate with `html-validate:recommended` plus structural/content-model rules from the spec. Normalize its async report once, then map only objective markup rules in `analyzeMarkup`. Add deterministic local-reference checks for `for`, `aria-labelledby`, `aria-describedby`, `aria-controls`, and fragment `href` values.
+Configure html-validate with `html-validate:recommended` plus structural/content-model rules from the spec. Normalize
+its async report once, then map only objective markup rules in `analyzeMarkup`. Add deterministic local-reference checks
+for `for`, `aria-labelledby`, `aria-describedby`, `aria-controls`, and fragment `href` values.
 
 - [ ] **Step 4: Verify GREEN**
 
@@ -237,12 +256,14 @@ git commit -m "feat(design-conform): report markup conformance"
 ### Task 4: Semantics and Component Discovery
 
 **Files:**
+
 - Create: `plugins/stuffbucket/skills/design-conform/scripts/lib/component-discovery.mjs`
 - Create: `plugins/stuffbucket/skills/design-conform/scripts/lib/semantics.mjs`
 - Create: `tests/design-conform/semantics.test.mjs`
 - Create: `tests/design-conform/fixtures/semantics/*.html`
 
 **Interfaces:**
+
 - Produces: `discoverComponents(target, design) -> { candidates, clusters, suggestions }`.
 - `ComponentCandidate`: `{ nodeId, identity, archetype, confidence, evidence, fingerprint, authoritative }`.
 - Produces: `analyzeSemantics(context) -> Finding[]`.
@@ -270,7 +291,10 @@ Expected: FAIL because semantic modules do not exist.
 
 - [ ] **Step 3: Implement semantic rules and deterministic discovery**
 
-Map semantic html-validate rules separately from markup rules. Add focused custom rules for document language, empty buttons, and generic interactive elements with static evidence. Build fingerprints from tag, role, stable semantic attributes, normalized non-hashed classes, and child-role shape. Use fixed confidence bands; never inspect React/Vue runtime properties or text as sole identity evidence. Match reviewed contract selectors through css-select.
+Map semantic html-validate rules separately from markup rules. Add focused custom rules for document language, empty
+buttons, and generic interactive elements with static evidence. Build fingerprints from tag, role, stable semantic
+attributes, normalized non-hashed classes, and child-role shape. Use fixed confidence bands; never inspect React/Vue
+runtime properties or text as sole identity evidence. Match reviewed contract selectors through css-select.
 
 - [ ] **Step 4: Verify GREEN**
 
@@ -288,12 +312,14 @@ git commit -m "feat(design-conform): discover semantic components"
 ### Task 5: Token Resolution and Color Conformance
 
 **Files:**
+
 - Create: `plugins/stuffbucket/skills/design-conform/scripts/lib/token-resolver.mjs`
 - Create: `plugins/stuffbucket/skills/design-conform/scripts/lib/colors.mjs`
 - Create: `tests/design-conform/colors.test.mjs`
 - Create: `tests/design-conform/fixtures/colors/**`
 
 **Interfaces:**
+
 - Produces: `collectRootTokens(stylesheets, { schemes, themes, patterns }) -> TokenGraph`.
 - Produces: `resolveToken(graph, name, scheme) -> { status, value, chain, source }` where status is `resolved`, `missing`, `cycle`, or `unsupported`.
 - Produces: `parseCssColor(value) -> { key, serialized } | null` using CSSTools tokenization/component parsing/color parsing.
@@ -322,7 +348,9 @@ Expected: FAIL because resolver/color modules do not exist.
 
 - [ ] **Step 3: Implement bounded token and color analysis**
 
-Resolve only `:root`, configured theme selectors, selected `prefers-color-scheme` branches, source order, `!important`, and nested `var()` fallbacks. Treat element-scoped variables, layers, unsupported conditions, and incomplete inputs as unresolved. Parse colors with CSSTools and compare normalized serialized values; preserve authored values in findings.
+Resolve only `:root`, configured theme selectors, selected `prefers-color-scheme` branches, source order, `!important`,
+and nested `var()` fallbacks. Treat element-scoped variables, layers, unsupported conditions, and incomplete inputs as
+unresolved. Parse colors with CSSTools and compare normalized serialized values; preserve authored values in findings.
 
 - [ ] **Step 4: Verify GREEN**
 
@@ -340,11 +368,13 @@ git commit -m "feat(design-conform): compare canonical colors"
 ### Task 6: Typography Conformance
 
 **Files:**
+
 - Create: `plugins/stuffbucket/skills/design-conform/scripts/lib/typography.mjs`
 - Create: `tests/design-conform/typography.test.mjs`
 - Create: `tests/design-conform/fixtures/typography/**`
 
 **Interfaces:**
+
 - Produces: `collectFontFaces(stylesheets, schemes) -> FontFaceInventory`.
 - Produces: `analyzeTypography(context) -> Finding[]`.
 - Consumes: `resolveToken` and provenance structures from Task 5.
@@ -371,7 +401,9 @@ Expected: FAIL because `typography.mjs` does not exist.
 
 - [ ] **Step 3: Implement typography analysis**
 
-Inspect only the supported typography properties and `@font-face` descriptors from the spec. Compare references and resolved values with canonical token patterns and approved stacks. Emit absence findings only for locally complete inventories; otherwise add unresolved capability evidence.
+Inspect only the supported typography properties and `@font-face` descriptors from the spec. Compare references and
+resolved values with canonical token patterns and approved stacks. Emit absence findings only for locally complete
+inventories; otherwise add unresolved capability evidence.
 
 - [ ] **Step 4: Verify GREEN**
 
@@ -389,6 +421,7 @@ git commit -m "feat(design-conform): compare canonical typography"
 ### Task 7: Analysis Context, Report Schema, and CLI
 
 **Files:**
+
 - Create: `plugins/stuffbucket/skills/design-conform/scripts/lib/analysis-context.mjs`
 - Create: `plugins/stuffbucket/skills/design-conform/scripts/lib/report.mjs`
 - Create: `plugins/stuffbucket/skills/design-conform/scripts/lib/report.schema.json`
@@ -398,6 +431,7 @@ git commit -m "feat(design-conform): compare canonical typography"
 - Modify: `package.json`
 
 **Interfaces:**
+
 - Produces: `createAnalysisContext({ design, target, checks, schemes }) -> AnalysisContext`.
 - Produces: `collectReport(context, findings) -> ReportV1`.
 - Produces: `formatText(report) -> string` and `formatJson(report) -> string`.
@@ -425,7 +459,9 @@ Expected: FAIL because context/report modules and the new CLI do not exist.
 
 - [ ] **Step 3: Implement context, reporting, and CLI orchestration**
 
-Freeze both snapshots and shared services; compute `complete`, `partial`, `blocked`, or `not-configured` per domain before analysis. Include design fingerprint, dual provenance, capabilities, and overlapping unresolved evidence count exactly as specified. Validate JSON in tests with AJV; text output is a deterministic projection of the same report.
+Freeze both snapshots and shared services; compute `complete`, `partial`, `blocked`, or `not-configured` per domain
+before analysis. Include design fingerprint, dual provenance, capabilities, and overlapping unresolved evidence count
+exactly as specified. Validate JSON in tests with AJV; text output is a deterministic projection of the same report.
 
 - [ ] **Step 4: Verify GREEN and full analyzer suite**
 
@@ -444,13 +480,17 @@ Expected: design-conform tests plus MCP 29/29, structure 142/142, and launch 6/6
 - [ ] **Step 6: Commit**
 
 ```bash
-git add package.json plugins/stuffbucket/skills/design-conform/scripts/conform.mjs plugins/stuffbucket/skills/design-conform/scripts/lib/{analysis-context,report}.mjs plugins/stuffbucket/skills/design-conform/scripts/lib/report.schema.json tests/design-conform/cli.test.mjs tests/design-conform/fixtures/cli
+git add package.json plugins/stuffbucket/skills/design-conform/scripts/conform.mjs \
+  plugins/stuffbucket/skills/design-conform/scripts/lib/{analysis-context,report}.mjs \
+  plugins/stuffbucket/skills/design-conform/scripts/lib/report.schema.json \
+  tests/design-conform/cli.test.mjs tests/design-conform/fixtures/cli
 git commit -m "feat(design-conform): orchestrate static conformance report"
 ```
 
 ### Task 8: Actionable Findings and Improvement Comparison
 
 **Files:**
+
 - Create: `plugins/stuffbucket/skills/design-conform/scripts/lib/comparison.mjs`
 - Modify: `plugins/stuffbucket/skills/design-conform/scripts/lib/report.mjs`
 - Modify: `plugins/stuffbucket/skills/design-conform/scripts/lib/report.schema.json`
@@ -459,6 +499,7 @@ git commit -m "feat(design-conform): orchestrate static conformance report"
 - Create: `tests/design-conform/fixtures/improvement/**`
 
 **Interfaces:**
+
 - Produces: `createFindingId(finding) -> string` from semantic identity, excluding line and column.
 - Produces: `enrichFinding(finding) -> ActionableFinding` with `impact`, `recommendation`, `fixability`, and `suggestedSkill`.
 - Produces: `compareReports(current, previous) -> { findings, resolvedFindings, comparisonSummary }`.
@@ -487,11 +528,16 @@ Expected: FAIL because `comparison.mjs` and actionability fields do not exist.
 
 - [ ] **Step 3: Implement stable identity, action metadata, and comparison**
 
-Build the semantic key from report schema version, domain, rule, normalized source path, selector or node fingerprint, property/token, and scheme. Exclude line, column, message prose, severity, and recommendation. Use a fixed domain/rule routing table; unknown rules route to `design-check` with `fixability: "judgment"`. Reject comparison unless report schema versions and non-null design fingerprints match; discovery reports compare only with discovery reports whose design fingerprint is null.
+Build the semantic key from report schema version, domain, rule, normalized source path, selector or node fingerprint,
+property/token, and scheme. Exclude line, column, message prose, severity, and recommendation. Use a fixed domain/rule
+routing table; unknown rules route to `design-check` with `fixability: "judgment"`. Reject comparison unless report
+schema versions and non-null design fingerprints match; discovery reports compare only with discovery reports whose
+design fingerprint is null.
 
 - [ ] **Step 4: Add `--compare` to the CLI and text report**
 
-Read and schema-validate the prior JSON report before analysis. JSON includes `change` on current findings plus `resolvedFindings`; text output groups new findings first, then unchanged, then resolved.
+Read and schema-validate the prior JSON report before analysis. JSON includes `change` on current findings plus
+`resolvedFindings`; text output groups new findings first, then unchanged, then resolved.
 
 - [ ] **Step 5: Verify GREEN**
 
@@ -509,6 +555,7 @@ git commit -m "feat(design-conform): measure design improvements"
 ### Task 9: Skill Rewrite, Skill TDD, and Migration Cleanup
 
 **Files:**
+
 - Rewrite: `plugins/stuffbucket/skills/design-conform/SKILL.md`
 - Rewrite: `plugins/stuffbucket/skills/design-conform/references/interpreting-findings.md`
 - Delete: `plugins/stuffbucket/skills/design-conform/scripts/analyzer.js`
@@ -519,6 +566,7 @@ git commit -m "feat(design-conform): measure design improvements"
 - Create: `tests/design-conform/skill-scenarios.md`
 
 **Interfaces:**
+
 - Consumes: CLI and report contract from Task 7.
 - Produces: concise routing instructions that distinguish discovery from conformance and never instruct an agent to provision a browser.
 
@@ -535,9 +583,17 @@ Expected RED: the current skill requires Chromium, treats the target's tokens as
 
 - [ ] **Step 2: Rewrite the skill and interpretation reference**
 
-Keep `SKILL.md` under 500 lines. The description must trigger on static markup, semantics, color-token, typography, component discovery, design-contract, browser-free conformance, and measurable design-improvement requests without summarizing the workflow. Document canonical CSS design input, discovery mode, conformance mode, component confidence, evidence levels, domain status, stable finding identity, `--compare`, actionability fields, CLI examples, and limitations.
+Keep `SKILL.md` under 500 lines. The description must trigger on static markup, semantics, color-token, typography,
+component discovery, design-contract, browser-free conformance, and measurable design-improvement requests without
+summarizing the workflow. Document canonical CSS design input, discovery mode, conformance mode, component confidence,
+evidence levels, domain status, stable finding identity, `--compare`, actionability fields, CLI examples, and
+limitations.
 
-Document the improvement workflow: use `.design-context.md` for audience/brand/product judgment, use `.design-conform.json` for machine policy, group findings by `suggestedSkill`, ask before changing source, route approved work to the named design-family skill, and rerun with `--compare`. Rewrite the reference around design authority, dual provenance, partial/blocked domains, reviewed component mappings, before/after comparison, and project waivers. Remove Chromium, viewport coverage, runtime computed-style, and motion claims.
+Document the improvement workflow: use `.design-context.md` for audience/brand/product judgment, use
+`.design-conform.json` for machine policy, group findings by `suggestedSkill`, ask before changing source, route
+approved work to the named design-family skill, and rerun with `--compare`. Rewrite the reference around design
+authority, dual provenance, partial/blocked domains, reviewed component mappings, before/after comparison, and project
+waivers. Remove Chromium, viewport coverage, runtime computed-style, and motion claims.
 
 - [ ] **Step 3: Run GREEN skill scenarios**
 
@@ -599,8 +655,10 @@ git commit -m "docs(design-conform): document static analysis workflow"
 
 ## Self-Review Results
 
-- **Spec coverage:** All design-contract, loader, analyzer, evidence, report, component inference, actionable handoff, before/after comparison, migration, and verification requirements map to Tasks 1–9.
+- **Spec coverage:** All design-contract, loader, analyzer, evidence, report, component inference, actionable handoff,
+  before/after comparison, migration, and verification requirements map to Tasks 1–9.
 - **Step scan:** Each task contains one RED test group, one bounded implementation, one GREEN command, and one commit.
-- **Type consistency:** `DesignSnapshot`, `TargetSnapshot`, `AnalysisContext`, `Finding`, component candidates, token resolution, and `ReportV1` are defined once and consumed by later tasks under the same names.
+- **Type consistency:** `DesignSnapshot`, `TargetSnapshot`, `AnalysisContext`, `Finding`, component candidates, token
+  resolution, and `ReportV1` are defined once and consumed by later tasks under the same names.
 - **Review Focus:** All five identified failure classes have explicit tests in their owning tasks.
 - **Proportion:** The plan fixes interfaces and test expectations without embedding implementation bodies.
