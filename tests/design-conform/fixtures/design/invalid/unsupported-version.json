@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 2,
+  "name": "Unsupported Version",
+  "sources": [
+    {
+      "id": "core-colors",
+      "role": "canonical",
+      "type": "css",
+      "path": "../valid/tokens.css",
+      "domains": ["color"]
+    }
+  ]
+}

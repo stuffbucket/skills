@@ -1,0 +1,181 @@
+import assert from "node:assert/strict";
+import { Buffer } from "node:buffer";
+import { readFile as fsReadFile } from "node:fs/promises";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+import {
+  createDiscoveryDesign,
+  loadDesignContract,
+} from "../../plugins/stuffbucket/skills/design-conform/scripts/lib/design-loader.mjs";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const designDir = path.join(here, "fixtures", "design");
+const validContract = path.join(designDir, "valid", ".design-conform.json");
+const validTokens = path.join(designDir, "valid", "tokens.css");
+const invalid = (name) => path.join(designDir, "invalid", name);
+
+test("loads canonical CSS sources and returns a stable SHA-256 fingerprint", async () => {
+  const first = await loadDesignContract(validContract);
+  const second = await loadDesignContract(validContract);
+
+  assert.equal(first.mode, "conformance");
+  assert.equal(first.name, "Fixture Design");
+  assert.equal(first.source, validContract);
+  assert.match(first.fingerprint, /^sha256:[0-9a-f]{64}$/);
+  assert.equal(first.fingerprint, second.fingerprint);
+  assert.deepEqual(first.diagnostics, []);
+  assert.deepEqual(first.themes.map((theme) => theme.name), ["light", "dark"]);
+
+  assert.deepEqual(
+    first.sources.map(({ id, role, type, path: sourcePath, domains, themes }) => ({
+      id,
+      role,
+      type,
+      path: sourcePath,
+      domains,
+      themes,
+    })),
+    [
+      {
+        id: "core-colors",
+        role: "canonical",
+        type: "css",
+        path: validTokens,
+        domains: ["color"],
+        themes: ["light", "dark"],
+      },
+      {
+        id: "core-typography",
+        role: "canonical",
+        type: "inline",
+        path: null,
+        domains: ["typography"],
+        themes: ["light", "dark"],
+      },
+    ],
+  );
+  const cssSource = first.sources[0];
+  assert.match(cssSource.text, /--color-action: #0b5fff/);
+  assert.match(cssSource.sha256, /^sha256:[0-9a-f]{64}$/);
+  assert.deepEqual(first.tokenPatterns, {
+    color: ["--color-*"],
+    typography: ["--font-*", "--text-*"],
+  });
+  assert.deepEqual(first.typography.families, [
+    "Inter, system-ui, sans-serif",
+    "Fraunces, Georgia, serif",
+  ]);
+  assert.deepEqual(first.components, [
+    { name: "button", selector: '[data-ui="button"]' },
+  ]);
+  assert.ok(Object.isFrozen(first) && Object.isFrozen(first.sources[0]));
+
+  // The fingerprint covers canonical source bytes, not just the contract.
+  const edited = await loadDesignContract(validContract, {
+    readFile: async (file, ...rest) => {
+      const bytes = await fsReadFile(file, ...rest);
+      return file === validTokens
+        ? Buffer.concat([bytes, Buffer.from("/* edited */")])
+        : bytes;
+    },
+  });
+  assert.notEqual(edited.fingerprint, first.fingerprint);
+});
+
+test("rejects unknown contract properties and unsupported schema versions", async () => {
+  await assert.rejects(loadDesignContract(invalid("unknown-property.json")), (error) => {
+    assert.equal(error.code, "DESIGN_CONTRACT_INVALID");
+    assert.match(error.message, /palette/);
+    assert.ok(error.errors.some((e) => e.keyword === "additionalProperties"));
+    return true;
+  });
+
+  await assert.rejects(loadDesignContract(invalid("unsupported-version.json")), (error) => {
+    assert.equal(error.code, "DESIGN_CONTRACT_INVALID");
+    assert.match(error.message, /schemaVersion/);
+    return true;
+  });
+
+  const malformed = async () => Buffer.from("{ not json");
+  await assert.rejects(loadDesignContract("/virtual/.design-conform.json", { readFile: malformed }), {
+    code: "DESIGN_CONTRACT_INVALID",
+  });
+});
+
+test("rejects duplicate canonical authority in one domain and theme", async () => {
+  const snapshot = await loadDesignContract(invalid("duplicate-authority.json"));
+  const duplicates = snapshot.diagnostics.filter((d) => d.code === "duplicate-authority");
+
+  assert.equal(snapshot.mode, "conformance");
+  assert.deepEqual(
+    duplicates.map(({ severity, domain, theme, sourceIds }) => ({ severity, domain, theme, sourceIds })),
+    [
+      { severity: "error", domain: "color", theme: "light", sourceIds: ["colors-a", "colors-b"] },
+      { severity: "error", domain: "color", theme: "dark", sourceIds: ["colors-a", "colors-b"] },
+    ],
+  );
+
+  // A single canonical source plus non-canonical roles is not duplicate authority.
+  const contract = {
+    schemaVersion: 1,
+    name: "Roles",
+    sources: [
+      { id: "a", role: "canonical", type: "inline", domains: ["color"], tokens: { "--color-a": "#000" } },
+      { id: "b", role: "generated", type: "inline", domains: ["color"], tokens: { "--color-a": "#000" } },
+      { id: "c", role: "supplemental", type: "inline", domains: ["typography"], tokens: { "--font-a": "serif" } },
+    ],
+  };
+  const roles = await loadDesignContract("/virtual/.design-conform.json", {
+    readFile: async () => Buffer.from(JSON.stringify(contract)),
+  });
+  assert.deepEqual(roles.diagnostics, []);
+  assert.deepEqual(roles.sources.map((s) => s.role), ["canonical", "generated", "supplemental"]);
+});
+
+test("keeps independent domains available when one canonical domain is invalid", async () => {
+  const snapshot = await loadDesignContract(invalid("duplicate-authority.json"));
+  const authority = (theme, domain) => theme.authority[domain];
+
+  for (const theme of snapshot.themes) {
+    assert.deepEqual(authority(theme, "color"), { status: "blocked", sourceIds: ["colors-a", "colors-b"] });
+    assert.deepEqual(authority(theme, "typography"), { status: "canonical", sourceIds: ["type-only"] });
+  }
+  assert.equal(snapshot.diagnostics.some((d) => d.domain === "typography"), false);
+  assert.equal(snapshot.typography.status, "canonical");
+  assert.deepEqual(snapshot.typography.families, ["Inter, system-ui, sans-serif"]);
+
+  // An unreadable canonical source blocks only the domains it covers.
+  const unreadable = await loadDesignContract(validContract, {
+    readFile: async (file, ...rest) => {
+      if (file === validTokens) throw Object.assign(new Error("gone"), { code: "ENOENT" });
+      return fsReadFile(file, ...rest);
+    },
+  });
+  assert.deepEqual(
+    unreadable.diagnostics.map(({ code, domain, sourceIds }) => ({ code, domain, sourceIds })),
+    [
+      { code: "source-unreadable", domain: "color", sourceIds: ["core-colors"] },
+    ],
+  );
+  assert.equal(unreadable.themes[0].authority.color.status, "blocked");
+  assert.equal(unreadable.themes[0].authority.typography.status, "canonical");
+  assert.equal(unreadable.typography.status, "canonical");
+});
+
+test("creates discovery mode without inventing canonical tokens", () => {
+  const design = createDiscoveryDesign();
+
+  assert.equal(design.mode, "discovery");
+  assert.equal(design.name, null);
+  assert.equal(design.source, null);
+  assert.equal(design.fingerprint, null);
+  assert.deepEqual(design.themes, []);
+  assert.deepEqual(design.sources, []);
+  assert.deepEqual(design.tokenPatterns, { color: [], typography: [] });
+  assert.deepEqual(design.typography, { status: "not-configured", families: [] });
+  assert.deepEqual(design.components, []);
+  assert.deepEqual(design.diagnostics, []);
+  assert.ok(Object.isFrozen(design));
+});

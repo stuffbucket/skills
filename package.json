@@ -44,18 +44,30 @@
     "test": "npm run build:index && node plugins/stuffbucket/skills/skill-router/tests/test-mcp-server.js && node tests/test-plugin-structure.js && node tests/test-mcp-launch-command.js",
     "test:structure": "node tests/test-plugin-structure.js",
     "test:runners": "tests/runners/run.sh",
+    "test:design-conform": "node --test tests/design-conform/*.test.mjs",
     "test:repl": "npm run build:index && node plugins/stuffbucket/skills/skill-router/scripts/mcp-server.js",
     "ci": "npm run lint && npm run validate && npm run check:versions && npm run test && npm run check:llms && npm run check:readme",
     "prepublishOnly": "npm run build:index"
   },
   "dependencies": {
-    "fuse.js": "^7.1.0"
+    "@csstools/css-color-parser": "3.1.0",
+    "@csstools/css-parser-algorithms": "3.0.5",
+    "@csstools/css-tokenizer": "3.0.4",
+    "ajv": "8.18.0",
+    "css-select": "5.2.2",
+    "fuse.js": "^7.1.0",
+    "html-validate": "9.7.1",
+    "parse5": "7.3.0",
+    "parse5-htmlparser2-tree-adapter": "7.1.0",
+    "postcss": "8.5.32"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "ajv": "^8.18.0",
     "eslint": "^10.0.1",
     "markdownlint-cli2": "^0.23.0"
+  },
+  "engines": {
+    "node": ">=18.19.0"
   },
   "keywords": [
     "mcp",

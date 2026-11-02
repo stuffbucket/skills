@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "name": "Fixture Design",
+  "themes": ["light", "dark"],
+  "sources": [
+    {
+      "id": "core-colors",
+      "role": "canonical",
+      "type": "css",
+      "path": "tokens.css",
+      "domains": ["color"]
+    },
+    {
+      "id": "core-typography",
+      "role": "canonical",
+      "type": "inline",
+      "domains": ["typography"],
+      "tokens": {
+        "--font-body": "Inter, system-ui, sans-serif",
+        "--font-heading": "Fraunces, Georgia, serif"
+      }
+    }
+  ],
+  "tokenPatterns": {
+    "color": ["--color-*"],
+    "typography": ["--font-*", "--text-*"]
+  },
+  "typography": {
+    "families": ["Inter, system-ui, sans-serif", "Fraunces, Georgia, serif"]
+  },
+  "components": [
+    { "name": "button", "selector": "[data-ui=\"button\"]" }
+  ]
+}
