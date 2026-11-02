@@ -1,0 +1,12 @@
+:root {
+  --font-sans: "Brand Sans", system-ui, sans-serif;
+  --font-mono: "Brand Mono", monospace;
+  --font-weight-regular: 400;
+  --font-weight-bold: 700;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --leading-tight: 1.2;
+  --leading-normal: 1.5;
+  --tracking-wide: 0.02em;
+}
