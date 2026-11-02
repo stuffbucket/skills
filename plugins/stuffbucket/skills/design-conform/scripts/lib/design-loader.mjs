@@ -52,8 +52,16 @@ import Ajv from "ajv";
  * @property {DesignSource[]} sources
  * @property {{ color: string[], typography: string[] }} tokenPatterns
  * @property {{ status: "canonical" | "blocked" | "not-configured", families: string[] }} typography
- * @property {{ name: string, selector: string }[]} components
+ * @property {DesignComponent[]} components
  * @property {DesignDiagnostic[]} diagnostics
+ *
+ * @typedef {object} DesignComponent A reviewed component mapping. Only the
+ *   optional `allowedElements` and `requires` fields can produce project
+ *   component findings; nothing is inferred from `name` or `selector`.
+ * @property {string} name
+ * @property {string} selector CSS selector matched against the target DOM.
+ * @property {string[]} [allowedElements] Element names a matched node may use.
+ * @property {"accessible-name"[]} [requires] Semantic requirements for matched nodes.
  */
 
 export const DESIGN_DOMAINS = Object.freeze(["color", "typography"]);

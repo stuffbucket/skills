@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>Native archetypes</title>
+</head>
+<body>
+  <header><a href="/">Home</a></header>
+  <nav aria-label="Primary"><ul><li><a href="/a">A</a></li></ul></nav>
+  <main>
+    <form role="search" action="/search"><input type="search" aria-label="Query"></form>
+    <button type="button" aria-expanded="false" aria-controls="faq-1">Question</button>
+    <div id="faq-1" hidden>Answer</div>
+    <button type="button" aria-haspopup="menu">Actions</button>
+    <input type="checkbox" id="agree"><label for="agree">Agree</label>
+    <div role="dialog" aria-modal="true" aria-labelledby="dlg-title"><h2 id="dlg-title">Dialog</h2></div>
+    <div role="tablist" aria-label="Tabs"><button type="button" role="tab" aria-selected="true">One</button></div>
+    <div class="wrapper"><span>plain generic content</span></div>
+  </main>
+</body>
+</html>

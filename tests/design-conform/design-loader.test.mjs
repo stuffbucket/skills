@@ -67,9 +67,12 @@ test("loads canonical CSS sources and returns a stable SHA-256 fingerprint", asy
     "Inter, system-ui, sans-serif",
     "Fraunces, Georgia, serif",
   ]);
+  // Optional semantic requirements are preserved; nothing is inferred for entries without them.
   assert.deepEqual(first.components, [
-    { name: "button", selector: '[data-ui="button"]' },
+    { name: "button", selector: '[data-ui="button"]', allowedElements: ["button"], requires: ["accessible-name"] },
+    { name: "card", selector: ".card" },
   ]);
+  assert.ok(Object.isFrozen(first.components[0].allowedElements));
   assert.ok(Object.isFrozen(first) && Object.isFrozen(first.sources[0]));
 
   // The fingerprint covers canonical source bytes, not just the contract.
@@ -95,6 +98,14 @@ test("rejects unknown contract properties and unsupported schema versions", asyn
   await assert.rejects(loadDesignContract(invalid("unsupported-version.json")), (error) => {
     assert.equal(error.code, "DESIGN_CONTRACT_INVALID");
     assert.match(error.message, /schemaVersion/);
+    return true;
+  });
+
+  // Component requirements are a closed vocabulary and element names must be valid tag names.
+  await assert.rejects(loadDesignContract(invalid("component-requirements.json")), (error) => {
+    assert.equal(error.code, "DESIGN_CONTRACT_INVALID");
+    assert.ok(error.errors.some((e) => e.instancePath === "/components/0/requires/0" && e.keyword === "enum"));
+    assert.ok(error.errors.some((e) => e.instancePath === "/components/1/allowedElements/0" && e.keyword === "pattern"));
     return true;
   });
 

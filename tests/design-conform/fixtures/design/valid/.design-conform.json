@@ -29,6 +29,12 @@
     "families": ["Inter, system-ui, sans-serif", "Fraunces, Georgia, serif"]
   },
   "components": [
-    { "name": "button", "selector": "[data-ui=\"button\"]" }
+    {
+      "name": "button",
+      "selector": "[data-ui=\"button\"]",
+      "allowedElements": ["button"],
+      "requires": ["accessible-name"]
+    },
+    { "name": "card", "selector": ".card" }
   ]
 }

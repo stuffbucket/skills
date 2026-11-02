@@ -47,7 +47,21 @@
         "required": ["name", "selector"],
         "properties": {
           "name": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
-          "selector": { "type": "string", "minLength": 1 }
+          "selector": { "type": "string", "minLength": 1 },
+          "allowedElements": {
+            "description": "Element names a matched node may use. Absent means no element requirement.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9._]+)*$" }
+          },
+          "requires": {
+            "description": "Semantic requirements checked on every matched node. Absent means none.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "enum": ["accessible-name"] }
+          }
         }
       }
     }
