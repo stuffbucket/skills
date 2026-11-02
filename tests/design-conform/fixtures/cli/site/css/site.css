@@ -1,0 +1,22 @@
+:root {
+  --color-bg: #ffffff;
+  --color-fg: #111111;
+  --color-action: #287cff;
+  --color-brand: #ff3366;
+  --font-sans: "Brand Sans", system-ui, sans-serif;
+  --text-base: 1rem;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+}
+
+.hero {
+  background: var(--color-brand);
+  color: #ff9900;
+  font-family: "Comic Sans MS", cursive;
+  font-size: 19px;
+}

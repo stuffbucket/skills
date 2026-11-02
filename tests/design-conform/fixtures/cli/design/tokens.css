@@ -1,0 +1,13 @@
+:root {
+  --color-bg: #ffffff;
+  --color-fg: #111111;
+  --color-action: #0b5fff;
+  --color-brand: #ff3366;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #111111;
+    --color-fg: #f5f5f5;
+  }
+}

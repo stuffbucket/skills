@@ -1,227 +1,228 @@
 #!/usr/bin/env node
-// design-conform — a report-only design-token conformance reporter.
+// design-conform: static, report-only design conformance.
 //
-// Loads each URL in a headless Chromium (resolved from the environment — no npm
-// dependency), under each requested color scheme, runs the in-page analyzer,
-// and prints the FACTS it measured: colors outside the page's declared token
-// set, the identity color used as a background (with viewport coverage), motion
-// durations/easings, and off-stack fonts. It sets NO pass/fail thresholds and
-// exits 0 by default — what counts as "too much" is situational; that ruling
-// belongs to a human or a project waiver layer, not this tool.
+// Loads a built HTML file or URL and its static stylesheet graph, optionally a
+// `.design-conform.json` design contract, and reports markup, semantic, color,
+// and typography findings. Nothing in the target is executed and no browser is
+// launched. Findings never change the exit status:
 //
-// Usage:
-//   node conform.mjs <url...> [--identity-token --brand] [--schemes light,dark]
-//                    [--width 1280] [--height 900] [--json] [--chrome /path]
-//
-// Requires only a Chromium/Chrome binary. Resolution order:
-//   $CHROME / $CHROME_PATH → Playwright cache → PATH → macOS app bundles.
-/* global process, console, fetch, WebSocket, URL, setTimeout */
-import { readFileSync, existsSync, readdirSync, mkdtempSync, rmSync } from "node:fs"
-import { spawn } from "node:child_process"
-import { tmpdir, homedir } from "node:os"
-import { join } from "node:path"
+//   0  analysis completed (with or without findings)
+//   1  operational failure: unreadable target, design contract, or required stylesheet
+//   2  invalid arguments
+//   3  internal failure, including a report that violates its JSON schema
+import { realpathSync } from "node:fs";
+import path from "node:path";
+import process from "node:process";
+import { URL, fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
 
-// ---- args ----
-const argv = process.argv.slice(2)
-const flag = (name, def) => {
-  const i = argv.indexOf(name)
-  return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[i + 1] : def
-}
-const has = (name) => argv.includes(name)
-const urls = argv.filter((a) => /^https?:\/\//i.test(a))
-if (!urls.length) {
-  console.error(
-    "usage: node conform.mjs <url...> [--identity-token --brand] [--schemes light,dark] [--width N] [--height N] [--json] [--chrome /path]",
-  )
-  process.exit(2)
-}
-const identityToken = flag("--identity-token", "--brand")
-const schemes = flag("--schemes", "light,dark").split(",").map((s) => s.trim()).filter(Boolean)
-const width = parseInt(flag("--width", "1280"), 10)
-const height = parseInt(flag("--height", "900"), 10)
-const asJson = has("--json")
+import {
+  AnalysisOptionError,
+  createAnalysisContext,
+  normalizeChecks,
+  normalizeIdentityToken,
+  normalizeSchemes,
+} from "./lib/analysis-context.mjs";
+import { analyzeColors } from "./lib/colors.mjs";
+import { DesignContractError, createDiscoveryDesign, loadDesignContract } from "./lib/design-loader.mjs";
+import { TargetLoadError, loadTarget } from "./lib/document-loader.mjs";
+import { validateHtmlSource } from "./lib/html-validation.mjs";
+import { analyzeMarkup } from "./lib/markup.mjs";
+import { collectReport, formatJson, formatText, validateReport } from "./lib/report.mjs";
+import { analyzeSemantics } from "./lib/semantics.mjs";
+import { analyzeTypography } from "./lib/typography.mjs";
 
-// ---- resolve a chromium binary ----
-function resolveChrome() {
-  const explicit = flag("--chrome", process.env.CHROME || process.env.CHROME_PATH)
-  if (explicit && existsSync(explicit)) return explicit
-  const caches = [
-    join(homedir(), "Library/Caches/ms-playwright"),
-    join(homedir(), ".cache/ms-playwright"),
-  ]
-  const candidates = []
-  for (const cache of caches) {
-    if (!existsSync(cache)) continue
-    for (const dir of readdirSync(cache).filter((d) => d.startsWith("chromium")).sort().reverse()) {
-      candidates.push(
-        join(cache, dir, "chrome-headless-shell-mac-arm64/chrome-headless-shell"),
-        join(cache, dir, "chrome-headless-shell-linux64/chrome-headless-shell"),
-        join(cache, dir, "chrome-mac/Chromium.app/Contents/MacOS/Chromium"),
-        join(cache, dir, "chrome-linux/chrome"),
-      )
-    }
-  }
-  candidates.push(
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    "/Applications/Chromium.app/Contents/MacOS/Chromium",
-    "/usr/bin/google-chrome",
-    "/usr/bin/chromium",
-    "/usr/bin/chromium-browser",
-  )
-  for (const c of candidates) if (existsSync(c)) return c
-  return null
-}
-const chromePath = resolveChrome()
-if (!chromePath) {
-  console.error(
-    "No Chromium found. Set $CHROME, pass --chrome <path>, or run `npx playwright install chromium`.",
-  )
-  process.exit(3)
+export const EXIT = Object.freeze({ ok: 0, operational: 1, usage: 2, internal: 3 });
+
+/** One independent analyzer per domain; each reads only the shared context. */
+export const ANALYZERS = Object.freeze({
+  markup: analyzeMarkup,
+  semantics: analyzeSemantics,
+  colors: analyzeColors,
+  typography: analyzeTypography,
+});
+
+export const USAGE = `usage: node conform.mjs <file-or-url> [options]
+
+  --design <path>          design contract (.design-conform.json); enables conformance mode
+  --checks <list>          markup,semantics,colors,typography (default: all)
+  --schemes <list>         light,dark (default: both)
+  --identity-token <name>  report background use of this color token (e.g. color-brand)
+  --discover-components    include component candidates and suggested contract mappings
+  --stylesheet <input>     extra stylesheet file or URL to analyze; repeatable
+  --json                   print the versioned JSON report
+  -h, --help               show this help
+
+Findings never change the exit status. Exit codes: 0 analysis completed,
+1 unreadable required input, 2 invalid arguments, 3 internal failure.
+`;
+
+class UsageError extends Error {}
+
+/** Run the selected analyzers over one context, in canonical domain order. */
+export function analyzeContext(context) {
+  return context.checks.flatMap((domain) => ANALYZERS[domain](context));
 }
 
-// ---- launch chrome, discover its CDP port via DevToolsActivePort ----
-const profile = mkdtempSync(join(tmpdir(), "design-conform-"))
-const chrome = spawn(
-  chromePath,
-  [
-    "--headless",
-    "--disable-gpu",
-    "--no-first-run",
-    "--no-default-browser-check",
-    "--remote-debugging-address=127.0.0.1",
-    "--remote-debugging-port=0",
-    `--user-data-dir=${profile}`,
-    "about:blank",
-  ],
-  { stdio: "ignore" },
-)
-const cleanup = () => {
+const isUrl = (value) => /^(https?|file):/i.test(value);
+
+/**
+ * Parse CLI arguments into normalized options.
+ * @throws {UsageError}
+ */
+export function parseCliArguments(argv) {
+  let parsed;
   try {
-    chrome.kill()
-  } catch {
-    /* already gone */
+    parsed = parseArgs({
+      args: argv,
+      allowPositionals: true,
+      strict: true,
+      options: {
+        design: { type: "string" },
+        checks: { type: "string" },
+        schemes: { type: "string" },
+        "identity-token": { type: "string" },
+        "discover-components": { type: "boolean" },
+        stylesheet: { type: "string", multiple: true },
+        json: { type: "boolean" },
+        help: { type: "boolean", short: "h" },
+      },
+    });
+  } catch (error) {
+    if (typeof error?.code === "string" && error.code.startsWith("ERR_PARSE_ARGS")) throw new UsageError(error.message);
+    throw error;
+  }
+  const { values, positionals } = parsed;
+  if (values.help) return { help: true };
+  if (positionals.length !== 1) {
+    throw new UsageError(positionals.length === 0 ? "a target file or URL is required" : `expected one target, got ${positionals.length}`);
+  }
+  if (values.design !== undefined && values.design.trim() === "") throw new UsageError("--design expects a path");
+  const stylesheets = values.stylesheet ?? [];
+  if (stylesheets.some((entry) => entry.trim() === "")) throw new UsageError("--stylesheet expects a path or URL");
+  for (const value of [positionals[0], ...stylesheets]) {
+    if (!isUrl(value)) continue;
+    try {
+      new URL(value);
+    } catch {
+      throw new UsageError(`"${value}" is not a valid URL`);
+    }
   }
   try {
-    rmSync(profile, { recursive: true, force: true })
+    return {
+      help: false,
+      input: positionals[0],
+      design: values.design ?? null,
+      checks: normalizeChecks(values.checks ?? undefined),
+      schemes: normalizeSchemes(values.schemes ?? undefined),
+      identityToken: normalizeIdentityToken(values["identity-token"] ?? null),
+      discoverComponents: Boolean(values["discover-components"]),
+      stylesheets,
+      json: Boolean(values.json),
+    };
+  } catch (error) {
+    if (error instanceof AnalysisOptionError) throw new UsageError(error.message);
+    throw error;
+  }
+}
+
+/**
+ * Load inputs, analyze, and collect the report for parsed options.
+ * @param {ReturnType<typeof parseCliArguments>} options
+ * @param {{ cwd?: string, fetchImpl?: typeof fetch }} [environment]
+ */
+export async function buildReport(options, { cwd = process.cwd(), fetchImpl = globalThis.fetch } = {}) {
+  const resolveInput = (value) => (isUrl(value) ? value : path.resolve(cwd, value));
+  const design = options.design ? await loadDesignContract(path.resolve(cwd, options.design)) : createDiscoveryDesign();
+  const target = await loadTarget(resolveInput(options.input), {
+    extraStylesheets: options.stylesheets.map(resolveInput),
+    fetchImpl,
+  });
+  const needsValidator = options.checks.includes("markup") || options.checks.includes("semantics");
+  const htmlValidation = needsValidator ? await validateHtmlSource({ source: target.html, file: target.input.identity }) : null;
+  const context = createAnalysisContext({
+    design,
+    target,
+    checks: options.checks,
+    schemes: options.schemes,
+    identityToken: options.identityToken,
+    htmlValidation,
+    discoverComponents: options.discoverComponents,
+    cwd,
+  });
+  return collectReport(context, analyzeContext(context));
+}
+
+/** Operational failures: required input that could not be read or used. */
+function operationalMessage(error) {
+  if (error instanceof DesignContractError) return error.message;
+  if (error instanceof TargetLoadError) return error.message;
+  if (error?.code && ["ENOENT", "EACCES", "EISDIR", "ENOTDIR", "EPERM"].includes(error.code)) {
+    return `Cannot read ${error.path ?? "input"}: ${error.message}`;
+  }
+  return null;
+}
+
+/**
+ * Run the CLI.
+ * @param {string[]} argv Arguments after the script path.
+ * @param {{ cwd?: string, fetchImpl?: typeof fetch,
+ *   stdout?: { write(text: string): unknown }, stderr?: { write(text: string): unknown } }} [io]
+ * @returns {Promise<number>} exit code
+ */
+export async function runConform(argv, { cwd = process.cwd(), fetchImpl = globalThis.fetch, stdout = process.stdout, stderr = process.stderr } = {}) {
+  let options;
+  try {
+    options = parseCliArguments(argv);
+  } catch (error) {
+    if (!(error instanceof UsageError)) throw error;
+    stderr.write(`design-conform: invalid arguments: ${error.message}\n\n${USAGE}`);
+    return EXIT.usage;
+  }
+  if (options.help) {
+    stdout.write(USAGE);
+    return EXIT.ok;
+  }
+
+  let report;
+  try {
+    report = await buildReport(options, { cwd, fetchImpl });
+  } catch (error) {
+    const message = operationalMessage(error);
+    if (message !== null) {
+      stderr.write(`design-conform: ${message}\n`);
+      return EXIT.operational;
+    }
+    stderr.write(`design-conform: internal error: ${error?.stack ?? error}\n`);
+    return EXIT.internal;
+  }
+
+  const { valid, errors } = validateReport(report);
+  if (!valid) {
+    stderr.write(`design-conform: internal error: report violates its schema: ${JSON.stringify(errors)}\n`);
+    return EXIT.internal;
+  }
+  stdout.write(options.json ? formatJson(report) : formatText(report));
+  return EXIT.ok;
+}
+
+function isEntryPoint() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
   } catch {
-    /* best-effort temp cleanup */
+    return false;
   }
 }
-process.on("exit", cleanup)
-process.on("SIGINT", () => {
-  cleanup()
-  process.exit(130)
-})
 
-async function cdpEndpoint() {
-  const portFile = join(profile, "DevToolsActivePort")
-  for (let i = 0; i < 100; i++) {
-    if (existsSync(portFile)) {
-      const port = readFileSync(portFile, "utf8").split("\n")[0].trim()
-      if (port) return `http://127.0.0.1:${port}`
-    }
-    await new Promise((r) => setTimeout(r, 100))
-  }
-  throw new Error("chrome did not expose a DevTools port")
+if (isEntryPoint()) {
+  runConform(process.argv.slice(2)).then(
+    (code) => {
+      process.exitCode = code;
+    },
+    (error) => {
+      process.stderr.write(`design-conform: internal error: ${error?.stack ?? error}\n`);
+      process.exitCode = EXIT.internal;
+    },
+  );
 }
-
-// ---- minimal CDP client (one browser WS, flattened sessions) ----
-async function connect(httpBase) {
-  const { webSocketDebuggerUrl } = await (await fetch(`${httpBase}/json/version`)).json()
-  const ws = new WebSocket(webSocketDebuggerUrl)
-  await new Promise((res, rej) => {
-    ws.onopen = res
-    ws.onerror = () => rej(new Error("ws error"))
-  })
-  let id = 0
-  const pending = new Map()
-  const waiters = []
-  ws.onmessage = (ev) => {
-    const msg = JSON.parse(ev.data)
-    if (msg.id && pending.has(msg.id)) {
-      const { resolve, reject } = pending.get(msg.id)
-      pending.delete(msg.id)
-      msg.error ? reject(new Error(msg.error.message)) : resolve(msg.result)
-    } else if (msg.method) {
-      for (let i = waiters.length - 1; i >= 0; i--)
-        if (waiters[i].match(msg)) waiters.splice(i, 1)[0].resolve(msg)
-    }
-  }
-  const send = (method, params = {}, sessionId) =>
-    new Promise((resolve, reject) => {
-      const mid = ++id
-      pending.set(mid, { resolve, reject })
-      ws.send(JSON.stringify({ id: mid, method, params, ...(sessionId ? { sessionId } : {}) }))
-    })
-  const waitFor = (match, ms = 20000) =>
-    new Promise((resolve, reject) => {
-      const w = { match, resolve }
-      waiters.push(w)
-      setTimeout(() => {
-        const i = waiters.indexOf(w)
-        if (i >= 0) waiters.splice(i, 1)
-        reject(new Error("timeout waiting for CDP event"))
-      }, ms)
-    })
-  return { send, waitFor, close: () => ws.close() }
-}
-
-// ---- run ----
-const analyzerSrc = readFileSync(new URL("./analyzer.js", import.meta.url), "utf8")
-const expr = (o) =>
-  `(async () => { ${analyzerSrc}\n return await designConform(${JSON.stringify(o)}); })()`
-
-const cdp = await connect(await cdpEndpoint())
-const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" })
-const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true })
-await cdp.send("Page.enable", {}, sessionId)
-await cdp.send("Runtime.enable", {}, sessionId)
-await cdp.send(
-  "Emulation.setDeviceMetricsOverride",
-  { width, height, deviceScaleFactor: 1, mobile: false },
-  sessionId,
-)
-
-const results = []
-for (const media of schemes) {
-  await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: media }] }, sessionId)
-  for (const url of urls) {
-    const loaded = cdp.waitFor((m) => m.sessionId === sessionId && m.method === "Page.loadEventFired")
-    await cdp.send("Page.navigate", { url }, sessionId)
-    await loaded
-    const { result } = await cdp.send(
-      "Runtime.evaluate",
-      { expression: expr({ identityToken }), returnByValue: true, awaitPromise: true },
-      sessionId,
-    )
-    results.push(result.value)
-  }
-}
-cdp.close()
-cleanup()
-
-if (asJson) {
-  console.log(JSON.stringify(results, null, 2))
-  process.exit(0)
-}
-
-// ---- report (facts only; sorted for legibility, never gated) ----
-for (const r of results) {
-  console.log(`\n\x1b[1m${r.url}\x1b[0m  [${r.media}]  ${r.tokenColors} token colors declared`)
-  if (!r.observations.length) {
-    console.log("  (nothing outside the declared token set)")
-    continue
-  }
-  const byRule = {}
-  for (const o of r.observations) (byRule[o.rule] ??= []).push(o)
-  // identity-color rows sort by coverage desc so the flood floats above the marks
-  if (byRule["identity-color-as-background"])
-    byRule["identity-color-as-background"].sort((a, b) => parseFloat(b.measure) - parseFloat(a.measure))
-  for (const [rule, obs] of Object.entries(byRule).sort((a, b) => b[1].length - a[1].length)) {
-    console.log(`  \x1b[36m${rule}\x1b[0m (${obs.length})`)
-    for (const o of obs.slice(0, 8)) console.log(`      ${o.sel} — ${o.measure}`)
-    if (obs.length > 8) console.log(`      …and ${obs.length - 8} more`)
-  }
-}
-const total = results.reduce((n, r) => n + r.observations.length, 0)
-console.log(`\n${total} observation(s) across ${results.length} page/scheme run(s). Report only — no thresholds applied.`)
