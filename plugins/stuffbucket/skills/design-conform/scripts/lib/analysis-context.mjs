@@ -2,6 +2,7 @@ import path from "node:path";
 import process from "node:process";
 
 import { ARIA_BASELINE, discoverComponents } from "./component-discovery.mjs";
+import { TargetLoadError } from "./document-loader.mjs";
 import { SCHEMES, declarationApplicability } from "./token-resolver.mjs";
 
 /**
@@ -132,6 +133,34 @@ function deepFreeze(root) {
 function affectedSchemes(sheet, schemes) {
   const applicability = declarationApplicability(sheet, { context: [] }, schemes);
   return schemes.filter((scheme) => applicability[scheme].state !== "no");
+}
+
+/**
+ * Reasons the loader records when reading or fetching a same-origin stylesheet
+ * failed. They match the failures the loader already treats as operational for
+ * unconditional stylesheets; cross-origin, unsupported-scheme, invalid-url, and
+ * cross-origin-redirect entries were never same-origin reads and stay partial.
+ */
+const SAME_ORIGIN_LOAD_FAILURES = new Set(["not-found", "read-error", "http-error", "network-error", "no-fetch"]);
+
+/**
+ * A missing same-origin conditional stylesheet whose conditions definitely
+ * apply (`yes`, not `maybe`) to a selected scheme leaves that scheme's report
+ * incomplete, so it is an operational failure exactly like an unconditional one.
+ * @throws {TargetLoadError}
+ */
+function assertRequiredStylesheets(target, schemes) {
+  for (const entry of target.capabilities?.unavailableStylesheets ?? []) {
+    if (!SAME_ORIGIN_LOAD_FAILURES.has(entry.reason)) continue;
+    const applicability = declarationApplicability({ conditions: entry.conditions ?? null }, { context: [] }, schemes);
+    const scheme = schemes.find((candidate) => applicability[candidate].state === "yes");
+    if (scheme === undefined) continue;
+    const name = entry.resolved ?? entry.href ?? "(unknown)";
+    throw new TargetLoadError(
+      `Required stylesheet ${name} is unavailable (${entry.reason}) and applies to the selected ${scheme} scheme`,
+      { code: "STYLESHEET_UNAVAILABLE", identity: entry.resolved ?? null, referrer: entry.referrer ?? null },
+    );
+  }
 }
 
 /** Inputs absent from the analysis that may change a conclusion, per selected scheme. */
@@ -341,6 +370,8 @@ function buildCapabilities(target, htmlValidation, checks, schemes) {
  *   public report paths (default `process.cwd()`).
  * @returns {AnalysisContext}
  * @throws {AnalysisOptionError} for invalid checks, schemes, or identity token.
+ * @throws {TargetLoadError} when a missing same-origin conditional stylesheet
+ *   definitely applies to a selected scheme (an operational failure).
  */
 export function createAnalysisContext({
   design,
@@ -359,6 +390,7 @@ export function createAnalysisContext({
   if (!htmlValidation && (selectedChecks.includes("markup") || selectedChecks.includes("semantics"))) {
     throw new TypeError("createAnalysisContext requires htmlValidation when markup or semantics is selected");
   }
+  assertRequiredStylesheets(target, selectedSchemes);
 
   deepFreeze(design);
   deepFreeze(target);

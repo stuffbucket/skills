@@ -43,11 +43,11 @@ function sink() {
   return { write: (chunk) => chunks.push(String(chunk)), text: () => chunks.join("") };
 }
 
-/** Run the CLI in-process with the repository root as working directory. */
-async function run(args, { fetchImpl = neverFetch } = {}) {
+/** Run the CLI in-process; the working directory defaults to the repository root. */
+async function run(args, { fetchImpl = neverFetch, cwd = repoRoot } = {}) {
   const stdout = sink();
   const stderr = sink();
-  const code = await runConform(args, { cwd: repoRoot, fetchImpl, stdout, stderr });
+  const code = await runConform(args, { cwd, fetchImpl, stdout, stderr });
   return { code, stdout: stdout.text(), stderr: stderr.text() };
 }
 
@@ -186,23 +186,24 @@ test("keeps invalid color design blocked while markup remains complete", async (
 });
 
 test("marks unavailable optional evidence partial and required load failure operational", async () => {
-  const conditional = rel("site", "conditional.html");
-  const missing = rel("site", "css", "missing-dark.css");
-  const { report, stdout } = await runJson([conditional, "--design", DESIGN]);
+  // A same-origin stylesheet behind an unevaluated @supports condition may or may not apply: partial.
+  const supports = rel("site", "supports.html");
+  const missing = rel("site", "css", "missing-supports.css");
+  const { report, stdout } = await runJson([supports, "--design", DESIGN]);
   assertReportSchema(report);
-
-  // A missing dark-only stylesheet leaves light complete and only dark open.
   assert.equal(report.domains.markup.status, "complete");
   assert.equal(report.domains.semantics.status, "complete");
   for (const domain of ["colors", "typography"]) {
     assert.equal(report.domains[domain].status, "partial", domain);
-    const gaps = report.domains[domain].blockedBy.filter((entry) => entry.code === "stylesheet-unavailable");
-    assert.ok(gaps.length > 0, domain);
-    assert.ok(gaps.every((entry) => entry.scheme === "dark"), JSON.stringify(gaps));
+    assert.deepEqual(
+      report.domains[domain].blockedBy.map((entry) => [entry.code, entry.scheme]),
+      [["stylesheet-unavailable", null]],
+      domain,
+    );
   }
   assert.deepEqual(
-    report.capabilities.unavailableStylesheets.map((entry) => [entry.resolved, entry.conditional, entry.schemes]),
-    [[missing, true, ["dark"]]],
+    report.capabilities.unavailableStylesheets.map((entry) => [entry.resolved, entry.reason, entry.conditional, entry.schemes]),
+    [[missing, "not-found", true, ["light", "dark"]]],
   );
 
   // Repeated incomplete-input notices are aggregated, never dropped.
@@ -210,7 +211,7 @@ test("marks unavailable optional evidence partial and required load failure oper
   assert.ok(notices.length >= 2, "fixture should repeat the incomplete-input notice");
   const [aggregate] = report.capabilities.incompleteInputs;
   assert.equal(aggregate.input, missing);
-  assert.deepEqual(aggregate.schemes, ["dark"]);
+  assert.deepEqual(aggregate.schemes, ["light", "dark"]);
   assert.equal(aggregate.findings, notices.length);
   const text = formatText(report);
   const mentions = text.split(missing).length - 1;
@@ -218,17 +219,122 @@ test("marks unavailable optional evidence partial and required load failure oper
   assert.match(text, new RegExp(`${notices.length} unresolved findings? depend on unavailable stylesheet`));
   assert.ok(!stdout.includes(repoRoot));
 
-  // Selecting only the light scheme leaves the dark-only gap out of scope.
-  const { report: light } = await runJson([conditional, "--design", DESIGN, "--schemes", "light"]);
-  assert.equal(light.domains.colors.status, "complete");
-  assert.equal(light.domains.typography.status, "complete");
-  assert.deepEqual(light.capabilities.unavailableStylesheets[0].schemes, []);
-
   // A missing unconditional same-origin stylesheet is an operational failure.
   const required = await run([rel("site", "required.html"), "--json"]);
   assert.equal(required.code, 1);
   assert.equal(required.stdout, "");
   assert.match(required.stderr, /missing\.css/);
+});
+
+test("fails when a missing same-origin conditional stylesheet definitely applies to a selected scheme", async () => {
+  // `media="screen"` applies in every selected scheme.
+  const screen = await run([rel("site", "screen.html"), "--json"]);
+  assert.equal(screen.code, 1, screen.stderr);
+  assert.equal(screen.stdout, "");
+  assert.match(screen.stderr, /missing-screen\.css/);
+
+  // A dark-only stylesheet fails whenever dark is selected...
+  const conditional = rel("site", "conditional.html");
+  for (const schemes of [[], ["--schemes", "dark"], ["--schemes", "light,dark"]]) {
+    const result = await run([conditional, ...schemes, "--json"]);
+    assert.equal(result.code, 1, `${schemes.join(" ")}: ${result.stderr}`);
+    assert.match(result.stderr, /missing-dark\.css/);
+  }
+
+  // ...and is out of scope when only light is selected.
+  const { report: light } = await runJson([conditional, "--design", DESIGN, "--schemes", "light"]);
+  assertReportSchema(light);
+  assert.equal(light.domains.colors.status, "complete");
+  assert.equal(light.domains.typography.status, "complete");
+  assert.deepEqual(
+    light.capabilities.unavailableStylesheets.map((entry) => [entry.resolved, entry.schemes]),
+    [[rel("site", "css", "missing-dark.css"), []]],
+  );
+
+  // The same rule holds for an HTTP error on a same-origin URL stylesheet.
+  const pages = {
+    "https://site.test/index.html": `<!doctype html><html lang="en"><head><title>Remote</title>
+<link rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/dark.css"></head><body><p>x</p></body></html>`,
+  };
+  const fetchImpl = async (url) =>
+    url in pages
+      ? { status: 200, ok: true, headers: { get: () => null }, text: async () => pages[url] }
+      : { status: 404, ok: false, headers: { get: () => null }, text: async () => "" };
+  const remote = await run(["https://site.test/index.html", "--json"], { fetchImpl });
+  assert.equal(remote.code, 1, remote.stderr);
+  assert.match(remote.stderr, /dark\.css/);
+  const remoteLight = await run(["https://site.test/index.html", "--schemes", "light", "--json"], { fetchImpl });
+  assert.equal(remoteLight.code, 0, remoteLight.stderr);
+});
+
+test("keeps URLs byte-correct when the working directory is a filesystem root", async () => {
+  const fsRoot = path.parse(repoRoot).root;
+  const pages = {
+    "https://site.test/index.html": `<!doctype html><html lang="en"><head><title>Remote</title>
+<base href="https://site.test/app/">
+<link rel="stylesheet" href="/css/site.css"><link rel="stylesheet" href="https://cdn.test/theme.css"></head>
+<body><main><a href="https://site.test/about">About</a></main></body></html>`,
+    "https://site.test/css/site.css": ":root { --color-fg: #111111; } body { color: var(--color-fg); }",
+  };
+  const fetchImpl = async (url) => {
+    if (!(url in pages)) throw new Error(`unexpected fetch ${url}`);
+    return { status: 200, ok: true, headers: { get: () => null }, text: async () => pages[url] };
+  };
+  const { report, stdout } = await runJson(["https://site.test/index.html"], { fetchImpl, cwd: fsRoot });
+  assertReportSchema(report);
+  assert.equal(report.input.value, "https://site.test/index.html");
+  assert.deepEqual(
+    report.input.stylesheets.map((sheet) => sheet.identity),
+    ["https://site.test/css/site.css"],
+  );
+  assert.deepEqual(
+    report.capabilities.unavailableStylesheets.map((entry) => [entry.href, entry.resolved]),
+    [["https://cdn.test/theme.css", "https://cdn.test/theme.css"]],
+  );
+  assert.ok(report.domains.colors.blockedBy.some((entry) => entry.message.includes("https://cdn.test/theme.css")));
+  assert.ok(report.input.diagnostics.some((entry) => entry.message.includes("https://site.test/app/")));
+  // Every URL survives intact: no "//" was rewritten anywhere in the report.
+  assert.equal((stdout.match(/https:\/\//g) ?? []).length, (stdout.match(/https:/g) ?? []).length);
+
+  // File targets under a root working directory keep usable, uncorrupted paths.
+  const { report: file } = await runJson([path.join(repoRoot, PAGE)], { cwd: fsRoot });
+  assertReportSchema(file);
+  const fromRoot = (file) => path.relative(fsRoot, path.join(repoRoot, file)).split(path.sep).join("/");
+  const expected = fromRoot(PAGE);
+  assert.equal(file.input.value, expected);
+  assert.ok(file.findings.length > 0);
+  for (const finding of file.findings) {
+    assert.ok([expected, fromRoot(rel("site", "css", "site.css"))].includes(finding.actual.source.file), finding.actual.source.file);
+  }
+});
+
+test("describes discovery inventories and suggested configuration only in discovery mode", async () => {
+  const { report } = await runJson([PAGE]);
+  assertReportSchema(report);
+  const { colors, typography } = report.inventories;
+  assert.ok(colors.tokens.some((token) => token.name === "--color-action" && token.source.file === rel("site", "css", "site.css")));
+  assert.ok(colors.literals.some((literal) => literal.authored === "#ff9900"));
+  assert.deepEqual(colors.suggestedTokenPatterns, ["--color-*"]);
+  assert.ok(typography.families.some((family) => family.key === "comic sans ms"));
+  assert.deepEqual(typography.suggestedTokenPatterns, ["--font-*", "--text-*"]);
+  assert.equal(typography.checks.mode, "discovery");
+
+  const text = formatText(report);
+  assert.match(text, /Inventories \(discovery\):/);
+  assert.match(text, /Suggested configuration/);
+  assert.ok(text.includes('"--color-*"') && text.includes('"--font-*"'));
+  const section = text.slice(text.indexOf("Inventories (discovery):"), text.indexOf("\nFindings:"));
+  assert.ok(section.split("\n").length <= 16, section);
+  assert.ok(!section.includes("#ff9900"), "inventory text dumps literal detail");
+
+  const { report: markupOnly } = await runJson([PAGE, "--checks", "markup"]);
+  assertReportSchema(markupOnly);
+  assert.deepEqual(markupOnly.inventories, { colors: null, typography: null });
+
+  const { report: conformance } = await runJson([PAGE, "--design", DESIGN]);
+  assertReportSchema(conformance);
+  assert.equal(conformance.inventories, null);
+  assert.doesNotMatch(formatText(conformance), /Inventories/);
 });
 
 test("opens every selected scheme for cross-origin URL styles and an application shell", async () => {

@@ -1,10 +1,12 @@
 import { realpathSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { URL, pathToFileURL } from "node:url";
+import { URL, fileURLToPath } from "node:url";
 
 import Ajv from "ajv";
 
 import { DOMAINS } from "./analysis-context.mjs";
+import { inventoryColors } from "./colors.mjs";
+import { inventoryTypography } from "./typography.mjs";
 
 /**
  * Report collection and serialization.
@@ -76,11 +78,22 @@ function realpathOrSelf(location) {
 }
 
 const toSlashes = (text) => text.split(path.sep).join("/");
+const isFilesystemRoot = (directory) => path.parse(directory).root === directory;
+/** A URL token inside free text; its contents are never prefix-rewritten. */
+const URL_TOKEN = /[A-Za-z][A-Za-z0-9+.-]*:\/\/[^\s"'<>()]*/g;
+const PATH_CHAR = /[A-Za-z0-9._~/\\-]/;
 
 /**
  * Rewrites absolute directories the run is known to have read from into
- * paths relative to the working directory. Only known directory prefixes are
- * replaced, so CSS values such as `/assets/x.png` are never mistaken for paths.
+ * paths relative to the working directory.
+ *
+ * - Only known, non-root directory prefixes are rewritten, and only where a
+ *   path can start, so CSS values such as `/assets/x.png` are never touched.
+ * - Filesystem roots (`/`, `C:\`) are never used as prefixes, even when the
+ *   working directory is a root.
+ * - URLs are never rewritten internally. A whole `file:` URL whose path lies
+ *   under a known directory is published as that relative path; every other
+ *   URL is kept byte for byte.
  */
 function createPublisher(context) {
   const base = path.resolve(context.baseDir);
@@ -109,22 +122,62 @@ function createPublisher(context) {
   addFile(design.source);
   for (const source of design.sources) addFile(source.path);
 
-  const replacements = [];
-  for (const directory of directories) {
-    const publicDirectory = toSlashes(relative(directory));
-    const prefix = publicDirectory === "" ? "" : `${publicDirectory}/`;
-    replacements.push([`${directory}${path.sep}`, prefix]);
-    replacements.push([`${pathToFileURL(directory).href}/`, prefix]);
-  }
-  // Longest prefix first, so a nested directory wins over its parent.
-  replacements.sort((a, b) => b[0].length - a[0].length || (a[0] < b[0] ? -1 : 1));
+  const prefixes = [...directories]
+    .filter((directory) => !isFilesystemRoot(directory))
+    .map((directory) => {
+      const publicDirectory = toSlashes(relative(directory));
+      return { directory, from: `${directory}${path.sep}`, exact: publicDirectory || ".", to: publicDirectory === "" ? "" : `${publicDirectory}/` };
+    })
+    // Longest prefix first, so a nested directory wins over its parent.
+    .sort((a, b) => b.from.length - a.from.length || (a.from < b.from ? -1 : 1));
+
+  /** Public form of a whole absolute path, or null when it is outside every known directory. */
+  const publicPath = (absolute) => {
+    for (const prefix of prefixes) {
+      if (absolute === prefix.directory) return prefix.exact;
+      if (absolute.startsWith(prefix.from)) return `${prefix.to}${toSlashes(absolute.slice(prefix.from.length))}`;
+    }
+    return null;
+  };
+
+  const rewritePaths = (segment) => {
+    let result = segment;
+    for (const prefix of prefixes) {
+      let index = result.indexOf(prefix.from);
+      while (index >= 0) {
+        const boundary = index === 0 || !PATH_CHAR.test(result[index - 1]);
+        if (boundary) {
+          result = `${result.slice(0, index)}${prefix.to}${result.slice(index + prefix.from.length)}`;
+          index = result.indexOf(prefix.from, index + prefix.to.length);
+        } else {
+          index = result.indexOf(prefix.from, index + 1);
+        }
+      }
+    }
+    return result;
+  };
+
+  const rewriteUrl = (token) => {
+    if (!/^file:/i.test(token)) return token;
+    try {
+      return publicPath(fileURLToPath(token)) ?? token;
+    } catch {
+      return token;
+    }
+  };
 
   const publishString = (text, key) => {
-    let result = text;
-    for (const [from, to] of replacements) {
-      if (result.includes(from)) result = result.split(from).join(to);
+    if (PATH_KEYS.has(key) && path.isAbsolute(text)) {
+      const whole = publicPath(text);
+      if (whole !== null) return whole;
     }
-    return result !== text && PATH_KEYS.has(key) ? toSlashes(result) : result;
+    let result = "";
+    let last = 0;
+    for (const match of text.matchAll(URL_TOKEN)) {
+      result += rewritePaths(text.slice(last, match.index)) + rewriteUrl(match[0]);
+      last = match.index + match[0].length;
+    }
+    return result + rewritePaths(text.slice(last));
   };
 
   const publish = (value, key = null) => {
@@ -281,6 +334,55 @@ function capabilitiesOf(context) {
   };
 }
 
+/** Public projection of one `@font-face` problem (internal sheet positions dropped). */
+const faceProblem = (problem) => ({
+  descriptor: problem.descriptor,
+  value: problem.value,
+  reason: problem.reason,
+  source: pointOf(problem.source),
+});
+
+/** `inventoryTypography` with the font-face inventory reduced to its public fields. */
+function typographyInventory(context) {
+  const inventory = inventoryTypography(context);
+  const { fontFaces } = inventory;
+  return {
+    ...clone({ ...inventory, fontFaces: null }),
+    fontFaces: {
+      faces: fontFaces.faces.map((face) => ({
+        family: face.family,
+        familyKey: face.familyKey,
+        weight: clone(face.weight),
+        style: clone(face.style),
+        stretch: clone(face.stretch),
+        authored: clone(face.authored),
+        src: face.src,
+        unicodeRange: face.unicodeRange,
+        variationSettings: face.variationSettings,
+        conditions: [...face.conditions],
+        applicability: clone(face.applicability),
+        source: pointOf(face.source),
+        valid: face.valid,
+        problems: face.problems.map(faceProblem),
+      })),
+      incomplete: clone(fontFaces.incomplete),
+      problems: fontFaces.problems.map(faceProblem),
+    },
+  };
+}
+
+/**
+ * Discovery-mode inventories and suggested configuration for the selected
+ * style domains; null in conformance mode, where the contract is the policy.
+ */
+function inventoriesOf(context) {
+  if (context.design.mode === "conformance") return null;
+  return {
+    colors: context.checks.includes("colors") ? clone(inventoryColors(context)) : null,
+    typography: context.checks.includes("typography") ? typographyInventory(context) : null,
+  };
+}
+
 /**
  * Collect one run into a ReportV1 value.
  * @param {import("./analysis-context.mjs").AnalysisContext} context
@@ -307,6 +409,7 @@ export function collectReport(context, findings) {
     capabilities: capabilitiesOf(context),
     summary: null,
     findings: findings.map(projectFinding),
+    inventories: inventoriesOf(context),
     components: context.discoverComponents && context.components ? clone(context.components) : null,
   });
   // Sort after publishing so the order never depends on where the run happened.
@@ -447,6 +550,40 @@ function textComponents(report, lines) {
   if (omitted > 0) lines.push(`    ${plural(omitted, "more suggestion")} omitted; use --json for the complete list.`);
 }
 
+const PATTERN_TEXT_LIMIT = 12;
+
+/** Counts and suggested configuration only; the full inventories stay in JSON. */
+function textInventories(report, lines) {
+  const { inventories } = report;
+  if (!inventories) return;
+  lines.push("", "Inventories (discovery):");
+  const { colors, typography } = inventories;
+  const names = (rows) => new Set(rows.map((row) => row.name)).size;
+  if (colors) {
+    lines.push(`  Colors: ${plural(names(colors.tokens), "token")}, ${plural(colors.literals.length, "literal color")}`);
+  }
+  if (typography) {
+    const firstChoice = typography.families.filter((family) => family.firstChoice && !family.generic).length;
+    lines.push(
+      `  Typography: ${plural(typography.declarations.length, "declaration")}, ${plural(typography.families.length, "family", "families")} ` +
+        `(${firstChoice} first-choice), ${plural(names(typography.tokens), "token")}, ${plural(typography.fontFaces.faces.length, "local font face")}, ` +
+        `${plural(typography.requests.length, "face request")}`,
+    );
+  }
+  if (!colors && !typography) lines.push("  (colors and typography were not selected)");
+  const suggested = [
+    ["color", colors?.suggestedTokenPatterns ?? []],
+    ["typography", typography?.suggestedTokenPatterns ?? []],
+  ].filter(([, patterns]) => patterns.length > 0);
+  if (suggested.length === 0) return;
+  lines.push("  Suggested configuration (review before adding to .design-conform.json; full lists in --json):");
+  for (const [domain, patterns] of suggested) {
+    const shown = patterns.slice(0, PATTERN_TEXT_LIMIT).map((pattern) => JSON.stringify(pattern));
+    const more = patterns.length > PATTERN_TEXT_LIMIT ? ` (+${patterns.length - PATTERN_TEXT_LIMIT} more)` : "";
+    lines.push(`    tokenPatterns.${domain}: [${shown.join(", ")}]${more}`);
+  }
+}
+
 /**
  * Human-readable projection of a report. Deterministic: the same report
  * always yields the same text.
@@ -462,6 +599,7 @@ export function formatText(report) {
       lines.push(`  ${diagnostic.severity} ${diagnostic.code} [${diagnostic.domain}${diagnostic.theme ? `, ${diagnostic.theme}` : ""}]: ${diagnostic.message}`);
     }
   }
+  textInventories(report, lines);
   textFindings(report, lines);
   textComponents(report, lines);
   return `${lines.join("\n")}\n`;

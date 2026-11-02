@@ -15,73 +15,170 @@
     "capabilities",
     "summary",
     "findings",
+    "inventories",
     "components"
   ],
   "properties": {
-    "schemaVersion": { "const": 1 },
+    "schemaVersion": {
+      "const": 1
+    },
     "mode": {
       "description": "'conformance' only when a valid design contract was supplied; otherwise 'discovery'.",
-      "enum": ["conformance", "discovery"]
+      "enum": [
+        "conformance",
+        "discovery"
+      ]
     },
     "design": {
       "description": "Design provenance: the contract and every source it declares.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "source", "fingerprint", "sources", "diagnostics"],
+      "required": [
+        "name",
+        "source",
+        "fingerprint",
+        "sources",
+        "diagnostics"
+      ],
       "properties": {
-        "name": { "type": ["string", "null"] },
-        "source": { "type": ["string", "null"] },
-        "fingerprint": { "type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$" },
-        "sources": { "type": "array", "items": { "$ref": "#/definitions/designSource" } },
-        "diagnostics": { "type": "array", "items": { "$ref": "#/definitions/designDiagnostic" } }
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fingerprint": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/designSource"
+          }
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/designDiagnostic"
+          }
+        }
       }
     },
     "input": {
       "description": "Target provenance: the analyzed document and every stylesheet loaded for it.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["kind", "value", "bom", "stylesheets", "diagnostics"],
+      "required": [
+        "kind",
+        "value",
+        "bom",
+        "stylesheets",
+        "diagnostics"
+      ],
       "properties": {
-        "kind": { "enum": ["file", "url"] },
-        "value": { "type": "string", "minLength": 1 },
-        "bom": { "type": "boolean" },
-        "stylesheets": { "type": "array", "items": { "$ref": "#/definitions/stylesheet" } },
-        "diagnostics": { "type": "array", "items": { "$ref": "#/definitions/inputDiagnostic" } }
+        "kind": {
+          "enum": [
+            "file",
+            "url"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "bom": {
+          "type": "boolean"
+        },
+        "stylesheets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/stylesheet"
+          }
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/inputDiagnostic"
+          }
+        }
       }
     },
     "options": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["checks", "schemes", "identityToken", "discoverComponents", "design", "stylesheets"],
+      "required": [
+        "checks",
+        "schemes",
+        "identityToken",
+        "discoverComponents",
+        "design",
+        "stylesheets"
+      ],
       "properties": {
         "checks": {
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "$ref": "#/definitions/domain" }
+          "items": {
+            "$ref": "#/definitions/domain"
+          }
         },
         "schemes": {
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "enum": ["light", "dark"] }
+          "items": {
+            "enum": [
+              "light",
+              "dark"
+            ]
+          }
         },
         "identityToken": {
           "description": "Configured only by --identity-token; null when not supplied.",
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "pattern": "^--"
         },
-        "discoverComponents": { "type": "boolean" },
-        "design": { "type": ["string", "null"] },
-        "stylesheets": { "type": "array", "items": { "type": "string" } }
+        "discoverComponents": {
+          "type": "boolean"
+        },
+        "design": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stylesheets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     },
     "domains": {
       "description": "Prerequisite status of each selected domain, decided before analysis.",
       "type": "object",
       "minProperties": 1,
-      "propertyNames": { "$ref": "#/definitions/domain" },
-      "additionalProperties": { "$ref": "#/definitions/domainState" }
+      "propertyNames": {
+        "$ref": "#/definitions/domain"
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/domainState"
+      }
     },
     "capabilities": {
       "type": "object",
@@ -100,35 +197,78 @@
         "incompleteInputs"
       ],
       "properties": {
-        "staticDocument": { "const": true },
-        "runtimeDom": { "const": false },
-        "layout": { "const": false },
+        "staticDocument": {
+          "const": true
+        },
+        "runtimeDom": {
+          "const": false
+        },
+        "layout": {
+          "const": false
+        },
         "htmlValidator": {
           "description": "<package>@<version> of the HTML validator; null when neither markup nor semantics ran.",
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
-        "ariaBaseline": { "type": ["string", "null"] },
+        "ariaBaseline": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "applicationShell": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["probable", "signals"],
+          "required": [
+            "probable",
+            "signals"
+          ],
           "properties": {
-            "probable": { "type": "boolean" },
-            "signals": { "type": "array", "items": { "type": "string" } }
+            "probable": {
+              "type": "boolean"
+            },
+            "signals": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
           }
         },
-        "suppliedStylesheets": { "type": "array", "items": { "type": "string" } },
-        "unavailableStylesheets": { "type": "array", "items": { "$ref": "#/definitions/unavailableStylesheet" } },
+        "suppliedStylesheets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unavailableStylesheets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/unavailableStylesheet"
+          }
+        },
         "outsideRootStylesheets": {
           "description": "Stylesheets loaded from outside the target root. Recorded as provenance and security evidence; they are analyzed, not refused.",
           "type": "array",
-          "items": { "$ref": "#/definitions/outsideRootStylesheet" }
+          "items": {
+            "$ref": "#/definitions/outsideRootStylesheet"
+          }
         },
-        "unsupportedFeatures": { "type": "array", "items": { "$ref": "#/definitions/unsupportedFeature" } },
+        "unsupportedFeatures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/unsupportedFeature"
+          }
+        },
         "incompleteInputs": {
           "description": "Inputs absent from the analysis, aggregated once each with the selected schemes and domains they affect and the number of findings that cite them.",
           "type": "array",
-          "items": { "$ref": "#/definitions/incompleteInput" }
+          "items": {
+            "$ref": "#/definitions/incompleteInput"
+          }
         }
       }
     },
@@ -136,33 +276,89 @@
       "description": "error, warning, and notice partition the findings. unresolved counts findings with 'unresolved' evidence and overlaps the severity counts.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["error", "warning", "notice", "unresolved"],
+      "required": [
+        "error",
+        "warning",
+        "notice",
+        "unresolved"
+      ],
       "properties": {
-        "error": { "type": "integer", "minimum": 0 },
-        "warning": { "type": "integer", "minimum": 0 },
-        "notice": { "type": "integer", "minimum": 0 },
-        "unresolved": { "type": "integer", "minimum": 0 }
+        "error": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "warning": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "notice": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unresolved": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
-    "findings": { "type": "array", "items": { "$ref": "#/definitions/finding" } },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/finding"
+      }
+    },
+    "inventories": {
+      "description": "Discovery-mode inventories of colors and typography with suggested configuration. An object only in discovery mode, with null for a domain that was not selected; null in conformance mode.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/definitions/inventories"
+        }
+      ]
+    },
     "components": {
       "description": "Component discovery output when --discover-components is set; null otherwise. Inferred candidates never imply authoritative identity.",
-      "anyOf": [{ "type": "null" }, { "$ref": "#/definitions/components" }]
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/definitions/components"
+        }
+      ]
     }
   },
   "allOf": [
     {
       "if": {
         "type": "object",
-        "required": ["mode"],
-        "properties": { "mode": { "const": "conformance" } }
+        "required": [
+          "mode"
+        ],
+        "properties": {
+          "mode": {
+            "const": "conformance"
+          }
+        }
       },
       "then": {
         "type": "object",
         "properties": {
           "design": {
             "type": "object",
-            "properties": { "source": { "type": "string" }, "fingerprint": { "type": "string" } }
+            "properties": {
+              "source": {
+                "type": "string"
+              },
+              "fingerprint": {
+                "type": "string"
+              }
+            }
+          },
+          "inventories": {
+            "type": "null"
           }
         }
       },
@@ -171,38 +367,112 @@
         "properties": {
           "design": {
             "type": "object",
-            "properties": { "source": { "type": "null" }, "fingerprint": { "type": "null" } }
+            "properties": {
+              "source": {
+                "type": "null"
+              },
+              "fingerprint": {
+                "type": "null"
+              }
+            }
+          },
+          "inventories": {
+            "type": "object"
           }
         }
       }
     }
   ],
   "definitions": {
-    "domain": { "enum": ["markup", "semantics", "colors", "typography"] },
-    "scheme": { "enum": ["light", "dark", null] },
+    "domain": {
+      "enum": [
+        "markup",
+        "semantics",
+        "colors",
+        "typography"
+      ]
+    },
+    "scheme": {
+      "enum": [
+        "light",
+        "dark",
+        null
+      ]
+    },
     "point": {
       "description": "Source location: 1-based line and column; null where the source has no position.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["file", "line", "column"],
+      "required": [
+        "file",
+        "line",
+        "column"
+      ],
       "properties": {
-        "file": { "type": ["string", "null"] },
-        "line": { "type": ["integer", "null"], "minimum": 1 },
-        "column": { "type": ["integer", "null"], "minimum": 1 }
+        "file": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "line": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "column": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        }
       }
     },
-    "nullablePoint": { "anyOf": [{ "type": "null" }, { "$ref": "#/definitions/point" }] },
+    "nullablePoint": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/definitions/point"
+        }
+      ]
+    },
     "conditions": {
       "anyOf": [
-        { "type": "null" },
+        {
+          "type": "null"
+        },
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["media", "supports", "layer"],
+          "required": [
+            "media",
+            "supports",
+            "layer"
+          ],
           "properties": {
-            "media": { "type": ["string", "null"] },
-            "supports": { "type": ["string", "null"] },
-            "layer": { "type": ["string", "null"] }
+            "media": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "supports": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "layer": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
           }
         }
       ]
@@ -210,20 +480,42 @@
     "domainState": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["status", "blockedBy"],
+      "required": [
+        "status",
+        "blockedBy"
+      ],
       "properties": {
-        "status": { "enum": ["complete", "partial", "blocked", "not-configured"] },
+        "status": {
+          "enum": [
+            "complete",
+            "partial",
+            "blocked",
+            "not-configured"
+          ]
+        },
         "blockedBy": {
           "description": "Open prerequisites. scheme is null when the prerequisite is open in every selected scheme.",
           "type": "array",
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["code", "scheme", "message"],
+            "required": [
+              "code",
+              "scheme",
+              "message"
+            ],
             "properties": {
-              "code": { "type": "string", "minLength": 1 },
-              "scheme": { "$ref": "#/definitions/scheme" },
-              "message": { "type": "string", "minLength": 1 }
+              "code": {
+                "type": "string",
+                "minLength": 1
+              },
+              "scheme": {
+                "$ref": "#/definitions/scheme"
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1
+              }
             }
           }
         }
@@ -232,28 +524,107 @@
     "designSource": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "role", "type", "path", "domains", "themes", "status", "sha256", "error", "parseError"],
+      "required": [
+        "id",
+        "role",
+        "type",
+        "path",
+        "domains",
+        "themes",
+        "status",
+        "sha256",
+        "error",
+        "parseError"
+      ],
       "properties": {
-        "id": { "type": "string" },
-        "role": { "enum": ["canonical", "generated", "supplemental"] },
-        "type": { "enum": ["css", "inline"] },
-        "path": { "type": ["string", "null"] },
-        "domains": { "type": "array", "items": { "enum": ["color", "typography"] } },
-        "themes": { "type": "array", "items": { "enum": ["light", "dark"] } },
-        "status": { "enum": ["loaded", "unreadable"] },
-        "sha256": { "type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$" },
-        "error": { "type": ["string", "null"] },
+        "id": {
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "canonical",
+            "generated",
+            "supplemental"
+          ]
+        },
+        "type": {
+          "enum": [
+            "css",
+            "inline"
+          ]
+        },
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "domains": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "color",
+              "typography"
+            ]
+          }
+        },
+        "themes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "light",
+              "dark"
+            ]
+          }
+        },
+        "status": {
+          "enum": [
+            "loaded",
+            "unreadable"
+          ]
+        },
+        "sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "parseError": {
           "anyOf": [
-            { "type": "null" },
+            {
+              "type": "null"
+            },
             {
               "type": "object",
               "additionalProperties": false,
-              "required": ["message", "line", "column"],
+              "required": [
+                "message",
+                "line",
+                "column"
+              ],
               "properties": {
-                "message": { "type": "string" },
-                "line": { "type": ["integer", "null"] },
-                "column": { "type": ["integer", "null"] }
+                "message": {
+                  "type": "string"
+                },
+                "line": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "column": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
               }
             }
           ]
@@ -263,94 +634,289 @@
     "designDiagnostic": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["severity", "domain", "theme", "code", "message", "sourceIds"],
+      "required": [
+        "severity",
+        "domain",
+        "theme",
+        "code",
+        "message",
+        "sourceIds"
+      ],
       "properties": {
-        "severity": { "enum": ["error", "warning"] },
-        "domain": { "enum": ["color", "typography", "contract"] },
-        "theme": { "enum": ["light", "dark", null] },
-        "code": { "type": "string" },
-        "message": { "type": "string" },
-        "sourceIds": { "type": "array", "items": { "type": "string" } }
+        "severity": {
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "domain": {
+          "enum": [
+            "color",
+            "typography",
+            "contract"
+          ]
+        },
+        "theme": {
+          "enum": [
+            "light",
+            "dark",
+            null
+          ]
+        },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "sourceIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     },
     "stylesheet": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["identity", "kind", "href", "referrer", "conditions", "supplied", "withinRoot", "parsed"],
+      "required": [
+        "identity",
+        "kind",
+        "href",
+        "referrer",
+        "conditions",
+        "supplied",
+        "withinRoot",
+        "parsed"
+      ],
       "properties": {
-        "identity": { "type": "string" },
-        "kind": { "enum": ["inline", "link", "import", "supplied"] },
-        "href": { "type": ["string", "null"] },
-        "referrer": { "type": ["string", "null"] },
-        "conditions": { "$ref": "#/definitions/conditions" },
-        "supplied": { "type": "boolean" },
-        "withinRoot": { "type": "boolean" },
-        "parsed": { "type": "boolean" }
+        "identity": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "inline",
+            "link",
+            "import",
+            "supplied"
+          ]
+        },
+        "href": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "referrer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "conditions": {
+          "$ref": "#/definitions/conditions"
+        },
+        "supplied": {
+          "type": "boolean"
+        },
+        "withinRoot": {
+          "type": "boolean"
+        },
+        "parsed": {
+          "type": "boolean"
+        }
       }
     },
     "inputDiagnostic": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["severity", "code", "message", "source"],
+      "required": [
+        "severity",
+        "code",
+        "message",
+        "source"
+      ],
       "properties": {
-        "severity": { "enum": ["error", "warning", "notice"] },
-        "code": { "type": "string" },
-        "message": { "type": "string" },
-        "source": { "$ref": "#/definitions/nullablePoint" }
+        "severity": {
+          "enum": [
+            "error",
+            "warning",
+            "notice"
+          ]
+        },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/definitions/nullablePoint"
+        }
       }
     },
     "unavailableStylesheet": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["href", "resolved", "reason", "status", "referrer", "conditional", "conditions", "source", "schemes"],
+      "required": [
+        "href",
+        "resolved",
+        "reason",
+        "status",
+        "referrer",
+        "conditional",
+        "conditions",
+        "source",
+        "schemes"
+      ],
       "properties": {
-        "href": { "type": ["string", "null"] },
-        "resolved": { "type": ["string", "null"] },
-        "reason": { "type": "string" },
-        "status": { "type": ["integer", "null"] },
-        "referrer": { "type": ["string", "null"] },
-        "conditional": { "type": "boolean" },
-        "conditions": { "$ref": "#/definitions/conditions" },
-        "source": { "$ref": "#/definitions/nullablePoint" },
+        "href": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resolved": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "status": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "referrer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "conditional": {
+          "type": "boolean"
+        },
+        "conditions": {
+          "$ref": "#/definitions/conditions"
+        },
+        "source": {
+          "$ref": "#/definitions/nullablePoint"
+        },
         "schemes": {
           "description": "Selected schemes the stylesheet may apply to; empty when it cannot affect any selected scheme.",
           "type": "array",
-          "items": { "enum": ["light", "dark"] }
+          "items": {
+            "enum": [
+              "light",
+              "dark"
+            ]
+          }
         }
       }
     },
     "outsideRootStylesheet": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["identity", "kind", "href", "referrer", "supplied"],
+      "required": [
+        "identity",
+        "kind",
+        "href",
+        "referrer",
+        "supplied"
+      ],
       "properties": {
-        "identity": { "type": "string" },
-        "kind": { "enum": ["inline", "link", "import", "supplied"] },
-        "href": { "type": ["string", "null"] },
-        "referrer": { "type": ["string", "null"] },
-        "supplied": { "type": "boolean" }
+        "identity": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "inline",
+            "link",
+            "import",
+            "supplied"
+          ]
+        },
+        "href": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "referrer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "supplied": {
+          "type": "boolean"
+        }
       }
     },
     "unsupportedFeature": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["feature", "source", "impact"],
+      "required": [
+        "feature",
+        "source",
+        "impact"
+      ],
       "properties": {
-        "feature": { "type": "string" },
-        "source": { "$ref": "#/definitions/nullablePoint" },
-        "impact": { "type": "string" }
+        "feature": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/definitions/nullablePoint"
+        },
+        "impact": {
+          "type": "string"
+        }
       }
     },
     "incompleteInput": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["code", "input", "schemes", "domains", "message", "findings"],
+      "required": [
+        "code",
+        "input",
+        "schemes",
+        "domains",
+        "message",
+        "findings"
+      ],
       "properties": {
-        "code": { "type": "string" },
-        "input": { "type": ["string", "null"] },
-        "schemes": { "type": "array", "items": { "enum": ["light", "dark"] } },
-        "domains": { "type": "array", "items": { "$ref": "#/definitions/domain" } },
-        "message": { "type": "string" },
+        "code": {
+          "type": "string"
+        },
+        "input": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "schemes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "light",
+              "dark"
+            ]
+          }
+        },
+        "domains": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/domain"
+          }
+        },
+        "message": {
+          "type": "string"
+        },
         "findings": {
           "description": "Number of findings whose message cites this input; they remain listed individually in findings.",
           "type": "integer",
@@ -361,10 +927,20 @@
     "valueSide": {
       "description": "Observed or expected value with its source location; analyzers may add domain-specific fields.",
       "type": "object",
-      "required": ["value", "source"],
+      "required": [
+        "value",
+        "source"
+      ],
       "properties": {
-        "value": { "type": ["string", "null"] },
-        "source": { "$ref": "#/definitions/nullablePoint" }
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "$ref": "#/definitions/nullablePoint"
+        }
       }
     },
     "finding": {
@@ -395,34 +971,114 @@
           "description": "Reserved for stable semantic identity; null until report comparison assigns it.",
           "type": "null"
         },
-        "domain": { "$ref": "#/definitions/domain" },
-        "rule": { "type": "string", "pattern": "^[a-z]+/\\S+$" },
-        "severity": { "enum": ["error", "warning", "notice"] },
-        "evidence": { "enum": ["source", "resolved", "inferred", "unresolved"] },
+        "domain": {
+          "$ref": "#/definitions/domain"
+        },
+        "rule": {
+          "type": "string",
+          "pattern": "^[a-z]+/\\S+$"
+        },
+        "severity": {
+          "enum": [
+            "error",
+            "warning",
+            "notice"
+          ]
+        },
+        "evidence": {
+          "enum": [
+            "source",
+            "resolved",
+            "inferred",
+            "unresolved"
+          ]
+        },
         "change": {
           "description": "Reserved for report comparison; null when no prior report is compared.",
           "type": "null"
         },
-        "message": { "type": "string", "minLength": 1 },
-        "impact": { "type": "string", "minLength": 1 },
-        "recommendation": { "type": "string", "minLength": 1 },
-        "fixability": { "enum": ["deterministic", "judgment", "manual"] },
-        "suggestedSkill": { "type": "string", "pattern": "^design-[a-z]+(-[a-z]+)*$" },
-        "token": { "type": ["string", "null"] },
-        "expected": { "anyOf": [{ "type": "null" }, { "$ref": "#/definitions/valueSide" }] },
-        "actual": { "$ref": "#/definitions/valueSide" },
-        "scheme": { "$ref": "#/definitions/scheme" },
-        "selector": { "type": ["string", "null"] },
-        "nodeId": { "type": ["string", "null"], "pattern": "^n[0-9]+$" },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "impact": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recommendation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fixability": {
+          "enum": [
+            "deterministic",
+            "judgment",
+            "manual"
+          ]
+        },
+        "suggestedSkill": {
+          "type": "string",
+          "pattern": "^design-[a-z]+(-[a-z]+)*$"
+        },
+        "token": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/valueSide"
+            }
+          ]
+        },
+        "actual": {
+          "$ref": "#/definitions/valueSide"
+        },
+        "scheme": {
+          "$ref": "#/definitions/scheme"
+        },
+        "selector": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nodeId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^n[0-9]+$"
+        },
         "component": {
           "anyOf": [
-            { "type": "null" },
+            {
+              "type": "null"
+            },
             {
               "type": "object",
-              "required": ["name", "confidence"],
+              "required": [
+                "name",
+                "confidence"
+              ],
               "properties": {
-                "name": { "type": "string" },
-                "confidence": { "enum": ["authoritative", "strong", "probable", "weak", "unknown"] }
+                "name": {
+                  "type": "string"
+                },
+                "confidence": {
+                  "enum": [
+                    "authoritative",
+                    "strong",
+                    "probable",
+                    "weak",
+                    "unknown"
+                  ]
+                }
               }
             }
           ]
@@ -432,41 +1088,890 @@
     "components": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["candidates", "clusters", "suggestions", "unresolved"],
+      "required": [
+        "candidates",
+        "clusters",
+        "suggestions",
+        "unresolved"
+      ],
       "properties": {
         "candidates": {
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["nodeId", "identity", "archetype", "confidence", "evidence", "authoritative"],
+            "required": [
+              "nodeId",
+              "identity",
+              "archetype",
+              "confidence",
+              "evidence",
+              "authoritative"
+            ],
             "properties": {
-              "nodeId": { "type": "string" },
-              "identity": { "type": ["string", "null"] },
-              "archetype": { "type": ["string", "null"] },
-              "confidence": { "enum": ["authoritative", "strong", "probable", "weak", "unknown"] },
-              "evidence": { "type": "array" },
-              "authoritative": { "type": "boolean" }
+              "nodeId": {
+                "type": "string"
+              },
+              "identity": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "archetype": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "confidence": {
+                "enum": [
+                  "authoritative",
+                  "strong",
+                  "probable",
+                  "weak",
+                  "unknown"
+                ]
+              },
+              "evidence": {
+                "type": "array"
+              },
+              "authoritative": {
+                "type": "boolean"
+              }
             }
           }
         },
-        "clusters": { "type": "array", "items": { "type": "object" } },
+        "clusters": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
         "suggestions": {
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["name", "selector", "archetype", "confidence", "cluster", "matches", "members"],
+            "required": [
+              "name",
+              "selector",
+              "archetype",
+              "confidence",
+              "cluster",
+              "matches",
+              "members"
+            ],
             "properties": {
-              "name": { "type": "string" },
-              "selector": { "type": "string" },
-              "archetype": { "type": ["string", "null"] },
-              "confidence": { "enum": ["authoritative", "strong", "probable", "weak", "unknown"] },
-              "cluster": { "type": ["string", "null"] },
-              "matches": { "type": "integer", "minimum": 0 },
-              "members": { "type": "array", "items": { "type": "string" } }
+              "name": {
+                "type": "string"
+              },
+              "selector": {
+                "type": "string"
+              },
+              "archetype": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "confidence": {
+                "enum": [
+                  "authoritative",
+                  "strong",
+                  "probable",
+                  "weak",
+                  "unknown"
+                ]
+              },
+              "cluster": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "matches": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "members": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
             }
           }
         },
-        "unresolved": { "type": "array", "items": { "type": "object" } }
+        "unresolved": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "inventories": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "colors",
+        "typography"
+      ],
+      "properties": {
+        "colors": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/colorInventory"
+            }
+          ]
+        },
+        "typography": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/typographyInventory"
+            }
+          ]
+        }
+      }
+    },
+    "tokenStatus": {
+      "enum": [
+        "resolved",
+        "missing",
+        "cycle",
+        "unsupported"
+      ]
+    },
+    "colorInventory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "schemes",
+        "tokens",
+        "literals",
+        "suggestedTokenPatterns"
+      ],
+      "properties": {
+        "mode": {
+          "const": "discovery"
+        },
+        "schemes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "light",
+              "dark"
+            ]
+          }
+        },
+        "tokens": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "scheme",
+              "status",
+              "authored",
+              "value",
+              "serialized",
+              "key",
+              "source"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "scheme": {
+                "enum": [
+                  "light",
+                  "dark"
+                ]
+              },
+              "status": {
+                "$ref": "#/definitions/tokenStatus"
+              },
+              "authored": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "serialized": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "key": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "$ref": "#/definitions/nullablePoint"
+              }
+            }
+          }
+        },
+        "literals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "selector",
+              "nodeId",
+              "property",
+              "authored",
+              "serialized",
+              "key",
+              "source"
+            ],
+            "properties": {
+              "selector": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "nodeId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "property": {
+                "type": "string"
+              },
+              "authored": {
+                "type": "string"
+              },
+              "serialized": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "key": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "$ref": "#/definitions/nullablePoint"
+              }
+            }
+          }
+        },
+        "suggestedTokenPatterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "fontFaceProblem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "descriptor",
+        "value",
+        "reason",
+        "source"
+      ],
+      "properties": {
+        "descriptor": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/definitions/nullablePoint"
+        }
+      }
+    },
+    "typographyInventory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "schemes",
+        "checks",
+        "declarations",
+        "families",
+        "tokens",
+        "fontFaces",
+        "requests",
+        "suggestedTokenPatterns"
+      ],
+      "properties": {
+        "mode": {
+          "const": "discovery"
+        },
+        "schemes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "light",
+              "dark"
+            ]
+          }
+        },
+        "checks": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode",
+            "stacks",
+            "tokens",
+            "fontFaces"
+          ],
+          "properties": {
+            "mode": {
+              "const": "discovery"
+            },
+            "stacks": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "status",
+                "families",
+                "source"
+              ],
+              "properties": {
+                "status": {
+                  "type": "string"
+                },
+                "families": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "source": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "tokens": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "status",
+                "schemes"
+              ],
+              "properties": {
+                "status": {
+                  "type": "string"
+                },
+                "schemes": {
+                  "type": "object",
+                  "propertyNames": {
+                    "enum": [
+                      "light",
+                      "dark"
+                    ]
+                  },
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "fontFaces": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "findings",
+                "schemes"
+              ],
+              "properties": {
+                "findings": {
+                  "type": "boolean"
+                },
+                "schemes": {
+                  "type": "object",
+                  "propertyNames": {
+                    "enum": [
+                      "light",
+                      "dark"
+                    ]
+                  },
+                  "additionalProperties": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "status",
+                      "reasons"
+                    ],
+                    "properties": {
+                      "status": {
+                        "enum": [
+                          "complete",
+                          "incomplete"
+                        ]
+                      },
+                      "reasons": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "declarations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "selector",
+              "nodeId",
+              "property",
+              "value",
+              "source"
+            ],
+            "properties": {
+              "selector": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "nodeId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "property": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
+              "source": {
+                "$ref": "#/definitions/nullablePoint"
+              }
+            }
+          }
+        },
+        "families": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "key",
+              "generic",
+              "firstChoice",
+              "count"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "generic": {
+                "type": "boolean"
+              },
+              "firstChoice": {
+                "type": "boolean"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "tokens": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "scheme",
+              "status",
+              "authored",
+              "value",
+              "kind",
+              "source"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "scheme": {
+                "enum": [
+                  "light",
+                  "dark"
+                ]
+              },
+              "status": {
+                "$ref": "#/definitions/tokenStatus"
+              },
+              "authored": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "kind": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "$ref": "#/definitions/nullablePoint"
+              }
+            }
+          }
+        },
+        "fontFaces": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "faces",
+            "incomplete",
+            "problems"
+          ],
+          "properties": {
+            "faces": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "family",
+                  "familyKey",
+                  "weight",
+                  "style",
+                  "stretch",
+                  "authored",
+                  "src",
+                  "unicodeRange",
+                  "variationSettings",
+                  "conditions",
+                  "applicability",
+                  "source",
+                  "valid",
+                  "problems"
+                ],
+                "properties": {
+                  "family": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "familyKey": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "weight": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "min",
+                          "max"
+                        ],
+                        "properties": {
+                          "min": {
+                            "type": "number"
+                          },
+                          "max": {
+                            "type": "number"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "stretch": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "min",
+                          "max"
+                        ],
+                        "properties": {
+                          "min": {
+                            "type": "number"
+                          },
+                          "max": {
+                            "type": "number"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "style": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "kind"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "enum": [
+                              "normal",
+                              "italic",
+                              "oblique"
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "authored": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "weight",
+                      "style"
+                    ],
+                    "properties": {
+                      "weight": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "style": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  },
+                  "src": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "unicodeRange": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "variationSettings": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "conditions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "applicability": {
+                    "type": "object",
+                    "propertyNames": {
+                      "enum": [
+                        "light",
+                        "dark"
+                      ]
+                    },
+                    "additionalProperties": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "state",
+                        "reason"
+                      ],
+                      "properties": {
+                        "state": {
+                          "enum": [
+                            "yes",
+                            "maybe",
+                            "no"
+                          ]
+                        },
+                        "reason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "source": {
+                    "$ref": "#/definitions/nullablePoint"
+                  },
+                  "valid": {
+                    "type": "boolean"
+                  },
+                  "problems": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/definitions/fontFaceProblem"
+                    }
+                  }
+                }
+              }
+            },
+            "incomplete": {
+              "type": "object",
+              "propertyNames": {
+                "enum": [
+                  "light",
+                  "dark"
+                ]
+              },
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "problems": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/fontFaceProblem"
+              }
+            }
+          }
+        },
+        "requests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "selector",
+              "nodeId",
+              "family",
+              "weight",
+              "style",
+              "scheme",
+              "status",
+              "reason",
+              "source"
+            ],
+            "properties": {
+              "selector": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "nodeId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "family": {
+                "type": "string"
+              },
+              "weight": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "style": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "scheme": {
+                "enum": [
+                  "light",
+                  "dark"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "present",
+                  "missing-weight",
+                  "missing-style",
+                  "unresolved"
+                ]
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "$ref": "#/definitions/nullablePoint"
+              }
+            }
+          }
+        },
+        "suggestedTokenPatterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     }
   }
