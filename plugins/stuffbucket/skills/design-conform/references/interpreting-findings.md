@@ -64,14 +64,25 @@ Read `domains` before reading findings. Status is decided before analysis.
 | Status | Meaning | Consequence |
 | --- | --- | --- |
 | `complete` | Every prerequisite is met for every selected scheme. | Absence of a finding is meaningful within static scope. |
-| `partial` | Analysis ran, but a scheme lacks authority or an input that may apply is missing (unavailable stylesheet, unparseable stylesheet or style attribute, probable application shell, declarative shadow DOM). | Findings stand; absence is not a pass. Quote `blockedBy`. |
-| `blocked` | The contract configures the domain but no selected scheme has usable authority (duplicate authority, unreadable or unparseable canonical source). | No conformance claims for the domain. Fix the contract. |
+| `partial` | Analysis ran, but a scheme lacks authority, a canonical token cannot be resolved (`canonical-unresolved`), or an input that may apply is missing (unavailable or outside-root stylesheet, unparseable stylesheet or style attribute, probable application shell, declarative shadow DOM). | Findings stand; absence is not a pass. Quote `blockedBy`. |
+| `blocked` | The contract configures the domain but no selected scheme has usable authority (duplicate authority, unreadable or unparseable canonical source, or no canonical token resolves statically). | No conformance claims for the domain. Fix the contract. |
 | `not-configured` | No policy: discovery mode, or the contract omits the domain. | Inventories only; no off-design verdicts. |
 
 `blockedBy` lists each open prerequisite with a code, the scheme it affects (or
 all schemes), and a message. Typical repairs: supply the missing CSS with
 `--stylesheet`, fix the canonical source, add the missing theme to the
 contract, or analyze prerendered HTML instead of an application shell.
+
+`canonical-unresolved` means some canonical token has no statically known
+value, for example one declared under `[data-theme="dark"]` without a contract
+`themeSelectors` entry, or only inside an element-scoped rule. The palette or
+scale is then incomplete, so a literal that matches no resolved canonical token
+is `unresolved` rather than `off-design` or `off-scale`. Add `themeSelectors`
+or move the token to `:root` to restore verdicts.
+
+A local stylesheet outside the target's directory is never read unless supplied
+with `--stylesheet`; it is listed under `unavailableStylesheets` with reason
+`outside-root`, and the style domains it may affect are `partial`.
 
 ## Discovery inventories
 
@@ -111,7 +122,10 @@ an authoritative identity, but rules still come only from a reviewed mapping.
 `--compare <before.json>` pairs findings by `findingId`. The ID is built from
 the domain, rule, public source path, selector (or node fingerprint), property,
 token, and scheme. It excludes line numbers and prose, so moving a declaration
-keeps its ID, while changing what it targets yields a new one.
+keeps its ID, while changing what it targets yields a new one. Element paths
+generated for markup, semantics, and `style` attributes drop sibling ordinals
+(`:nth-child(n)`), so inserting an unrelated sibling does not change an
+element's ID; same-path findings are paired by their facts, then by order.
 
 | Change | Meaning | Claim |
 | --- | --- | --- |
@@ -184,5 +198,5 @@ Report these as outside the analysis, not as passes:
   element-scoped custom properties, layers, container queries, non-color media
   conditions, and `@supports` branches.
 - Which font actually loaded.
-- Validator edge cases around optional end tags, such as nested tables with
-  omitted end tags.
+- Validator edge cases around optional end tags, such as tables nested inside
+  table cells with omitted end tags.

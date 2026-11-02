@@ -38,22 +38,33 @@ measured here.
 
 ## Run
 
-Requires Node 18.19+ and this package's npm dependencies (installed with
-`@stuffbucket/skills`, or `npm install` in a repository checkout). Nothing else.
+Requires Node 18.19+ and the `@stuffbucket/skills` npm dependencies. Nothing
+else. The portable invocation works from any install channel, including a
+plugin-marketplace install, which ships this directory without
+`node_modules`:
+
+```bash
+npx -y -p @stuffbucket/skills design-conform <target> [options]
+```
+
+In a repository checkout after `npm install`, `node <skill-dir>/scripts/conform.mjs`
+is equivalent. Run directly from a plugin directory without dependencies, it
+exits `3` with this `npx` command instead of analyzing. The examples below use
+the portable form.
 
 ```bash
 # Discovery: no contract. Markup + semantics verdicts; color/type inventories only.
-node <skill-dir>/scripts/conform.mjs dist/index.html
+npx -y -p @stuffbucket/skills design-conform dist/index.html
 
 # Conformance: verdicts against the project's design contract.
-node <skill-dir>/scripts/conform.mjs dist/index.html --design .design-conform.json
+npx -y -p @stuffbucket/skills design-conform dist/index.html --design .design-conform.json
 
 # A served page, one domain, plus CSS the document cannot reach on its own.
-node <skill-dir>/scripts/conform.mjs http://127.0.0.1:4321/pricing/ \
+npx -y -p @stuffbucket/skills design-conform http://127.0.0.1:4321/pricing/ \
   --checks colors --stylesheet https://cdn.example.com/theme.css
 
 # Component candidates and suggested contract mappings.
-node <skill-dir>/scripts/conform.mjs dist/index.html --discover-components
+npx -y -p @stuffbucket/skills design-conform dist/index.html --discover-components
 ```
 
 | Option | Use |
@@ -63,14 +74,15 @@ node <skill-dir>/scripts/conform.mjs dist/index.html --discover-components
 | `--schemes <list>` | `light,dark` `prefers-color-scheme` branches (default both). |
 | `--identity-token <name>` | Report background declarations that use this color token (e.g. `--color-brand`). |
 | `--discover-components` | Add component candidates, repeated structures, and suggested mappings. |
-| `--stylesheet <file-or-url>` | Extra CSS to analyze (cross-origin or runtime-injected); repeatable. |
+| `--stylesheet <file-or-url>` | Extra CSS to analyze (cross-origin, outside the target's directory, or runtime-injected); repeatable. |
 | `--json` | Versioned JSON report; save it as the baseline for `--compare`. |
 | `--compare <report.json>` | Classify findings against an earlier `--json` report. |
 
 Exit codes: `0` analysis completed (with or without findings); `1` a required
 input (target, contract, applicable same-origin stylesheet, comparison report)
 could not be read; `2` invalid arguments or an incomparable baseline; `3`
-internal error. A nonzero exit is never a design verdict.
+internal error, including missing npm dependencies. A nonzero exit is never a
+design verdict.
 
 ## Two design inputs, two jobs
 
@@ -123,10 +135,11 @@ drift.
 ## Read the report
 
 1. **Domain status** for each domain: `complete`, `partial` (some selected
-   scheme lacks authority or input), `blocked` (contract authority unusable,
-   e.g. duplicate or unreadable canonical source), `not-configured` (no policy).
-   Quote the `blockedBy` reasons. A missing finding in a partial or blocked
-   domain is not a pass.
+   scheme lacks authority or input, or some canonical token cannot be resolved:
+   `canonical-unresolved`), `blocked` (contract authority unusable, e.g.
+   duplicate or unreadable canonical source, or no canonical token resolves),
+   `not-configured` (no policy). Quote the `blockedBy` reasons. A missing
+   finding in a partial or blocked domain is not a pass.
 2. **Capabilities**: the static-only notice, unavailable or outside-root
    stylesheets, unsupported features, probable client-rendered application
    shell, and incomplete inputs. Repeat these caveats with any conclusion.
@@ -165,7 +178,7 @@ Use this whenever findings are to be fixed, or a fix must be proven.
 1. **Context.** If `.design-context.md` is missing and the work involves visual
    judgment, run `design-context` first. Confirm whether `.design-conform.json`
    exists; without it, color/type improvements can only target inventories.
-2. **Baseline.** `node <skill-dir>/scripts/conform.mjs <target> [--design ...] --json > design-conform.before.json`
+2. **Baseline.** `npx -y -p @stuffbucket/skills design-conform <target> [--design ...] --json > design-conform.before.json`
    Save the report outside the analyzed site so it is not part of the target.
 3. **Plan.** Group actionable findings by `suggestedSkill`, then by
    `fixability`. List each group with finding IDs, locations, and the
@@ -205,12 +218,20 @@ change before fixing the target.
   inheritance, element-scoped custom properties, layers, container queries, or
   dynamic CSS get `unresolved` evidence, not verdicts. Domain status becomes
   `partial` only from context gaps: a selected scheme without design authority,
-  or an unavailable or unparseable input that may apply there (stylesheet,
-  style attribute, probable application shell, declarative shadow DOM).
-- Cross-origin stylesheets are not fetched implicitly; pass them with
-  `--stylesheet` or accept a `partial` domain.
-- Markup validation follows the bundled HTML validator. Optional-end-tag edge
-  cases (nested tables with omitted end tags, raw text inside `<tr>`) can be
+  a canonical token that cannot be resolved, or an unavailable or unparseable
+  input that may apply there (stylesheet, style attribute, probable
+  application shell, declarative shadow DOM).
+- Cross-origin stylesheets are not fetched implicitly, and local stylesheets
+  outside the target's directory are never read implicitly (reason
+  `outside-root`); pass either with `--stylesheet` or accept a `partial`
+  domain.
+- A canonical token the resolver cannot settle (for example under
+  `[data-theme]` without a contract `themeSelectors` entry) makes the palette or
+  scale incomplete: literals matching no resolved token are `unresolved`, not
+  `off-design` or `off-scale`.
+- Markup validation follows the bundled HTML validator. Tables with omitted
+  optional end tags are handled at any depth, but other optional-end-tag edge
+  cases (tables nested inside table cells, raw text inside `<tr>`) can be
   misreported or missed.
 - Semantic checks are a focused static rule set, not exhaustive WCAG
   conformance. Contrast, focus order, and keyboard behavior need `design-check`.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { cpSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -170,6 +170,14 @@ test("keeps finding ID stable when only line and column move", () => {
   // A selector is the target; the positional node id does not perturb it.
   const markup = finding({ domain: "markup", rule: "html/no-dup-id", selector: "html > body > main > p", nodeId: "n8", actual: { value: "id", source: { file: "a.html", line: 3, column: 1 } } });
   assert.equal(createFindingId({ ...withSource(markup, { line: 30 }), nodeId: "n12" }), createFindingId(markup));
+  // Generated DOM paths ignore sibling ordinals; authored stylesheet selectors keep them.
+  assert.equal(
+    createFindingId({ ...markup, selector: "html > body > main:nth-child(2) > p:nth-child(4)" }),
+    createFindingId(markup),
+  );
+  const inlineStyle = finding({ selector: "html > body > p:nth-child(1)", nodeId: "n3" });
+  assert.equal(createFindingId({ ...inlineStyle, selector: "html > body > p:nth-child(5)", nodeId: "n9" }), createFindingId(inlineStyle));
+  assert.notEqual(createFindingId(finding({ selector: "li:nth-child(2)" })), createFindingId(finding({ selector: "li:nth-child(3)" })));
 
   // Same-key findings get ordinal suffixes in report order, independent of their lines.
   const twins = assignFindingIds([base, withSource(base, { line: 20 })]);
@@ -551,6 +559,51 @@ test("pairs same-key occurrences by their facts before falling back to order", a
     assert.deepEqual([survivor.actual.value, survivor.findingId, survivor.change], ["#00ff00", offDesign[1].findingId, "unchanged"]);
     assert.deepEqual(result.resolvedFindings.map((entry) => [entry.actual.value, entry.findingId]), [["#ff9900", offDesign[0].findingId]]);
     assert.equal(new Set(result.findings.map((entry) => entry.findingId)).size, result.findings.length);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test("keeps DOM finding identity when unrelated siblings are inserted before the element or an ancestor", async () => {
+  const scratch = realpathSync(mkdtempSync(path.join(tmpdir(), "design-conform-siblings-")));
+  const page = (extraSection, extraParagraph) =>
+    [
+      "<!doctype html>",
+      '<html lang="en">',
+      '<head><meta charset="utf-8"><title>Gallery</title></head>',
+      "<body>",
+      "<main>",
+      "<h1>Gallery</h1>",
+      extraSection ? "<section><h2>Zero</h2><p>Unrelated</p></section>" : "",
+      '<section><h2>One</h2><img src="a.png" alt="A"></section>',
+      `<section><h2>Two</h2>${extraParagraph ? "<p>Unrelated</p>" : ""}<img src="b.png" alt="B"><img src="c.png"></section>`,
+      "</main>",
+      "</body>",
+      "</html>",
+      "",
+    ].join("\n");
+  const args = ["site/index.html", "--checks", "markup,semantics"];
+  try {
+    mkdirSync(path.join(scratch, "site"));
+    writeFileSync(path.join(scratch, "site", "index.html"), page(false, false));
+    const prior = await baseline(scratch, args);
+    const missingAlt = prior.findings.filter((entry) => entry.nodeId !== null && /img/.test(entry.selector ?? ""));
+    assert.ok(missingAlt.length > 0, `fixture needs an <img> finding: ${JSON.stringify(prior.findings.map((entry) => entry.rule))}`);
+
+    // Insert unrelated siblings before the finding's element and before its ancestor section.
+    writeFileSync(path.join(scratch, "site", "index.html"), page(true, true));
+    const result = await runCompared(scratch, args);
+    assert.notDeepEqual(
+      result.findings.map((entry) => entry.selector),
+      prior.findings.map((entry) => entry.selector),
+      "the public selector still reports the element's current position",
+    );
+    assert.deepEqual(
+      result.findings.map((entry) => [entry.rule, entry.findingId, entry.change]),
+      prior.findings.map((entry) => [entry.rule, entry.findingId, "unchanged"]),
+    );
+    assert.deepEqual(result.resolvedFindings, []);
+    assert.deepEqual([result.comparisonSummary.new, result.comparisonSummary.resolved], [0, 0]);
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }

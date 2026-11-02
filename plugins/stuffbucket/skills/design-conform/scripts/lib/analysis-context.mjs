@@ -1,9 +1,11 @@
 import path from "node:path";
 import process from "node:process";
 
+import { canonicalColorAuthority } from "./colors.mjs";
 import { ARIA_BASELINE, discoverComponents } from "./component-discovery.mjs";
 import { TargetLoadError } from "./document-loader.mjs";
 import { SCHEMES, declarationApplicability } from "./token-resolver.mjs";
+import { canonicalTypographyAuthority } from "./typography.mjs";
 
 /**
  * Analysis context: the one immutable value every analyzer receives.
@@ -14,10 +16,12 @@ import { SCHEMES, declarationApplicability } from "./token-resolver.mjs";
  * prerequisite status *before* any analyzer runs:
  *
  * - `complete`        every prerequisite for the domain is satisfied in every selected scheme;
- * - `partial`         the domain runs, but some selected scheme lacks design authority or
+ * - `partial`         the domain runs, but some selected scheme lacks design authority, has
+ *                     canonical tokens that cannot be resolved (`canonical-unresolved`), or
  *                     some input that may apply there is unavailable;
  * - `blocked`         the design contract configures the domain but no selected scheme has
- *                     usable authority (duplicate authority, unreadable or unparseable source);
+ *                     usable authority (duplicate authority, unreadable or unparseable source,
+ *                     or canonical tokens none of which resolve statically);
  * - `not-configured`  there is no design policy for the domain (discovery mode, or a
  *                     contract that never configures it).
  *
@@ -276,6 +280,67 @@ function authorityPrerequisites(design, designDomain, authority, schemes) {
   return open;
 }
 
+/**
+ * Per canonical scheme, how many canonical tokens of a style domain resolve
+ * statically and which do not, from the same authority the analyzer uses.
+ * @returns {Map<Scheme, { resolved: number, unresolved: string[] }>}
+ */
+function canonicalCoverage(design, domain, schemes) {
+  const coverage = new Map();
+  if (domain === "colors") {
+    const authority = canonicalColorAuthority(design, schemes);
+    for (const scheme of authority.canonicalSchemes) {
+      coverage.set(scheme, { resolved: authority.palette.get(scheme).length, unresolved: authority.unresolved.get(scheme).map((entry) => entry.name) });
+    }
+  } else {
+    const authority = canonicalTypographyAuthority(design, schemes);
+    for (const scheme of authority.canonicalSchemes) {
+      const entries = [...authority.canonicalValues.get(scheme).values()];
+      coverage.set(scheme, {
+        resolved: entries.filter((entry) => entry.normalized !== null).length,
+        unresolved: authority.unresolved.get(scheme).map((entry) => entry.name),
+      });
+    }
+  }
+  return coverage;
+}
+
+/**
+ * `canonical-unresolved` prerequisites: a scheme where some canonical token
+ * cannot be resolved, or none is declared, has incomplete authority, so
+ * literals there that match no resolved token are unresolved rather than
+ * design verdicts. One entry with `scheme: null` when every selected scheme
+ * has the same gap.
+ */
+function coveragePrerequisites(coverage, domain, schemes) {
+  const designDomain = DESIGN_DOMAIN[domain];
+  const verdicts = domain === "colors" ? "off-design" : "off-scale";
+  const open = [];
+  for (const [scheme, { resolved, unresolved }] of coverage) {
+    if (unresolved.length === 0) {
+      if (resolved === 0) {
+        open.push({
+          code: "canonical-unresolved",
+          scheme,
+          message: `The canonical design declares no ${designDomain} token that resolves statically; no ${verdicts} verdicts are possible`,
+        });
+      }
+      continue;
+    }
+    const names = [...unresolved].sort();
+    const shown = `${names.slice(0, 5).join(", ")}${names.length > 5 ? `, and ${names.length - 5} more` : ""}`;
+    open.push({
+      code: "canonical-unresolved",
+      scheme,
+      message:
+        `Canonical ${designDomain} ${names.length === 1 ? "token" : "tokens"} ${shown} cannot be resolved statically; ` +
+        `literals matching no resolved canonical token are reported unresolved, not ${verdicts}`,
+    });
+  }
+  const same = open.length === schemes.length && open.length > 1 && open.every((entry) => entry.message === open[0].message);
+  return same ? [{ ...open[0], scheme: null }] : open;
+}
+
 function designDomainState(design, domain, schemes, gaps) {
   const designDomain = DESIGN_DOMAIN[domain];
   const inputs = gapPrerequisites(gaps, domain, schemes);
@@ -296,8 +361,15 @@ function designDomainState(design, domain, schemes, gaps) {
   const statuses = schemes.map((scheme) => authority[scheme]);
   // Approved family stacks are typography policy independent of token authority.
   const stacks = domain === "typography" && design.typography.families.length > 0;
-  const canonical = stacks || statuses.includes("canonical");
-  const blockedBy = [...authorityPrerequisites(design, designDomain, authority, schemes), ...inputs];
+  const coverage = canonicalCoverage(design, domain, schemes);
+  // Canonical authority is unusable in a scheme where no canonical token resolves.
+  const usable = (scheme) => (coverage.get(scheme)?.resolved ?? 0) > 0;
+  const canonical = stacks || schemes.some((scheme) => authority[scheme] === "canonical" && usable(scheme));
+  const blockedBy = [
+    ...authorityPrerequisites(design, designDomain, authority, schemes),
+    ...coveragePrerequisites(coverage, domain, schemes),
+    ...inputs,
+  ];
   if (!canonical && statuses.every((status) => status === "not-configured")) {
     return {
       status: "not-configured",

@@ -254,7 +254,7 @@
           }
         },
         "outsideRootStylesheets": {
-          "description": "Stylesheets loaded from outside the target root. Recorded as provenance and security evidence; they are analyzed, not refused.",
+          "description": "Stylesheets loaded from outside the target root: explicitly supplied local files, or supplied cross-origin URLs. Recorded as provenance and security evidence. An unsupplied local file outside the root is never read; it appears in unavailableStylesheets with reason outside-root.",
           "type": "array",
           "items": {
             "$ref": "#/definitions/outsideRootStylesheet"

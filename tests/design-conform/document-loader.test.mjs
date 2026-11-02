@@ -322,17 +322,29 @@ test("detects a probable client-rendered application shell", async () => {
 });
 
 test("preserves resolved source identity and target root so containment can be checked", async () => {
-  const snapshot = await loadTarget(fixture("contain", "site", "index.html"), { fetchImpl: neverFetch });
-  const root = path.dirname(await realpath(fixture("contain", "site", "index.html")));
+  const htmlPath = fixture("contain", "site", "index.html");
+  const snapshot = await loadTarget(htmlPath, { fetchImpl: neverFetch });
+  const root = path.dirname(await realpath(htmlPath));
+  const outside = path.join(path.dirname(root), "outside.css");
 
   assert.equal(snapshot.input.root, root);
   assert.equal(snapshot.input.base, pathToFileURL(snapshot.input.identity).href);
-  const [sheet] = snapshot.stylesheets;
-  assert.equal(sheet.identity, path.join(path.dirname(root), "outside.css"));
+  // An unsupplied local stylesheet outside the root is refused, not read.
+  assert.deepEqual(snapshot.stylesheets, []);
+  assert.deepEqual(
+    snapshot.capabilities.unavailableStylesheets.map(({ href, resolved, reason, conditional }) => ({ href, resolved, reason, conditional })),
+    [{ href: "../outside.css", resolved: outside, reason: "outside-root", conditional: false }],
+  );
+
+  // Explicitly supplying it is the only opt-in; it is then read and marked outside the root.
+  const supplied = await loadTarget(htmlPath, { fetchImpl: neverFetch, extraStylesheets: [outside] });
+  const [sheet] = supplied.stylesheets;
+  assert.equal(sheet.identity, outside);
   assert.equal(sheet.withinRoot, false);
+  assert.equal(sheet.supplied, true);
   assert.equal(sheet.href, "../outside.css");
-  // Reading is not refused here; the report layer decides what to do.
   assert.equal(sheet.declarations[0].prop, "color");
+  assert.deepEqual(supplied.capabilities.unavailableStylesheets, []);
 });
 
 test("resolves root-relative references for a file target against the document root", async () => {

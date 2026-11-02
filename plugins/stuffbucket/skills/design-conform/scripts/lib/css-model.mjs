@@ -25,6 +25,16 @@ import postcss from "postcss";
  */
 
 /**
+ * The parser's reason without echoed input. PostCSS quotes the offending
+ * token in "Unknown word <token>"; when a supplied file is not CSS (a dotenv
+ * file, say) that token can be a secret, so only the line and column locate it.
+ */
+function parseErrorMessage(error) {
+  const reason = String(error?.reason ?? error?.message ?? "CSS syntax error");
+  return /^Unknown word\b/.test(reason) ? "Unknown word" : reason;
+}
+
+/**
  * Parse CSS text into a `StylesheetModel`. Never throws on malformed CSS: a
  * syntax error yields `parsed: false` with a `css-parse-error` diagnostic.
  *
@@ -84,7 +94,7 @@ export function parseStylesheet({ id, text, source = null, offset = null }) {
     model.diagnostics.push({
       severity: "error",
       code: "css-parse-error",
-      message: error.reason ?? error.message,
+      message: parseErrorMessage(error),
       source: { file: source, start: place(start, false), end: place(start, false) },
     });
     return model;

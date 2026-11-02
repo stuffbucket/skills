@@ -374,11 +374,25 @@ test("opens every selected scheme for cross-origin URL styles and an application
 });
 
 test("surfaces stylesheets outside the analysis root as capability evidence", async () => {
-  const { report } = await runJson([rel("site", "outside.html")]);
+  // Unsupplied: refused before reading, recorded as unavailable, and style domains are partial.
+  const refused = (await runJson([rel("site", "outside.html")])).report;
+  assertReportSchema(refused);
+  assert.deepEqual(refused.capabilities.outsideRootStylesheets, []);
+  assert.deepEqual(
+    refused.capabilities.unavailableStylesheets.map((entry) => [entry.resolved, entry.reason]),
+    [[rel("shared", "outside.css"), "outside-root"]],
+  );
+  assert.deepEqual(refused.input.stylesheets, []);
+  assert.equal(refused.domains.colors.status, "not-configured");
+  assert.ok(refused.domains.colors.blockedBy.some((entry) => entry.code === "stylesheet-unavailable"));
+  assert.equal(refused.domains.markup.status, "complete");
+
+  // Supplied: read as requested, and listed as provenance evidence.
+  const { report } = await runJson([rel("site", "outside.html"), "--stylesheet", rel("shared", "outside.css")]);
   assertReportSchema(report);
   assert.deepEqual(
-    report.capabilities.outsideRootStylesheets.map((entry) => [entry.identity, entry.kind]),
-    [[rel("shared", "outside.css"), "link"]],
+    report.capabilities.outsideRootStylesheets.map((entry) => [entry.identity, entry.kind, entry.supplied]),
+    [[rel("shared", "outside.css"), "link", true]],
   );
   assert.equal(report.input.stylesheets[0].withinRoot, false);
   assert.match(formatText(report), /outside the analysis root/);

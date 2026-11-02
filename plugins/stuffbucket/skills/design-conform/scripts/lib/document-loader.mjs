@@ -537,15 +537,11 @@ export async function loadTarget(input, { extraStylesheets = [], fetchImpl = glo
     let text;
     let realPath = null;
     if (resource.kind === "file") {
-      try {
-        text = (await readFile(resource.identity)).toString("utf8");
-        realPath = await realpath(resource.identity).catch(() => resource.identity);
-      } catch (error) {
-        const reason = error.code === "ENOENT" || error.code === "ENOTDIR" ? "not-found" : "read-error";
-        return record({
+      const unreadable = (error) =>
+        record({
           href,
           resource,
-          reason,
+          reason: error.code === "ENOENT" || error.code === "ENOTDIR" ? "not-found" : "read-error",
           message: error.message,
           referrer,
           referrerSpan,
@@ -553,6 +549,30 @@ export async function loadTarget(input, { extraStylesheets = [], fetchImpl = glo
           conditional,
           required,
         });
+      try {
+        realPath = await realpath(resource.identity);
+      } catch (error) {
+        return unreadable(error);
+      }
+      // Containment: only an explicit --stylesheet may read a local file outside the
+      // target root. Anything else is refused before its bytes are read.
+      if (!isSupplied && !(kind === "file" && isWithin(root, realPath))) {
+        return record({
+          href,
+          resource,
+          reason: "outside-root",
+          message: "outside the analysis root; supply it with --stylesheet to analyze it",
+          referrer,
+          referrerSpan,
+          conditions: noConditions,
+          conditional,
+          required: false,
+        });
+      }
+      try {
+        text = (await readFile(realPath)).toString("utf8");
+      } catch (error) {
+        return unreadable(error);
       }
     } else {
       const fetched = await fetchText(resource.url, fetchImpl, resource.url.origin);

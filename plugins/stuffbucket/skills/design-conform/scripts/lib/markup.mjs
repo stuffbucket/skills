@@ -199,9 +199,13 @@ function spanStart(span, fallbackFile) {
  * - `<E> element is not permitted as content under|a descendant of <P>` for a
  *   table-family `P` that does not textually enclose `E`. A real misplacement
  *   (such as a `<div>` in a `<tr>`) is enclosed by its `P` and is kept.
- * - `End tag '</X>' seen but there were open elements` for a table element, or
- *   `</body>` / `</html>`, when every open element beneath it is explained
- *   (table case) or when a root cause is already reported (body and html).
+ * - `Unclosed element '<E>'` for any element that parse5 closed with its own
+ *   end tag, when every element the validator left open beneath it is one of
+ *   these artifacts (table leftovers make later siblings nest under them).
+ * - `End tag '</X>' seen but there were open elements` for any element (a
+ *   table element, or an ancestor such as `main`, `section`, or `div`) when
+ *   every open element beneath it is an artifact, or for `</body>` / `</html>`
+ *   when a root cause is already reported.
  *   Genuine roots keep their own messages, so no independent error is hidden.
  */
 const TABLE_OPTIONAL = new Set(["caption", "colgroup", "thead", "tbody", "tfoot", "tr", "td", "th"]);
@@ -235,10 +239,22 @@ function withoutTableArtifacts(messages, elements, elementAt) {
       unclosed.push({ message, node: matched, artifact: omitted });
     }
   }
-  const artifacts = new Set(unclosed.filter((entry) => entry.artifact).map((entry) => entry.message));
   // An open element that cannot be attributed to a parse5 node blocks every end-tag drop below.
   const openUnder = (ancestor) =>
     unclosed.filter((entry) => entry.node === null || isDescendant(entry.node, ancestor));
+  // Once table leftovers stay on the validator's stack, later elements nest under them, so an
+  // element that parse5 closed with its own end tag can be reported unclosed. That report is
+  // derivative only when everything left open beneath the element is itself an artifact.
+  // Deepest first, so a derivative element can explain its ancestors in turn.
+  const byDepth = [...unclosed].sort((a, b) => (startOf(b.node) ?? -1) - (startOf(a.node) ?? -1));
+  for (const entry of byDepth) {
+    if (entry.artifact || !entry.node?.sourceCodeLocation?.endTag) {
+      continue;
+    }
+    const open = openUnder(entry.node);
+    entry.artifact = open.length > 0 && open.every((inner) => inner.artifact);
+  }
+  const artifacts = new Set(unclosed.filter((entry) => entry.artifact).map((entry) => entry.message));
 
   for (const message of messages) {
     if (message.ruleId === "element-permitted-content") {
@@ -264,7 +280,8 @@ function withoutTableArtifacts(messages, elements, elementAt) {
         if (open.length > 0) {
           artifacts.add(message);
         }
-      } else if ((TABLE_OPTIONAL.has(node.name) || node.name === "table") && open.length > 0 && open.every((entry) => entry.artifact)) {
+      } else if (open.length > 0 && open.every((entry) => entry.artifact)) {
+        // Any ancestor (table, main, section, div, ...) whose open contents are all artifacts.
         artifacts.add(message);
       }
     }

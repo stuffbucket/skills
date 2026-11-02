@@ -160,6 +160,35 @@ test("still reports genuinely invalid table structure", async () => {
   );
 });
 
+test("does not report valid table optional end tags nested under main, section, and div", async () => {
+  const { htmlValidation, findings } = await analyze("table-optional-nested.html");
+  assert.deepEqual(
+    findings.map((finding) => [finding.rule, finding.actual.source.line, finding.message]),
+    [],
+  );
+  // The validator's derivative end-tag messages reach these ancestors; they are artifacts.
+  const ancestors = htmlValidation.messages
+    .filter((message) => message.ruleId === "close-order")
+    .map((message) => /^End tag '<\/([^>]+)>'/.exec(message.message)?.[1])
+    .filter(Boolean);
+  for (const name of ["main", "section", "div"]) assert.ok(ancestors.includes(name), `validator flags </${name}>: ${ancestors}`);
+});
+
+test("keeps an independent misnesting beside nested table optional end tags", async () => {
+  const { findings } = await analyze("table-optional-nested-misnest.html");
+  // The genuine root cause and its own end tag are kept; ancestor end tags that still have a
+  // genuinely open element beneath them are kept too, as without tables. No table artifact remains.
+  assert.deepEqual(
+    findings.map((finding) => [finding.rule, finding.actual.source.line, finding.message]),
+    [
+      ["html/close-order", 11, "Unclosed element '<span>'"],
+      ["html/close-order", 11, "End tag '</div>' seen but there were open elements"],
+      ["html/close-order", 12, "End tag '</section>' seen but there were open elements"],
+      ["html/close-order", 13, "End tag '</main>' seen but there were open elements"],
+    ],
+  );
+});
+
 test("reports an independent error that follows table optional end tags", async () => {
   const { findings } = await analyze("table-optional-then-error.html");
   assert.deepEqual(

@@ -37,9 +37,20 @@ const BOTH = ["light", "dark"];
 const VERDICT_RULES = ["colors/off-design", "colors/undeclared-token", "colors/token-value-drift", "colors/token-bypass"];
 const GEOMETRY_KEYS = ["coverage", "area", "viewport", "bounds", "rect", "geometry", "width", "height", "pixels"];
 
+/**
+ * Load a fixture page. Several pages link the canonical design CSS from outside
+ * their own directory; local files outside the target root are read only when
+ * supplied explicitly, so supply exactly those, as a user would with --stylesheet.
+ */
+async function loadFixtureTarget(htmlPath) {
+  const probe = await loadTarget(htmlPath, { fetchImpl: neverFetch });
+  const outside = probe.capabilities.unavailableStylesheets.filter((entry) => entry.reason === "outside-root").map((entry) => entry.resolved);
+  return outside.length === 0 ? probe : loadTarget(htmlPath, { fetchImpl: neverFetch, extraStylesheets: [...new Set(outside)] });
+}
+
 async function analyze(name, { design, identityToken = null, schemes } = {}) {
   const snapshot = design ?? (await loadDesignContract(contractPath));
-  const target = await loadTarget(fixture("site", name), { fetchImpl: neverFetch });
+  const target = await loadFixtureTarget(fixture("site", name));
   const context = { target, design: snapshot, identityToken, schemes };
   return { target, design: snapshot, context, findings: analyzeColors(context) };
 }

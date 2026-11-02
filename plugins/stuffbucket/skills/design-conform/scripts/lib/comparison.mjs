@@ -11,8 +11,8 @@ import path from "node:path";
  *   for the reader: nothing here invokes a skill or edits source.
  * - `createFindingId` / `assignFindingIds`: stable semantic identity built from
  *   the report schema version, domain, rule, normalized public source path,
- *   selector (or node fingerprint when there is no selector), property, token,
- *   and scheme. Line, column, message prose, severity, evidence, values,
+ *   selector (or node fingerprint when there is no selector; generated DOM
+ *   paths drop sibling ordinals), property, token, and scheme. Line, column, message prose, severity, evidence, values,
  *   impact, and recommendation are excluded, so moving a declaration keeps its
  *   ID while changing what it targets changes the ID. Findings that share a
  *   semantic key get ordinal suffixes (`-2`, `-3`) in report order.
@@ -268,9 +268,28 @@ function normalizeSourcePath(file) {
   return normalized === "." ? "." : normalized.replace(/^\.\//, "");
 }
 
-/** Selector when present; otherwise the node fingerprint; otherwise none. */
+/** Sibling ordinals in generated DOM paths, e.g. `img:nth-child(3)`. */
+const SIBLING_ORDINAL = /:nth-(?:last-)?(?:child|of-type)\(\s*[0-9]+\s*\)/g;
+
+/**
+ * Whether a finding's selector is a generated DOM path (markup and semantics
+ * findings, and declarations from an element's `style` attribute) rather than
+ * an authored stylesheet or contract selector.
+ */
+const domAnchored = (finding) => finding.domain === "markup" || finding.domain === "semantics" || nonEmpty(finding.nodeId);
+
+/**
+ * Selector when present; otherwise the node fingerprint; otherwise none.
+ * A generated DOM path drops its sibling ordinals and keeps its tag, id, and
+ * ancestor chain, so inserting an unrelated sibling before the element or one
+ * of its ancestors does not change identity. Same-key elements that the
+ * ordinals used to separate are told apart by occurrence pairing instead.
+ * Authored selectors are kept verbatim: `li:nth-child(2)` there is a rule.
+ */
 function targetOf(finding) {
-  if (nonEmpty(finding.selector)) return ["selector", finding.selector];
+  if (nonEmpty(finding.selector)) {
+    return ["selector", domAnchored(finding) ? finding.selector.replace(SIBLING_ORDINAL, "") : finding.selector];
+  }
   if (nonEmpty(finding.nodeId)) return ["node", finding.nodeId];
   return null;
 }

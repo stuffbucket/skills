@@ -29,6 +29,7 @@ import {
   resolveValue,
   rootTokenNames,
   rootWinner,
+  scopedOnlyTokens,
   sourcePoint,
 } from "./token-resolver.mjs";
 
@@ -355,19 +356,7 @@ function createModel(context) {
     unavailable: target.capabilities?.unavailableStylesheets ?? [],
   });
 
-  let canonicalSchemes = [];
-  let canonical = null;
-  const canonicalNames = new Set();
-  const canonicalProblems = [];
-  if (conformance) {
-    canonicalSchemes = schemes.filter(
-      (scheme) => design.themes.find((theme) => theme.name === scheme)?.authority.color.status === "canonical",
-    );
-    const { sheets, problems } = canonicalSheets(design, "color");
-    canonicalProblems.push(...problems);
-    if (problems.length > 0) canonicalSchemes = [];
-    canonical = collectRootTokens(sheets, { schemes: canonicalSchemes, themes, patterns: colorPatterns });
-  }
+  const authority = canonicalColorAuthority(design, schemes);
 
   const resolvesToColor = (name) =>
     schemes.some((scheme) => {
@@ -380,43 +369,107 @@ function createModel(context) {
     return schemes.some((scheme) => parseCssColor(value, { scheme }) !== null) || resolvesToColor(name);
   };
 
-  // Canonical palette per scheme: color tokens with statically known values.
-  const palette = new Map(canonicalSchemes.map((scheme) => [scheme, []]));
-  const canonicalValues = new Map(canonicalSchemes.map((scheme) => [scheme, new Map()]));
-  if (canonical) {
-    for (const scheme of canonicalSchemes) {
-      for (const name of rootTokenNames(canonical, scheme)) {
-        if (colorPatterns.length > 0 && !matchesTokenPattern(name, colorPatterns)) continue;
-        const resolution = resolveToken(canonical, name, scheme);
-        const parsed = resolution.status === "resolved" ? parseCssColor(resolution.value, { scheme }) : null;
-        const winner = rootWinner(canonical, name, scheme);
-        const entry = { name, resolution, parsed, winner };
-        if (colorPatterns.length === 0 && !parsed && resolution.status === "resolved") continue;
-        canonicalValues.get(scheme).set(name, entry);
-        canonicalNames.add(name);
-        if (parsed) palette.get(scheme).push(entry);
-      }
-      palette.get(scheme).sort((a, b) => a.winner.sheetIndex - b.winner.sheetIndex || a.winner.order - b.winner.order);
-    }
-  }
-
   return {
     target,
     design,
     sources,
     schemes,
     conformance,
-    canonicalSchemes,
-    canonical,
-    canonicalNames,
-    canonicalValues,
-    canonicalProblems,
-    palette,
+    canonicalSchemes: authority.canonicalSchemes,
+    canonical: authority.canonical,
+    canonicalNames: authority.canonicalNames,
+    canonicalValues: authority.canonicalValues,
+    canonicalProblems: authority.problems,
+    canonicalUnresolved: authority.unresolved,
+    palette: authority.palette,
     graph,
     tokenRecords: new Map(graph.declarations.map((record) => [record.declaration, record])),
     isColorToken,
     identityToken: normalizeIdentityToken(context.identityToken),
   };
+}
+
+const authorityCache = new WeakMap();
+
+/**
+ * Canonical color authority of a design for the selected schemes; a pure
+ * function of the design snapshot, shared by color analysis and domain status.
+ *
+ * - `canonicalSchemes`: selected schemes with canonical color authority (none
+ *   when a canonical source is unparseable);
+ * - `canonicalValues`: per scheme, every canonical color token by name, with
+ *   its resolution and parsed color (`parsed: null` when unresolved);
+ * - `palette`: per scheme, the canonical tokens with a statically known color;
+ * - `unresolved`: per scheme, canonical color tokens whose value is not
+ *   statically known, including names declared only under element scopes or
+ *   under selectors that may match the root (such as `[data-theme]` without a
+ *   configured theme selector). While any is unresolved in a scheme, or the
+ *   palette is empty, the palette is incomplete there, so a literal matching
+ *   no palette entry is unresolved rather than off-design.
+ * @param {import("./design-loader.mjs").DesignSnapshot | null | undefined} design
+ * @param {("light" | "dark")[]} schemes
+ */
+export function canonicalColorAuthority(design, schemes) {
+  const key = schemes.join(",");
+  const cacheable = design !== null && typeof design === "object";
+  const cached = cacheable ? authorityCache.get(design)?.get(key) : undefined;
+  if (cached) return cached;
+  const authority = createColorAuthority(design, schemes);
+  if (cacheable) {
+    if (!authorityCache.has(design)) authorityCache.set(design, new Map());
+    authorityCache.get(design).set(key, authority);
+  }
+  return authority;
+}
+
+function createColorAuthority(design, schemes) {
+  const colorPatterns = design?.tokenPatterns?.color ?? [];
+  const themes = design?.themeSelectors ?? {};
+  let canonicalSchemes = [];
+  let canonical = null;
+  const canonicalNames = new Set();
+  const problems = [];
+  if (design?.mode === "conformance") {
+    canonicalSchemes = schemes.filter(
+      (scheme) => design.themes.find((theme) => theme.name === scheme)?.authority.color.status === "canonical",
+    );
+    const { sheets, problems: sheetProblems } = canonicalSheets(design, "color");
+    problems.push(...sheetProblems);
+    if (sheetProblems.length > 0) canonicalSchemes = [];
+    canonical = collectRootTokens(sheets, { schemes: canonicalSchemes, themes, patterns: colorPatterns });
+  }
+
+  // Canonical palette per scheme: color tokens with statically known values.
+  const palette = new Map(canonicalSchemes.map((scheme) => [scheme, []]));
+  const canonicalValues = new Map(canonicalSchemes.map((scheme) => [scheme, new Map()]));
+  const unresolved = new Map(canonicalSchemes.map((scheme) => [scheme, []]));
+  const isColorName = (name) => colorPatterns.length === 0 || matchesTokenPattern(name, colorPatterns);
+  for (const scheme of canonicalSchemes) {
+    for (const name of rootTokenNames(canonical, scheme)) {
+      if (!isColorName(name)) continue;
+      const resolution = resolveToken(canonical, name, scheme);
+      const parsed = resolution.status === "resolved" ? parseCssColor(resolution.value, { scheme }) : null;
+      const winner = rootWinner(canonical, name, scheme);
+      const entry = { name, resolution, parsed, winner };
+      if (colorPatterns.length === 0 && !parsed && resolution.status === "resolved") continue;
+      canonicalValues.get(scheme).set(name, entry);
+      canonicalNames.add(name);
+      if (parsed) palette.get(scheme).push(entry);
+      else unresolved.get(scheme).push(entry);
+    }
+    // Names declared only under element scopes still belong to the canonical design;
+    // their root value is unknown. Without color patterns, only whole colors are color tokens.
+    for (const { name, record } of scopedOnlyTokens(canonical, scheme)) {
+      if (!isColorName(name)) continue;
+      if (colorPatterns.length === 0 && parseCssColor(record.value, { scheme }) === null) continue;
+      const entry = { name, resolution: resolveToken(canonical, name, scheme), parsed: null, winner: record };
+      canonicalValues.get(scheme).set(name, entry);
+      canonicalNames.add(name);
+      unresolved.get(scheme).push(entry);
+    }
+    palette.get(scheme).sort((a, b) => a.winner.sheetIndex - b.winner.sheetIndex || a.winner.order - b.winner.order);
+  }
+  return { canonicalSchemes, canonical, canonicalNames, canonicalValues, palette, unresolved, problems };
 }
 
 // ---- Findings ---------------------------------------------------------------
@@ -507,6 +560,14 @@ const pointOf = sourcePoint;
 const referenceOutcome = (resolution, record, base) => domainReferenceOutcome("colors", resolution, record, base);
 const unresolvedOutcome = (base, token, reason) => domainUnresolvedOutcome("colors", base, token, reason);
 
+/** Why canonical color authority is incomplete in `scheme`. */
+function incompleteAuthority(model, scheme) {
+  const names = model.canonicalUnresolved.get(scheme).map((entry) => entry.name);
+  if (names.length === 0) return "the canonical design declares no color token for this scheme";
+  const shown = names.slice(0, 3).join(", ");
+  return `canonical color ${names.length === 1 ? "token" : "tokens"} ${shown}${names.length > 3 ? `, and ${names.length - 3} more,` : ""} cannot be resolved`;
+}
+
 function literalOutcomes(model, collector, position, record, sheetApplicability, selector, { reportInvalid = true } = {}) {
   const { invalid } = scanLiterals(record.value);
   if (invalid.length > 0) {
@@ -553,6 +614,13 @@ function literalOutcomes(model, collector, position, record, sheetApplicability,
           message: `${record.prop}: literal ${literal.authored} duplicates ${match.name} instead of referencing it`,
           recommendation: `Replace ${literal.authored} with var(${match.name}).`,
         });
+      } else if (model.canonicalUnresolved.get(scheme).length > 0 || model.palette.get(scheme).length === 0) {
+        // An incomplete palette cannot show that no canonical token has this value.
+        collector.add(
+          at,
+          scheme,
+          unresolvedOutcome({ selector, actual }, null, `${literal.authored} matches no resolved canonical color, but ${incompleteAuthority(model, scheme)}`),
+        );
       } else {
         collector.add(at, scheme, {
           rule: "colors/off-design",

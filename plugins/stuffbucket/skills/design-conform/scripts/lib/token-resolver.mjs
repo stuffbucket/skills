@@ -769,3 +769,22 @@ export function rootTokenNames(graph, scheme) {
 export function rootWinner(graph, name, scheme) {
   return graph.roots.get(scheme)?.get(name)?.winner ?? null;
 }
+
+/**
+ * Names declared in `scheme` only under element (descendant) scopes, never at
+ * the root, each with its first such declaration record. Their root value is
+ * unknown statically; `resolveToken` reports them `unsupported`.
+ * @returns {{ name: string, record: TokenDeclaration }[]}
+ */
+export function scopedOnlyTokens(graph, scheme) {
+  const roots = graph.roots.get(scheme);
+  const scoped = graph.scoped.get(scheme);
+  if (!roots || !scoped) return [];
+  return [...scoped.keys()]
+    .filter((name) => !roots.has(name))
+    .map((name) => ({
+      name,
+      record: graph.declarations.find((record) => record.name === name && record.applicability[scheme].state !== "no"),
+    }))
+    .filter((entry) => entry.record);
+}

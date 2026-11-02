@@ -5,7 +5,8 @@
   "bin": {
     "skills": "plugins/stuffbucket/skills/skill-router/scripts/mcp-server.js",
     "stuffbucket-skills": "plugins/stuffbucket/skills/skill-router/scripts/mcp-server.js",
-    "skl": "plugins/stuffbucket/skills/skill-router/scripts/cli.js"
+    "skl": "plugins/stuffbucket/skills/skill-router/scripts/cli.js",
+    "design-conform": "plugins/stuffbucket/skills/design-conform/scripts/conform.mjs"
   },
   "files": [
     "plugins/stuffbucket/skills/*/SKILL.md",

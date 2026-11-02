@@ -21,6 +21,7 @@ import {
   resolveValue,
   rootTokenNames,
   rootWinner,
+  scopedOnlyTokens,
   sourcePoint,
 } from "./token-resolver.mjs";
 import {
@@ -182,48 +183,10 @@ function createModel(context) {
   });
 
   // Token authority, per scheme, from canonical typography sources only.
-  const tokenSchemes = {};
-  let canonicalSchemes = [];
-  let canonical = null;
-  const canonicalProblems = [];
-  if (conformance) {
-    const { sheets, problems } = canonicalSheets(design, "typography");
-    canonicalProblems.push(...problems);
-    for (const scheme of schemes) {
-      const status = design.themes.find((theme) => theme.name === scheme)?.authority.typography.status ?? "not-configured";
-      tokenSchemes[scheme] = problems.length > 0 && status === "canonical" ? "blocked" : status;
-    }
-    canonicalSchemes = schemes.filter((scheme) => tokenSchemes[scheme] === "canonical");
-    canonical = collectRootTokens(sheets, { schemes: canonicalSchemes, themes, patterns: typographyPatterns });
-  } else {
-    for (const scheme of schemes) tokenSchemes[scheme] = "discovery";
-  }
+  const authority = canonicalTypographyAuthority(design, schemes);
+  const { tokenSchemes, canonicalSchemes, canonicalNames, canonicalValues, scale } = authority;
 
   const colorOwned = (name) => colorPatterns.length > 0 && matchesTokenPattern(name, colorPatterns);
-  const canonicalNames = new Set();
-  const canonicalValues = new Map(canonicalSchemes.map((scheme) => [scheme, new Map()]));
-  const scale = new Map(canonicalSchemes.map((scheme) => [scheme, []]));
-  for (const scheme of canonicalSchemes) {
-    for (const name of rootTokenNames(canonical, scheme)) {
-      if (typographyPatterns.length > 0 && !matchesTokenPattern(name, typographyPatterns)) continue;
-      if (colorOwned(name)) continue;
-      const resolution = resolveToken(canonical, name, scheme);
-      // Without typography patterns, color-valued tokens belong to color analysis.
-      if (typographyPatterns.length === 0 && resolution.status === "resolved" && parseCssColor(resolution.value, { scheme })) continue;
-      const winner = rootWinner(canonical, name, scheme);
-      const kind = tokenKind(name, resolution.value ?? winner?.value ?? null);
-      // Without typography patterns a shared source is typed by kind: spacing, radius, shadow,
-      // z-index, and color tokens (resolved or not) are not typography.
-      if (typographyPatterns.length === 0 && kind === null) continue;
-      const normalized = resolution.status === "resolved" ? normalizeTypographyValue(resolution.value, kind) : null;
-      const entry = { name, resolution, winner, kind, normalized };
-      canonicalValues.get(scheme).set(name, entry);
-      canonicalNames.add(name);
-      if (normalized !== null && kind) scale.get(scheme).push(entry);
-    }
-    scale.get(scheme).sort((a, b) => a.winner.sheetIndex - b.winner.sheetIndex || a.winner.order - b.winner.order);
-  }
-
   const owned = (name) =>
     !colorOwned(name) && ((typographyPatterns.length > 0 && matchesTokenPattern(name, typographyPatterns)) || (conformance && canonicalNames.has(name)));
   const stacks = approvedFamilies(design);
@@ -241,7 +204,8 @@ function createModel(context) {
     canonicalSchemes,
     canonicalNames,
     canonicalValues,
-    canonicalProblems,
+    canonicalProblems: authority.problems,
+    canonicalUnresolved: authority.unresolved,
     scale,
     owned,
     stacks,
@@ -249,6 +213,100 @@ function createModel(context) {
     tokenRecords: new Map(graph.declarations.map((record) => [record.declaration, record])),
     requests: null,
   };
+}
+
+const authorityCache = new WeakMap();
+
+/**
+ * Canonical typography token authority of a design for the selected schemes;
+ * a pure function of the design snapshot, shared by typography analysis and
+ * domain status. Approved family stacks are separate policy (see
+ * `typographyChecks`).
+ *
+ * - `tokenSchemes`: per selected scheme, `canonical`, `blocked`,
+ *   `not-configured`, or `discovery`;
+ * - `canonicalValues`: per canonical scheme, every canonical typography token
+ *   with its resolution, kind, and normalized value (`null` when unresolved);
+ * - `scale`: per canonical scheme, tokens with a known kind and value;
+ * - `unresolved`: per canonical scheme, canonical typography tokens whose value
+ *   is not statically known, including names declared only under element
+ *   scopes. A scale verdict for a property is withheld while a token of that
+ *   kind (or of unknown kind) is unresolved.
+ * @param {import("./design-loader.mjs").DesignSnapshot | null | undefined} design
+ * @param {("light" | "dark")[]} schemes
+ */
+export function canonicalTypographyAuthority(design, schemes) {
+  const key = schemes.join(",");
+  const cacheable = design !== null && typeof design === "object";
+  const cached = cacheable ? authorityCache.get(design)?.get(key) : undefined;
+  if (cached) return cached;
+  const authority = createTypographyAuthority(design, schemes);
+  if (cacheable) {
+    if (!authorityCache.has(design)) authorityCache.set(design, new Map());
+    authorityCache.get(design).set(key, authority);
+  }
+  return authority;
+}
+
+function createTypographyAuthority(design, schemes) {
+  const typographyPatterns = design?.tokenPatterns?.typography ?? [];
+  const colorPatterns = design?.tokenPatterns?.color ?? [];
+  const themes = design?.themeSelectors ?? {};
+  const tokenSchemes = {};
+  let canonicalSchemes = [];
+  let canonical = null;
+  const problems = [];
+  if (design?.mode === "conformance") {
+    const { sheets, problems: sheetProblems } = canonicalSheets(design, "typography");
+    problems.push(...sheetProblems);
+    for (const scheme of schemes) {
+      const status = design.themes.find((theme) => theme.name === scheme)?.authority.typography.status ?? "not-configured";
+      tokenSchemes[scheme] = sheetProblems.length > 0 && status === "canonical" ? "blocked" : status;
+    }
+    canonicalSchemes = schemes.filter((scheme) => tokenSchemes[scheme] === "canonical");
+    canonical = collectRootTokens(sheets, { schemes: canonicalSchemes, themes, patterns: typographyPatterns });
+  } else {
+    for (const scheme of schemes) tokenSchemes[scheme] = "discovery";
+  }
+
+  const colorOwned = (name) => colorPatterns.length > 0 && matchesTokenPattern(name, colorPatterns);
+  const typographyName = (name) => (typographyPatterns.length === 0 || matchesTokenPattern(name, typographyPatterns)) && !colorOwned(name);
+  const canonicalNames = new Set();
+  const canonicalValues = new Map(canonicalSchemes.map((scheme) => [scheme, new Map()]));
+  const scale = new Map(canonicalSchemes.map((scheme) => [scheme, []]));
+  const unresolved = new Map(canonicalSchemes.map((scheme) => [scheme, []]));
+  for (const scheme of canonicalSchemes) {
+    for (const name of rootTokenNames(canonical, scheme)) {
+      if (!typographyName(name)) continue;
+      const resolution = resolveToken(canonical, name, scheme);
+      // Without typography patterns, color-valued tokens belong to color analysis.
+      if (typographyPatterns.length === 0 && resolution.status === "resolved" && parseCssColor(resolution.value, { scheme })) continue;
+      const winner = rootWinner(canonical, name, scheme);
+      const kind = tokenKind(name, resolution.value ?? winner?.value ?? null);
+      // Without typography patterns a shared source is typed by kind: spacing, radius, shadow,
+      // z-index, and color tokens (resolved or not) are not typography.
+      if (typographyPatterns.length === 0 && kind === null) continue;
+      const normalized = resolution.status === "resolved" ? normalizeTypographyValue(resolution.value, kind) : null;
+      const entry = { name, resolution, winner, kind, normalized };
+      canonicalValues.get(scheme).set(name, entry);
+      canonicalNames.add(name);
+      if (normalized !== null && kind) scale.get(scheme).push(entry);
+      if (normalized === null) unresolved.get(scheme).push(entry);
+    }
+    // Names declared only under element scopes still belong to the canonical design; their root value is unknown.
+    for (const { name, record } of scopedOnlyTokens(canonical, scheme)) {
+      if (!typographyName(name)) continue;
+      if (typographyPatterns.length === 0 && parseCssColor(record.value, { scheme })) continue;
+      const kind = tokenKind(name, record.value);
+      if (typographyPatterns.length === 0 && kind === null) continue;
+      const entry = { name, resolution: resolveToken(canonical, name, scheme), winner: record, kind, normalized: null };
+      canonicalValues.get(scheme).set(name, entry);
+      canonicalNames.add(name);
+      unresolved.get(scheme).push(entry);
+    }
+    scale.get(scheme).sort((a, b) => a.winner.sheetIndex - b.winner.sheetIndex || a.winner.order - b.winner.order);
+  }
+  return { tokenSchemes, canonicalSchemes, canonical, canonicalNames, canonicalValues, scale, unresolved, problems };
 }
 
 /** Face requests, computed once per model. */
@@ -358,6 +416,18 @@ function scaleOutcome(model, record, base, property, scheme) {
     };
   }
   if (!SCALE_PROPERTIES.has(property)) return null;
+  // An incomplete scale cannot show that no canonical token has this value.
+  const open = model.canonicalUnresolved.get(scheme).filter((entry) => entry.kind === property || entry.kind === null);
+  if (open.length > 0) {
+    const names = open.map((entry) => entry.name);
+    const shown = `${names.slice(0, 3).join(", ")}${names.length > 3 ? `, and ${names.length - 3} more,` : ""}`;
+    return unresolvedOutcome(
+      DOMAIN,
+      { ...base, actual: actualOf(record, record.value, normalized) },
+      null,
+      `${record.value} matches no resolved canonical ${property} token, but canonical ${names.length === 1 ? "token" : "tokens"} ${shown} cannot be resolved`,
+    );
+  }
   return {
     ...base,
     rule: "typography/off-scale",
