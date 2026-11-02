@@ -587,3 +587,139 @@ test("withholds color verdicts with unresolved evidence when canonical CSS is ma
   assert.equal(unresolved[0].actual.source.line, 3);
   assert.match(unresolved[0].message, /could not be parsed/);
 });
+
+// ---- Fix round 1 regressions ------------------------------------------------
+
+/** Design snapshot from an in-memory contract and canonical CSS text. */
+function virtualDesign(contract, tokensCss) {
+  const contractFile = fixture("virtual", ".design-conform.json");
+  const tokensFile = fixture("virtual", "tokens.css");
+  return loadDesignContract(contractFile, {
+    readFile: async (file) => Buffer.from(file === tokensFile ? tokensCss : JSON.stringify(contract)),
+  });
+}
+
+test("uses var() fallbacks only when the reference is guaranteed invalid", async () => {
+  const doubling = Array.from({ length: 15 }, (_, index) =>
+    index === 0 ? "--d0: #000000;" : `--d${index}: var(--d${index - 1}) var(--d${index - 1});`,
+  ).join("\n");
+  const graph = collectRootTokens(
+    [
+      sheet(`:root {
+  --via-scoped: var(--scoped, #000001);
+  --via-supports: var(--sup, #000002);
+  --via-registered: var(--reg, #000003);
+  --via-missing: var(--nope, #000004);
+  --via-cycle: var(--loop, #000005);
+  --loop: var(--loop);
+  --via-oversize: var(--d14, #000006);
+${doubling}
+}
+main .x { --scoped: #ff0000; }
+@supports (color: red) { :root { --sup: #ff0000; } }
+@property --reg { syntax: "<color>"; inherits: true; initial-value: red; }
+:root { --reg: #0000ff; }
+`),
+    ],
+    { schemes: ["light"], patterns: [] },
+  );
+  for (const name of ["--via-scoped", "--via-supports", "--via-registered", "--via-oversize"]) {
+    const result = resolveToken(graph, name, "light");
+    assert.equal(result.status, "unsupported", `${name} must not fall back past an unknown value`);
+    assert.equal(result.value, null, name);
+  }
+  assert.equal(resolveToken(graph, "--via-missing", "light").value, "#000004", "missing references still use the fallback");
+  assert.equal(resolveToken(graph, "--via-cycle", "light").value, "#000005", "cyclic references still use the fallback");
+  assert.equal(resolveValue(graph, "var(--scoped, #ffffff)", "light").status, "unsupported");
+  assert.equal(resolveValue(graph, "var(--never, #ffffff)", "light").value, "#ffffff");
+
+  // End to end: an unknown reference with a literal fallback is unresolved, never drift.
+  const { findings } = await analyze("fallback.html");
+  findings.forEach(assertActionable);
+  assert.deepEqual(
+    byRule(findings, "colors/token-value-drift").map((finding) => [finding.token, finding.scheme, finding.evidence, finding.actual.resolved]),
+    [
+      ["--color-fg", "light", "resolved", "rgb(34, 34, 34)"],
+      ["--color-fg", "dark", "resolved", "rgb(34, 34, 34)"],
+    ],
+  );
+  assert.deepEqual(
+    byRule(findings, "colors/unresolved-value").map((finding) => finding.token).sort(),
+    ["--color-action", "--color-brand", "--color-hover", "--color-link"],
+  );
+  assert.ok(byRule(findings, "colors/unresolved-value").every((finding) => finding.scheme === null));
+});
+
+test("evaluates theme-selector-only tokens only in their scheme", async () => {
+  const contract = {
+    schemaVersion: 1,
+    name: "Theme-only",
+    themes: ["light", "dark"],
+    sources: [{ id: "core-colors", role: "canonical", type: "css", path: "tokens.css", domains: ["color"] }],
+    tokenPatterns: { color: ["--color-*"] },
+    themeSelectors: { dark: ['[data-theme="dark"]'] },
+  };
+  const tokens = `:root { --color-bg: #ffffff; }
+[data-theme="dark"] { --color-bg: #111111; --color-glow: #333333; --color-glow-alias: var(--color-glow); }
+`;
+  const design = await virtualDesign(contract, tokens);
+  const { findings, context } = await analyze("theme-only.html", { design });
+  findings.forEach(assertActionable);
+  assert.deepEqual(
+    findings.map((finding) => [finding.rule, finding.scheme, finding.token]),
+    [["colors/undeclared-token", "dark", "--color-extra"]],
+    "no light missing-reference or unresolved finding for dark-only tokens (target and canonical)",
+  );
+
+  const glow = inventoryColors(context).tokens.filter((row) => row.name === "--color-glow");
+  assert.deepEqual(glow.map((row) => [row.scheme, row.status]), [["dark", "resolved"]], "light has no --color-glow row");
+});
+
+test("treats valid dynamic colors as unresolved and keeps invalid syntax invalid", async () => {
+  for (const design of [undefined, createDiscoveryDesign()]) {
+    const { findings } = await analyze("dynamic.html", { design });
+    findings.forEach(assertActionable);
+    const rows = findings.map((finding) => [finding.rule, finding.selector, finding.severity, finding.actual.value]);
+    const expected = [
+      ["colors/unresolved-value", ".a", "notice", "color-mix(in srgb, currentColor 50%, white)"],
+      ["colors/unresolved-value", ".b", "notice", "color-mix(in srgb, Canvas, CanvasText)"],
+      ["colors/unresolved-value", ".c", "notice", "rgb(from currentColor r g b / 50%)"],
+      ["colors/invalid-color", ".e", "error", "color-mix(in srgb, #ggg, white)"],
+      ["colors/invalid-color", ".f", "error", "rgb(1 2)"],
+    ];
+    if (design === undefined) {
+      // The canonical token redefined with a dynamic value is unresolved, not drift or invalid.
+      expected.unshift(["colors/unresolved-value", ":root", "notice", "color-mix(in srgb, currentColor, white)"]);
+    }
+    assert.deepEqual(rows, expected, design ? "discovery" : "conformance");
+    assert.ok(findings.every((finding) => finding.scheme === null));
+  }
+});
+
+test("analyzes light-dark() branches only in their own scheme", async () => {
+  assert.equal(parseCssColor("light-dark(#ffffff, #000000)"), null, "no scheme, no static value");
+  assert.equal(parseCssColor("light-dark(#ffffff, #000000)", { scheme: "light" }).key, parseCssColor("#ffffff").key);
+  assert.equal(parseCssColor("light-dark(#ffffff, #000000)", { scheme: "dark" }).key, parseCssColor("#000000").key);
+  assert.equal(
+    parseCssColor("color-mix(in srgb, light-dark(#ff0000, #0000ff), #0000ff)", { scheme: "dark" }).key,
+    parseCssColor("#0000ff").key,
+  );
+  assert.equal(parseCssColor("light-dark(#ffffff)", { scheme: "light" }), null, "wrong arity is not a color");
+
+  const { findings } = await analyze("light-dark.html");
+  findings.forEach(assertActionable);
+  assert.deepEqual(
+    findings.map((finding) => [finding.rule, finding.selector, finding.scheme, finding.token, finding.actual.value]),
+    [
+      ["colors/token-value-drift", ":root", "dark", "--color-fg", "light-dark(#111111, #000000)"],
+      ["colors/token-bypass", ".ld1", "light", "--color-fg", "#111111"],
+      ["colors/token-bypass", ".ld1", "dark", "--color-fg", "#f5f5f5"],
+      ["colors/off-design", ".ld2", "light", null, "#ff0000"],
+      ["colors/token-bypass", ".ld2", "dark", "--color-bg", "#111111"],
+      ["colors/token-bypass", ".ld3", "dark", "--color-brand", "#ff3366"],
+      ["colors/invalid-color", ".ld4", null, null, "#ggg"],
+    ],
+  );
+  assert.equal(findings[0].actual.resolved, "rgb(0, 0, 0)");
+  assert.equal(findings[0].expected.value, "#f5f5f5");
+});

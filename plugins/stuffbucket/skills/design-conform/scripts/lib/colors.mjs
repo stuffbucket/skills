@@ -6,7 +6,7 @@ import {
   serializeRGB,
 } from "@csstools/css-color-parser";
 import { isFunctionNode, isSimpleBlockNode, isTokenNode, isWhiteSpaceOrCommentNode } from "@csstools/css-parser-algorithms";
-import { isTokenHash, isTokenIdent } from "@csstools/css-tokenizer";
+import { isTokenComma, isTokenHash, isTokenIdent } from "@csstools/css-tokenizer";
 
 import { parseStylesheet } from "./css-model.mjs";
 import {
@@ -136,38 +136,152 @@ function colorFromNode(node) {
 /**
  * Parse one CSS color value with CSSTools.
  * @param {string} value
+ * @param {{ scheme?: "light" | "dark" }} [options] With a scheme, every
+ *   `light-dark(a, b)` is replaced by its branch for that scheme first
+ *   (assuming `color-scheme` follows the selected scheme).
  * @returns {{ key: string, serialized: string } | null} null when the value is
- *   not a single statically known color (keywords like `currentColor`,
- *   unresolved `var()`, malformed input, or unsupported functions).
+ *   not a single statically known color (keywords like `currentColor`, system
+ *   colors, unresolved `var()`, `light-dark()` without a scheme, malformed
+ *   input, or unsupported functions).
  */
-export function parseCssColor(value) {
+export function parseCssColor(value, { scheme } = {}) {
   if (typeof value !== "string" || value.trim() === "") return null;
   let nodes;
   try {
-    nodes = parseValue(value.trim()).filter((node) => !isWhiteSpaceOrCommentNode(node));
+    const text = scheme ? applyLightDark(value, scheme) : value;
+    if (text === null) return null;
+    nodes = parseValue(text.trim()).filter((node) => !isWhiteSpaceOrCommentNode(node));
   } catch {
     return null;
   }
   return nodes.length === 1 ? colorFromNode(nodes[0]) : null;
 }
 
+const isNamedFunction = (node, name) => isFunctionNode(node) && node.getName().toLowerCase() === name;
+
 const containsVar = (node) =>
   (isFunctionNode(node) || isSimpleBlockNode(node)) &&
-  node.value.some((child) => (isFunctionNode(child) && child.getName().toLowerCase() === "var") || containsVar(child));
+  node.value.some((child) => isNamedFunction(child, "var") || containsVar(child));
+
+/** The arguments of a function node split at top-level commas. */
+function splitArguments(node) {
+  const args = [[]];
+  for (const child of node.value) {
+    if (isTokenNode(child) && isTokenComma(child.value)) args.push([]);
+    else args[args.length - 1].push(child);
+  }
+  return args;
+}
+
+
+/**
+ * Rebuild a value, transforming selected nodes. `replace(node)` returns a
+ * replacement string, `undefined` to keep (and recurse into) the node, or
+ * `null` to abort the whole rebuild.
+ */
+function rebuild(nodes, replace) {
+  let out = "";
+  for (const node of nodes) {
+    const replaced = replace(node);
+    if (replaced === null) return null;
+    if (replaced !== undefined) {
+      out += replaced;
+    } else if (isFunctionNode(node) || isSimpleBlockNode(node)) {
+      const inner = rebuild(node.value, replace);
+      if (inner === null) return null;
+      const open = isFunctionNode(node) ? node.name[1] : node.startToken[1];
+      out += `${open}${inner}${node.endToken?.[1] ?? ""}`;
+    } else {
+      out += node.toString();
+    }
+  }
+  return out;
+}
+
+/**
+ * Replace each `light-dark(light, dark)` with the branch for `scheme`.
+ * @returns {string | null} null when a `light-dark()` does not have exactly two arguments.
+ */
+function applyLightDark(value, scheme) {
+  const choose = (node) => {
+    if (!isNamedFunction(node, "light-dark")) return undefined;
+    const args = splitArguments(node);
+    if (args.length !== 2) return null;
+    const branch = rebuild(args[scheme === "dark" ? 1 : 0], choose);
+    return branch === null ? null : branch.trim();
+  };
+  const result = rebuild(parseValue(String(value)), choose);
+  return result === null ? null : result.trim();
+}
+
+/** Keywords whose color depends on the element or user agent, never on the design. */
+const SYSTEM_COLORS = new Set(
+  [
+    "AccentColor", "AccentColorText", "ActiveText", "ButtonBorder", "ButtonFace", "ButtonText", "Canvas", "CanvasText",
+    "Field", "FieldText", "GrayText", "Highlight", "HighlightText", "LinkText", "Mark", "MarkText", "SelectedItem",
+    "SelectedItemText", "VisitedText", "ActiveBorder", "ActiveCaption", "AppWorkspace", "Background", "ButtonHighlight",
+    "ButtonShadow", "CaptionText", "InactiveBorder", "InactiveCaption", "InactiveCaptionText", "InfoBackground",
+    "InfoText", "Menu", "MenuText", "Scrollbar", "ThreeDDarkShadow", "ThreeDFace", "ThreeDHighlight",
+    "ThreeDLightShadow", "ThreeDShadow", "Window", "WindowFrame", "WindowText",
+  ].map((name) => name.toLowerCase()),
+);
+const isDynamicKeyword = (node) =>
+  isTokenNode(node) && isTokenIdent(node.value) && (node.value[4].value.toLowerCase() === "currentcolor" || SYSTEM_COLORS.has(node.value[4].value.toLowerCase()));
+const RUNTIME_FUNCTIONS = new Set(["env", "attr"]);
+
+/**
+ * True when a color function that failed to parse is valid syntax whose
+ * inputs are only known at runtime: `currentColor`, system colors,
+ * `light-dark()`, `env()`, or `attr()`. Each such input is replaced by a
+ * static placeholder; if the result parses, only the inputs were dynamic.
+ */
+function isDynamicColorFunction(node) {
+  let dynamic = false;
+  const placeholder = (child) => {
+    if (isDynamicKeyword(child)) {
+      dynamic = true;
+      return "black";
+    }
+    if (isFunctionNode(child) && RUNTIME_FUNCTIONS.has(child.getName().toLowerCase())) {
+      dynamic = true;
+      return "black";
+    }
+    if (isNamedFunction(child, "light-dark")) {
+      const args = splitArguments(child);
+      if (args.length !== 2) return null;
+      dynamic = true;
+      return rebuild(args[0], placeholder);
+    }
+    return undefined;
+  };
+  const probe = rebuild([node], placeholder);
+  return dynamic && probe !== null && parseCssColor(probe) !== null;
+}
 
 /**
  * Direct color literals in a value, skipping `var()` references (and their
  * fallbacks) and color functions whose inputs come from `var()`.
+ * `light-dark()` must already be applied for a scheme when literals are
+ * compared; unapplied, both branches are scanned for syntax only.
+ * @returns {{ literals: { authored: string, key: string, serialized: string }[],
+ *   invalid: string[], dynamicColors: string[], dynamic: boolean }}
+ *   `dynamic`: some color function takes `var()` input; `dynamicColors`: color
+ *   functions that are valid but depend on runtime-only inputs.
  */
 function scanLiterals(value) {
   const literals = [];
   const invalid = [];
+  const dynamicColors = [];
   let dynamic = false;
   const visit = (nodes) => {
     for (const node of nodes) {
       if (isFunctionNode(node)) {
         const name = node.getName().toLowerCase();
         if (name === "var") continue;
+        if (name === "light-dark" && splitArguments(node).length !== 2) {
+          invalid.push(node.toString().trim());
+          continue;
+        }
         if (COLOR_FUNCTIONS.has(name)) {
           if (containsVar(node)) {
             dynamic = true;
@@ -175,6 +289,7 @@ function scanLiterals(value) {
           }
           const parsed = colorFromNode(node);
           if (parsed) literals.push({ authored: node.toString().trim(), ...parsed });
+          else if (isDynamicColorFunction(node)) dynamicColors.push(node.toString().trim());
           else invalid.push(node.toString().trim());
           continue;
         }
@@ -182,6 +297,7 @@ function scanLiterals(value) {
       } else if (isSimpleBlockNode(node)) {
         visit(node.value);
       } else if (isTokenNode(node) && (isTokenHash(node.value) || isTokenIdent(node.value))) {
+        if (isDynamicKeyword(node)) continue;
         const parsed = colorFromNode(node);
         const text = node.toString();
         if (parsed && !EXEMPT_KEYWORDS.has(text.toLowerCase())) literals.push({ authored: text, ...parsed });
@@ -192,9 +308,9 @@ function scanLiterals(value) {
   try {
     visit(parseValue(value));
   } catch {
-    return { literals: [], invalid: [], dynamic: true };
+    return { literals: [], invalid: [], dynamicColors: [], dynamic: true };
   }
-  return { literals, invalid, dynamic };
+  return { literals, invalid, dynamicColors, dynamic };
 }
 
 // ---- Model ------------------------------------------------------------------
@@ -285,12 +401,12 @@ function createModel(context) {
   const resolvesToColor = (name) =>
     schemes.some((scheme) => {
       const result = resolveToken(graph, name, scheme);
-      return result.status === "resolved" && parseCssColor(result.value) !== null;
+      return result.status === "resolved" && parseCssColor(result.value, { scheme }) !== null;
     });
   const isColorToken = (name, value) => {
     if (colorPatterns.length > 0) return matchesTokenPattern(name, colorPatterns);
     if (matchesTokenPattern(name, typographyPatterns)) return false;
-    return parseCssColor(value) !== null || resolvesToColor(name);
+    return schemes.some((scheme) => parseCssColor(value, { scheme }) !== null) || resolvesToColor(name);
   };
 
   // Canonical palette per scheme: color tokens with statically known values.
@@ -301,7 +417,7 @@ function createModel(context) {
       for (const name of rootTokenNames(canonical, scheme)) {
         if (colorPatterns.length > 0 && !matchesTokenPattern(name, colorPatterns)) continue;
         const resolution = resolveToken(canonical, name, scheme);
-        const parsed = resolution.status === "resolved" ? parseCssColor(resolution.value) : null;
+        const parsed = resolution.status === "resolved" ? parseCssColor(resolution.value, { scheme }) : null;
         const winner = rootWinner(canonical, name, scheme);
         const entry = { name, resolution, parsed, winner };
         if (colorPatterns.length === 0 && !parsed && resolution.status === "resolved") continue;
@@ -524,22 +640,38 @@ function unresolvedOutcome(base, token, reason) {
 }
 
 function literalOutcomes(model, collector, position, record, sheetApplicability, selector, { reportInvalid = true } = {}) {
-  const { literals, invalid } = scanLiterals(record.value);
-  (reportInvalid ? invalid : []).forEach((authored, index) => {
-    collector.add([...position.slice(0, 2), 100 + index], null, {
-      rule: "colors/invalid-color",
-      evidence: "source",
-      selector,
-      actual: actualOf(record, authored),
-      message: `${record.prop}: "${authored}" is not a valid color`,
-      recommendation: "Correct the color syntax or reference a design token.",
+  const { invalid } = scanLiterals(record.value);
+  if (invalid.length > 0) {
+    // Browsers drop the whole declaration: report the syntax, never a palette verdict.
+    (reportInvalid ? invalid : []).forEach((authored, index) => {
+      collector.add([...position.slice(0, 2), 100 + index], null, {
+        rule: "colors/invalid-color",
+        evidence: "source",
+        selector,
+        actual: actualOf(record, authored),
+        message: `${record.prop}: "${authored}" is not a valid color`,
+        recommendation: "Correct the color syntax or reference a design token.",
+      });
     });
-  });
-  if (!model.conformance) return;
-  const schemes = applicableSchemes(sheetApplicability, model.canonicalSchemes);
-  literals.forEach((literal, index) => {
-    const at = [...position.slice(0, 2), index];
-    for (const scheme of schemes) {
+    return;
+  }
+  for (const scheme of applicableSchemes(sheetApplicability, model.schemes)) {
+    // light-dark() contributes only its branch for this scheme.
+    const branch = applyLightDark(record.value, scheme);
+    if (branch === null) continue;
+    const { literals, dynamicColors } = scanLiterals(branch);
+    if (reportInvalid) {
+      dynamicColors.forEach((authored, index) => {
+        collector.add(
+          [...position.slice(0, 2), 200 + index],
+          scheme,
+          unresolvedOutcome({ selector, actual: actualOf(record, authored) }, null, `${authored} depends on currentColor, system colors, or other runtime inputs`),
+        );
+      });
+    }
+    if (!model.conformance || !model.canonicalSchemes.includes(scheme)) continue;
+    literals.forEach((literal, index) => {
+      const at = [...position.slice(0, 2), index];
       const match = model.palette.get(scheme).find((entry) => entry.parsed.key === literal.key);
       const actual = actualOf(record, literal.authored, literal.serialized);
       if (match) {
@@ -563,15 +695,25 @@ function literalOutcomes(model, collector, position, record, sheetApplicability,
           recommendation: "Use the closest canonical color token, or propose this color for the design contract.",
         });
       }
-    }
-  });
+    });
+  }
 }
 
-function analyzeCustomProperty(model, collector, position, record, declaration, applicability) {
+function analyzeCustomProperty(model, collector, position, record, declaration, sheetApplicability) {
   const { graph } = model;
   const name = record.prop;
   const tokenRecord = model.tokenRecords.get(declaration);
-  const atRoot = tokenRecord.scopes.some((scope) => scope.kind === "root" || scope.kind === "theme");
+  // A declaration is evaluated only in schemes where one of its scopes is in effect:
+  // :root everywhere, a theme selector only in its schemes, element scopes everywhere.
+  const rootIn = (scheme) =>
+    tokenRecord.scopes.some((scope) => scope.kind === "root" || (scope.kind === "theme" && scope.schemes.includes(scheme)));
+  const scopedAnywhere = tokenRecord.scopes.some((scope) => scope.kind === "descendant" || scope.kind === "root-capable");
+  const applicability = Object.fromEntries(
+    Object.entries(sheetApplicability).map(([scheme, entry]) => [
+      scheme,
+      rootIn(scheme) || scopedAnywhere ? entry : { state: "no", reason: null },
+    ]),
+  );
   const selector = declaration.selector;
   const canonicalName = model.conformance && model.canonicalNames.has(name);
   const colorToken = canonicalName || model.isColorToken(name, record.value);
@@ -599,7 +741,7 @@ function analyzeCustomProperty(model, collector, position, record, declaration, 
     for (const scheme of applicableSchemes(applicability, model.canonicalSchemes)) {
       const canonical = model.canonicalValues.get(scheme).get(name);
       let actualResolution;
-      if (atRoot) {
+      if (rootIn(scheme)) {
         const winner = rootWinner(graph, name, scheme);
         if (winner && winner.declaration !== declaration) continue;
         actualResolution = resolveToken(graph, name, scheme);
@@ -614,7 +756,7 @@ function analyzeCustomProperty(model, collector, position, record, declaration, 
         collector.add(position, scheme, reference ?? unresolvedOutcome(base, name, actualResolution.reason));
         continue;
       }
-      const actualColor = parseCssColor(actualResolution.value);
+      const actualColor = parseCssColor(actualResolution.value, { scheme });
       if (!actualColor) {
         const { invalid } = refs.length === 0 ? scanLiterals(record.value) : { invalid: [] };
         if (invalid.length > 0) {
@@ -646,22 +788,22 @@ function analyzeCustomProperty(model, collector, position, record, declaration, 
 
   if (model.conformance && model.canonicalSchemes.length > 0) {
     const schemes = applicableSchemes(applicability, model.schemes);
-    collector.add(position, schemes.length === 1 ? schemes[0] : null, {
-      ...base,
-      rule: "colors/undeclared-token",
-      evidence: "source",
-      token: name,
-      message: `${name} is a color token that the canonical design does not declare`,
-      recommendation: `Replace ${name} with a canonical token, or add it to the canonical design.`,
-    });
-  }
-  if (atRoot) {
-    for (const scheme of applicableSchemes(applicability, model.schemes)) {
-      const winner = rootWinner(graph, name, scheme);
-      if (winner && winner.declaration !== declaration) continue;
-      const reference = referenceOutcome(resolveToken(graph, name, scheme), record, base);
-      if (reference) collector.add(position, scheme, reference);
+    if (schemes.length > 0) {
+      collector.add(position, schemes.length === 1 ? schemes[0] : null, {
+        ...base,
+        rule: "colors/undeclared-token",
+        evidence: "source",
+        token: name,
+        message: `${name} is a color token that the canonical design does not declare`,
+        recommendation: `Replace ${name} with a canonical token, or add it to the canonical design.`,
+      });
     }
+  }
+  for (const scheme of applicableSchemes(applicability, model.schemes).filter(rootIn)) {
+    const winner = rootWinner(graph, name, scheme);
+    if (winner && winner.declaration !== declaration) continue;
+    const reference = referenceOutcome(resolveToken(graph, name, scheme), record, base);
+    if (reference) collector.add(position, scheme, reference);
   }
 }
 
@@ -789,17 +931,21 @@ export function inventoryColors(context) {
   const model = buildModel(context);
   const { graph, schemes } = model;
   const names = new Set();
+  const declaredIn = new Map();
   for (const scheme of schemes) {
-    for (const name of rootTokenNames(graph, scheme)) names.add(name);
+    declaredIn.set(scheme, new Set(rootTokenNames(graph, scheme)));
+    for (const name of declaredIn.get(scheme)) names.add(name);
   }
   const tokens = [];
   for (const name of [...names].sort()) {
     const winnerValue = schemes.map((scheme) => rootWinner(graph, name, scheme)).find(Boolean)?.value ?? "";
     if (!model.isColorToken(name, winnerValue)) continue;
     for (const scheme of [...schemes].sort()) {
+      // Theme-selector-only tokens exist only in their scheme.
+      if (!declaredIn.get(scheme).has(name)) continue;
       const resolution = resolveToken(graph, name, scheme);
       const winner = rootWinner(graph, name, scheme);
-      const parsed = resolution.status === "resolved" ? parseCssColor(resolution.value) : null;
+      const parsed = resolution.status === "resolved" ? parseCssColor(resolution.value, { scheme }) : null;
       tokens.push({
         name,
         scheme,

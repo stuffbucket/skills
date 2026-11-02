@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Dynamic colors</title>
+    <link rel="stylesheet" href="../design/tokens.css">
+    <style>
+      :root { --color-bg: color-mix(in srgb, currentColor, white); }
+      .a { color: color-mix(in srgb, currentColor 50%, white); }
+      .b { border-color: color-mix(in srgb, Canvas, CanvasText); }
+      .c { background-color: rgb(from currentColor r g b / 50%); }
+      .d { color: Canvas; outline-color: currentColor; }
+      .e { outline-color: color-mix(in srgb, #ggg, white); }
+      .f { color: rgb(1 2); }
+    </style>
+  </head>
+  <body>
+    <p class="a">Dynamic</p>
+  </body>
+</html>

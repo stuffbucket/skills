@@ -139,7 +139,8 @@ export function findVarReferences(text) {
 
 /**
  * Substitute `var()` references using `lookup(name) -> Resolution-like`.
- * Unresolvable references use their fallback; without one they are recorded.
+ * A reference that is guaranteed invalid (missing or cyclic) uses its
+ * fallback; an unsupported reference, or one without a fallback, is recorded.
  */
 function substitute(text, lookup) {
   const acc = { used: [], failures: [], malformed: false, oversize: false };
@@ -157,7 +158,9 @@ function substitute(text, lookup) {
         if (hit.status === "resolved") {
           acc.used.push(ref.name);
           out += hit.value;
-        } else if (ref.fallback !== null) {
+        } else if (ref.fallback !== null && (hit.status === "missing" || hit.status === "cycle")) {
+          // Only a guaranteed-invalid reference uses its fallback. An unsupported
+          // reference may well be valid at runtime, so the fallback proves nothing.
           out += run(ref.fallback).trim();
         } else {
           acc.failures.push({ name: ref.name, hit });
@@ -619,9 +622,11 @@ function resolveScheme(graph, scheme) {
   const edges = new Map();
   for (const [name, entry] of entries) {
     if (!entry.winner) continue;
+    // Edges to every root entry, including unsupported ones, so a dependency is
+    // always settled (possibly as unsupported) before anything that references it.
     const targets = findVarReferences(entry.winner.value)
       .map((ref) => ref.name)
-      .filter((target) => target !== null && entries.get(target)?.winner);
+      .filter((target) => target !== null && entries.has(target));
     edges.set(name, [...new Set(targets)]);
   }
   const lookup = (name) => memo.get(name) ?? absentAtRoot(graph, scheme, name);
