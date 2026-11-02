@@ -335,6 +335,34 @@ test("preserves resolved source identity and target root so containment can be c
   assert.equal(sheet.declarations[0].prop, "color");
 });
 
+test("resolves root-relative references for a file target against the document root", async () => {
+  const htmlPath = fixture("rootrel", "index.html");
+  const snapshot = await loadTarget(htmlPath, { fetchImpl: neverFetch });
+  const root = path.dirname(await realpath(htmlPath));
+
+  assert.equal(snapshot.input.root, root);
+  assert.deepEqual(
+    snapshot.stylesheets.map((sheet) => [sheet.kind, sheet.identity, sheet.withinRoot]),
+    [
+      ["import", path.join(root, "assets", "base.css"), true],
+      ["link", path.join(root, "assets", "app.css"), true],
+    ],
+  );
+  assert.equal(snapshot.stylesheets[1].href, "/assets/app.css");
+  assert.equal(snapshot.scripts[0].resolved, path.join(root, "assets", "app.js"));
+  assert.deepEqual(snapshot.capabilities.unavailableStylesheets, []);
+
+  // Protocol-relative references are not root-relative paths.
+  const dir = await mkdtemp(path.join(os.tmpdir(), "dc-proto-"));
+  try {
+    await writeFile(path.join(dir, "index.html"), '<link rel="stylesheet" href="//cdn.example.test/x.css"><p>x</p>');
+    const proto = await loadTarget(path.join(dir, "index.html"), { fetchImpl: neverFetch });
+    assert.deepEqual(proto.capabilities.unavailableStylesheets.map((entry) => entry.reason), ["cross-origin"]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("DOM helpers give stable ids, case-insensitive attributes, and skip template contents", async () => {
   const dir = await mkdtemp(path.join(os.tmpdir(), "dc-dom-"));
   try {

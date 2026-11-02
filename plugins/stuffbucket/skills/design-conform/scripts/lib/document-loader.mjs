@@ -79,6 +79,10 @@ function isWithin(root, candidate) {
 /** Normalize a URL into a source identity, or null for unsupported schemes. */
 function describeUrl(url) {
   if (url.protocol === "file:") {
+    if (url.hostname !== "") {
+      // e.g. a protocol-relative `//host/x.css` resolved against a file document.
+      return { key: url.href, identity: url.href, url, kind: "file-host" };
+    }
     const identity = path.normalize(fileURLToPath(url));
     return { key: identity, identity, url, kind: "file" };
   }
@@ -132,16 +136,29 @@ function isCssType(type) {
   return type === null || type.trim() === "" || type.trim().toLowerCase() === "text/css";
 }
 
+/**
+ * Resolve a reference. For a file target, a root-relative reference such as
+ * `/assets/app.css` resolves against the analyzed document directory (`root`),
+ * never the host filesystem root. Protocol-relative (`//host/x`) references and
+ * every URL-target reference keep standard URL semantics.
+ */
+function resolveReference(href, base, fileRoot) {
+  if (fileRoot && base.protocol === "file:" && /^\/(?!\/)/.test(href)) {
+    return new URL(`.${href}`, pathToFileURL(`${fileRoot}${path.sep}`));
+  }
+  return new URL(href, base);
+}
+
 const JS_TYPES = new Set(["", "module", "text/javascript", "application/javascript", "text/ecmascript", "application/ecmascript"]);
 
-function describeScript(element, base, resolveIdentity) {
+function describeScript(element, resolveIdentity) {
   const src = getAttribute(element, "src");
   const type = getAttribute(element, "type");
   const normalizedType = (type ?? "").trim().toLowerCase();
   let resolved = null;
   if (src !== null && src.trim() !== "") {
     try {
-      resolved = resolveIdentity(new URL(src, base));
+      resolved = resolveIdentity(src);
     } catch {
       resolved = null;
     }
@@ -261,6 +278,7 @@ export async function loadTarget(input, { extraStylesheets = [], fetchImpl = glo
 
   const targetOrigin = kind === "url" ? targetUrl.origin : "file://";
   const root = kind === "url" ? targetUrl.origin : path.dirname(identity);
+  const fileRoot = kind === "file" ? root : null;
 
   // ---- Effective base URL ------------------------------------------------
   let base = targetUrl;
@@ -378,7 +396,7 @@ export async function loadTarget(input, { extraStylesheets = [], fetchImpl = glo
     if (!resource) {
       let url;
       try {
-        url = new URL(href, resolveBase);
+        url = resolveReference(href, resolveBase, fileRoot);
       } catch {
         return record({ href, reason: "invalid-url", referrer, referrerSpan, conditions: noConditions, conditional, required: false });
       }
@@ -422,6 +440,18 @@ export async function loadTarget(input, { extraStylesheets = [], fetchImpl = glo
         href,
         resource,
         reason: "cross-origin",
+        referrer,
+        referrerSpan,
+        conditions: noConditions,
+        conditional,
+        required: false,
+      });
+    }
+    if (resource.kind === "file-host") {
+      return record({
+        href,
+        resource,
+        reason: "unsupported-scheme",
         referrer,
         referrerSpan,
         conditions: noConditions,
@@ -611,8 +641,11 @@ export async function loadTarget(input, { extraStylesheets = [], fetchImpl = glo
   }
 
   // ---- Scripts and capabilities ------------------------------------------
-  const resolveIdentity = (url) => describeUrl(url)?.identity ?? url.href;
-  const scripts = nodes.filter((element) => element.name === "script").map((element) => describeScript(element, base, resolveIdentity));
+  const resolveIdentity = (src) => {
+    const url = resolveReference(src.trim(), base, fileRoot);
+    return describeUrl(url)?.identity ?? url.href;
+  };
+  const scripts = nodes.filter((element) => element.name === "script").map((element) => describeScript(element, resolveIdentity));
 
   const shell = detectApplicationShell(document, scripts);
   if (shell.probable) {
