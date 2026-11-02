@@ -285,7 +285,7 @@ export async function loadTarget(input, { extraStylesheets = [], fetchImpl = glo
   const baseElement = nodes.find((element) => element.name === "base" && getAttribute(element, "href") !== null);
   if (baseElement) {
     try {
-      base = new URL(getAttribute(baseElement, "href"), targetUrl);
+      base = resolveReference(getAttribute(baseElement, "href"), targetUrl, fileRoot);
       diagnostics.push({
         severity: "notice",
         code: "base-href",

@@ -363,6 +363,31 @@ test("resolves root-relative references for a file target against the document r
   }
 });
 
+test("resolves a root-relative <base href> against the document root for file targets only", async () => {
+  const htmlPath = fixture("basehref", "index.html");
+  const snapshot = await loadTarget(htmlPath, { fetchImpl: neverFetch });
+  const root = path.dirname(await realpath(htmlPath));
+
+  assert.equal(snapshot.input.root, root);
+  assert.equal(snapshot.input.base, `${pathToFileURL(root).href}/static/`);
+  assert.deepEqual(
+    snapshot.stylesheets.map((sheet) => [sheet.identity, sheet.withinRoot]),
+    [[path.join(root, "static", "app.css"), true]],
+  );
+  assert.ok(snapshot.diagnostics.some((diagnostic) => diagnostic.code === "base-href"));
+
+  // URL targets keep standard URL semantics: the base is origin-relative.
+  const fetchImpl = fakeFetch({
+    "https://site.test/pages/index.html": {
+      body: '<base href="/static/"><link rel="stylesheet" href="app.css"><p>x</p>',
+    },
+    "https://site.test/static/app.css": { body: ".u { color: red; }" },
+  });
+  const remote = await loadTarget("https://site.test/pages/index.html", { fetchImpl });
+  assert.equal(remote.input.base, "https://site.test/static/");
+  assert.deepEqual(remote.stylesheets.map((sheet) => sheet.identity), ["https://site.test/static/app.css"]);
+});
+
 test("DOM helpers give stable ids, case-insensitive attributes, and skip template contents", async () => {
   const dir = await mkdtemp(path.join(os.tmpdir(), "dc-dom-"));
   try {
