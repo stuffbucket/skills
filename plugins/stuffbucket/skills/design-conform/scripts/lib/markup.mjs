@@ -11,6 +11,9 @@ import { getAttribute, getAttributeSource, nodeId, queryAll, sourceOf, walkEleme
  *    whitespace) or project policy (inline styles), and is deliberately not
  *    mapped here. Semantic analysis owns the semantic subset and nothing in
  *    this file reports it, so no finding is produced twice.
+ *    `no-implicit-close` is also unmapped: it flags optional end tags
+ *    (`p`, `li`, `td`, `tr`, `dt`, `dd`), which the HTML standard permits.
+ *    Genuine repairs surface through `close-order` and `element-permitted-*`.
  * 2. Deterministic local-reference checks owned by this file. html-validate's
  *    own `no-missing-references` rule is not enabled, so references are never
  *    double reported.
@@ -87,7 +90,6 @@ const RULE_CATEGORY = new Map([
   ["map-id-name", "attribute"],
   ["map-dup-name", "attribute"],
   // nonconforming but predictably recovered
-  ["no-implicit-close", "recoverable"],
   ["no-raw-characters", "recoverable"],
   ["unrecognized-char-ref", "recoverable"],
   ["no-dup-class", "recoverable"],
@@ -105,13 +107,6 @@ const MESSAGE_OVERRIDES = new Map([
     {
       impact: "Fragment links, label associations, ARIA references and scripts resolve to only the first element with the id.",
       recommendation: "Give each element a unique id and update references that should target the others.",
-    },
-  ],
-  [
-    "no-implicit-close",
-    {
-      impact: "The browser closes the element for you, so the parsed tree can differ from the indentation and intent of the source.",
-      recommendation: "Add the explicit end tag where the element should close.",
     },
   ],
 ]);

@@ -102,18 +102,32 @@ test("does not invent targets for fragment links when a base URL redirects them"
   assert.equal(byRule(findings, "html/broken-label-for").length, 1);
 });
 
-test("reports browser-repaired implicit closing", async () => {
-  const { findings } = await analyze("implicit-close.html");
-  const implicit = byRule(findings, "html/no-implicit-close");
+test("reports browser-repaired misnesting and invalid structure", async () => {
+  const { findings } = await analyze("repaired-structure.html");
+  const repaired = findings.filter((finding) => finding.actual.source.line <= 9);
   assert.deepEqual(
-    implicit.map((finding) => [finding.severity, finding.actual.source.line, finding.selector]),
+    repaired.map((finding) => [finding.rule, finding.severity, finding.actual.source.line, finding.message]),
     [
-      ["warning", 8, "html > body > p"],
-      ["warning", 11, "html > body > ul > li:nth-child(1)"],
-      ["warning", 12, "html > body > ul > li:nth-child(2)"],
+      ["html/element-permitted-content", "error", 8, "<div> element is not permitted as content under <ul>"],
+      ["html/close-order", "error", 9, "Unclosed element '<span>'"],
+      ["html/close-order", "error", 9, "End tag '</div>' seen but there were open elements"],
     ],
   );
-  assert.match(implicit[0].message, /implicitly closed by adjacent <div>/);
+  assert.equal(repaired[0].selector, "html > body > ul > div");
+  assert.equal(repaired[1].selector, "html > body > div > span");
+  assert.equal(repaired[0].actual.source.column, 6);
+  assert.ok(repaired[1].nodeId?.startsWith("n"));
+  assert.equal(byRule(findings, "html/no-implicit-close").length, 0);
+});
+
+test("does not report valid optional end tags", async () => {
+  const { htmlValidation, findings } = await analyze("optional-end-tags.html");
+  assert.deepEqual(findings, []);
+  // The validator still flags these conforming constructs; markup deliberately does not map the rule.
+  const implicit = htmlValidation.messages.filter((message) => message.ruleId === "no-implicit-close");
+  assert.ok(implicit.length >= 8, "validator normalizes no-implicit-close for p, li, dt, dd, td and tr");
+  assert.ok(!MARKUP_RULES.has("no-implicit-close"));
+  assert.ok(!findings.some((finding) => finding.rule === "html/no-implicit-close"));
 });
 
 test("does not report valid generic div and span usage", async () => {
@@ -140,10 +154,12 @@ test("maps validator severity and selector deterministically", async () => {
   );
 
   // The validator reports every recommended rule as an error; the analyzer maps severity per rule.
-  const implicit = await analyze("implicit-close.html");
-  const rawImplicit = implicit.htmlValidation.messages.find((entry) => entry.ruleId === "no-implicit-close");
-  assert.equal(rawImplicit.severity, "error");
-  assert.equal(byRule(implicit.findings, "html/no-implicit-close")[0].severity, "warning");
+  const recoverable = await analyze("recoverable.html");
+  for (const ruleId of ["unrecognized-char-ref", "no-dup-class"]) {
+    const rawMessage = recoverable.htmlValidation.messages.find((entry) => entry.ruleId === ruleId);
+    assert.equal(rawMessage.severity, "error");
+    assert.equal(byRule(recoverable.findings, `html/${ruleId}`)[0].severity, "warning");
+  }
 
   // Findings are ordered by source position, then rule id.
   const { findings } = await analyze("references.html");
