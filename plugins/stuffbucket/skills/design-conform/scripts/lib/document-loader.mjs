@@ -5,10 +5,11 @@ import { URL, fileURLToPath, pathToFileURL } from "node:url";
 import * as parse5 from "parse5";
 import { adapter } from "parse5-htmlparser2-tree-adapter";
 
-import { parseImportParams, parseStylesheet } from "./css-model.mjs";
+import { parseImportParams, parseStyleAttribute, parseStylesheet } from "./css-model.mjs";
 import {
   getAttribute,
   nodeId,
+  selectorPath,
   setDocumentSource,
   sourceOf,
   textContent,
@@ -47,14 +48,79 @@ import {
  *
  * @typedef {{
  *   input: TargetInput, html: string, document: object, nodes: object[],
- *   stylesheets: LoadedStylesheet[], scripts: object[],
- *   capabilities: object, diagnostics: object[]
+ *   stylesheets: LoadedStylesheet[],
+ *   styleAttributes: import("./css-model.mjs").StyleAttributeModel[],
+ *   scripts: object[], capabilities: object, diagnostics: object[]
  * }} TargetSnapshot
+ *   `styleAttributes` holds each non-empty `style` attribute in document order,
+ *   parsed once with node id, selector path, and file-coordinate spans.
  */
 
 const MAX_STYLESHEETS = 256;
 const MAX_REDIRECTS = 5;
 const SHELL_MOUNT_SELECTOR_IDS = new Set(["root", "app", "__next", "__nuxt", "svelte", "q-app", "___gatsby"]);
+
+/**
+ * Locate the value of an attribute inside its raw source text.
+ * @returns {{ raw: string, offset: { line: number, column: number, offset: number } } | null}
+ */
+function attributeValueLocation(html, location) {
+  if (!location) {
+    return null;
+  }
+  const raw = html.slice(location.startOffset, location.endOffset);
+  const equals = raw.indexOf("=");
+  if (equals < 0) {
+    return null;
+  }
+  let index = equals + 1;
+  while (index < raw.length && /\s/.test(raw[index])) {
+    index += 1;
+  }
+  const quote = raw[index] === '"' || raw[index] === "'" ? raw[index] : null;
+  if (quote) {
+    index += 1;
+  }
+  const end = quote && raw.endsWith(quote) ? raw.length - 1 : raw.length;
+  const prefix = raw.slice(0, index);
+  const lines = prefix.split(/\r\n|\r|\n/);
+  return {
+    raw: raw.slice(index, end),
+    offset: {
+      line: location.startLine + lines.length - 1,
+      column: lines.length === 1 ? location.startCol + prefix.length : lines[lines.length - 1].length + 1,
+      offset: location.startOffset + index,
+    },
+  };
+}
+
+/** Parse every non-empty `style` attribute once, in document order. */
+function collectStyleAttributes(nodes, html, identity, diagnostics) {
+  const models = [];
+  for (const element of nodes) {
+    const value = getAttribute(element, "style");
+    if (value === null || value.trim() === "") {
+      continue;
+    }
+    const located = attributeValueLocation(html, element.sourceCodeLocation?.attrs?.style);
+    const model = parseStyleAttribute({
+      id: `style-${models.length}`,
+      text: value,
+      source: identity,
+      // Spans are exact when the decoded value equals its source text (no character references).
+      offset: located?.offset ?? null,
+      nodeId: nodeId(element),
+      element: element.name,
+      selector: selectorPath(element),
+      span: sourceOf(element),
+    });
+    for (const diagnostic of model.diagnostics) {
+      diagnostics.push(diagnostic);
+    }
+    models.push(model);
+  }
+  return models;
+}
 
 /** Operational failure that makes the requested report incomplete. */
 export class TargetLoadError extends Error {
@@ -681,5 +747,7 @@ export async function loadTarget(input, { extraStylesheets = [], fetchImpl = glo
     unsupportedFeatures,
   };
 
-  return { input: targetInput, html, document, nodes, stylesheets, scripts, capabilities, diagnostics };
+  const styleAttributes = collectStyleAttributes(nodes, html, identity, diagnostics);
+
+  return { input: targetInput, html, document, nodes, stylesheets, styleAttributes, scripts, capabilities, diagnostics };
 }

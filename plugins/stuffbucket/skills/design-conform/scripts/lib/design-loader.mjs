@@ -7,6 +7,8 @@ import { URL } from "node:url";
 
 import Ajv from "ajv";
 
+import { parseStylesheet } from "./css-model.mjs";
+
 /**
  * Design contract loader.
  *
@@ -38,6 +40,9 @@ import Ajv from "ajv";
  * @property {string | null} sha256 "sha256:<hex>" of the raw bytes for loaded css sources.
  * @property {Record<string, string> | null} tokens Direct values for inline sources.
  * @property {string | null} error Read failure code for unreadable sources.
+ * @property {{ message: string, line: number | null, column: number | null } | null} parseError
+ *   CSS syntax error for a loaded css source that cannot be parsed; such a
+ *   canonical source blocks the domains it covers.
  *
  * @typedef {object} DomainAuthority
  * @property {"canonical" | "blocked" | "not-configured"} status
@@ -53,6 +58,8 @@ import Ajv from "ajv";
  * @property {{ color: string[], typography: string[] }} tokenPatterns
  * @property {{ status: "canonical" | "blocked" | "not-configured", families: string[] }} typography
  * @property {DesignComponent[]} components
+ * @property {Partial<Record<DesignTheme, string[]>>} themeSelectors Selectors that apply
+ *   at the root element in one scheme (e.g. `:root[data-theme="dark"]`); `{}` when absent.
  * @property {DesignDiagnostic[]} diagnostics
  *
  * @typedef {object} DesignComponent A reviewed component mapping. Only the
@@ -150,6 +157,7 @@ async function loadSource(declared, contractDir, readFile) {
     sha256: null,
     tokens: declared.type === "inline" ? declared.tokens : null,
     error: null,
+    parseError: null,
   };
   let bytes = null;
   if (declared.type === "css") {
@@ -161,6 +169,17 @@ async function loadSource(declared, contractDir, readFile) {
     } catch (cause) {
       source.status = "unreadable";
       source.error = cause.code ?? cause.message;
+    }
+  }
+  if (source.text !== null) {
+    const sheet = parseStylesheet({ id: declared.id, text: source.text, source: source.path });
+    if (!sheet.parsed) {
+      const [diagnostic] = sheet.diagnostics;
+      source.parseError = {
+        message: diagnostic?.message ?? "CSS syntax error",
+        line: diagnostic?.source?.start.line ?? null,
+        column: diagnostic?.source?.start.column ?? null,
+      };
     }
   }
   return { source, bytes };
@@ -178,7 +197,7 @@ function authorityFor(canonical, supplemental) {
   const open =
     canonical.length > 1 ||
     supplemental.length > 0 ||
-    canonical.some((source) => source.status === "unreadable");
+    canonical.some((source) => source.status === "unreadable" || source.parseError !== null);
   return { status: open ? "blocked" : "canonical", sourceIds };
 }
 
@@ -237,6 +256,21 @@ export async function loadDesignContract(filePath, { readFile = fsReadFile } = {
         theme: null,
         code: "source-unreadable",
         message: `${source.role} source "${source.id}" could not be read (${source.error})`,
+        sourceIds: [source.id],
+      });
+    }
+  }
+
+  for (const source of sources.filter((candidate) => candidate.parseError !== null)) {
+    const canonical = source.role === "canonical";
+    const { message, line, column } = source.parseError;
+    for (const domain of source.domains) {
+      diagnostics.push({
+        severity: canonical ? "error" : "warning",
+        domain,
+        theme: null,
+        code: "source-unparseable",
+        message: `${source.role} source "${source.id}" is not valid CSS at ${line ?? "?"}:${column ?? "?"} (${message})`,
         sourceIds: [source.id],
       });
     }
@@ -303,6 +337,7 @@ export async function loadDesignContract(filePath, { readFile = fsReadFile } = {
     },
     typography: { status: typographyStatus, families },
     components: contract.components ?? [],
+    themeSelectors: contract.themeSelectors ?? {},
     diagnostics,
   });
 }
@@ -323,6 +358,7 @@ export function createDiscoveryDesign() {
     tokenPatterns: { color: [], typography: [] },
     typography: { status: "not-configured", families: [] },
     components: [],
+    themeSelectors: {},
     diagnostics: [],
   });
 }

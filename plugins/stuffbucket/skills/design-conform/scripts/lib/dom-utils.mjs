@@ -142,3 +142,21 @@ export function queryAll(document, selector) {
 export function nodeId(node) {
   return indexFor(rootOf(node)).ids.get(node) ?? null;
 }
+
+/**
+ * CSS child-combinator path to an element, such as `html > body > p:nth-child(2)`.
+ * `:nth-child` is added only where same-named siblings would make it ambiguous.
+ * @returns {string | null}
+ */
+export function selectorPath(node) {
+  const parts = [];
+  for (let current = node; current && current.type !== "root"; current = current.parent) {
+    if (!current.name) {
+      continue;
+    }
+    const siblings = (current.parent?.children ?? []).filter((child) => child.name);
+    const sameName = siblings.filter((sibling) => sibling.name === current.name);
+    parts.unshift(sameName.length > 1 ? `${current.name}:nth-child(${siblings.indexOf(current) + 1})` : current.name);
+  }
+  return parts.length > 0 ? parts.join(" > ") : null;
+}

@@ -27,6 +27,15 @@
         "typography": { "$ref": "#/definitions/tokenPatternList" }
       }
     },
+    "themeSelectors": {
+      "description": "Selectors that apply at the root element in a scheme, such as :root[data-theme=\"dark\"]. Resolved like :root for that scheme only.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "light": { "$ref": "#/definitions/selectorList" },
+        "dark": { "$ref": "#/definitions/selectorList" }
+      }
+    },
     "typography": {
       "type": "object",
       "additionalProperties": false,
@@ -67,6 +76,12 @@
     }
   },
   "definitions": {
+    "selectorList": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
     "tokenPatternList": {
       "type": "array",
       "minItems": 1,

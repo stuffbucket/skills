@@ -388,6 +388,56 @@ test("resolves a root-relative <base href> against the document root for file ta
   assert.deepEqual(remote.stylesheets.map((sheet) => sheet.identity), ["https://site.test/static/app.css"]);
 });
 
+test("parses style attributes once with node, selector, and source provenance", async () => {
+  const file = fixture("inline-style", "index.html");
+  const target = await loadTarget(file, { fetchImpl: neverFetch });
+  const html = target.html;
+  const lines = html.split("\n");
+  const at = (lineNumber, needle) => ({ line: lineNumber, column: lines[lineNumber - 1].indexOf(needle) + 1 });
+
+  assert.deepEqual(target.stylesheets, [], "style attributes are not stylesheets");
+  const models = target.styleAttributes;
+  const lead = queryAll(target.document, "#lead")[0];
+  const card = queryAll(target.document, "div.card")[0];
+  assert.deepEqual(
+    models.map((model) => [model.kind, model.element, model.nodeId, model.selector, model.source]),
+    [
+      ["style-attribute", "html", nodeId(queryAll(target.document, "html")[0]), "html", file],
+      ["style-attribute", "p", nodeId(lead), "html > body > p:nth-child(1)", file],
+      ["style-attribute", "div", nodeId(card), "html > body > div", file],
+      ["style-attribute", "span", nodeId(queryAll(target.document, "span")[0]), "html > body > span", file],
+    ],
+    "empty style attributes are skipped and script-assigned styles are never applied",
+  );
+  assert.equal(new Set(models.map((model) => model.id)).size, models.length);
+
+  const leadModel = models[1];
+  assert.equal(leadModel.text, "color: #111111; background: var(--brand) !important");
+  assert.deepEqual(
+    leadModel.declarations.map(({ prop, value, important, custom, inline, nodeId: id, element, selector, context }) => ({
+      prop, value, important, custom, inline, nodeId: id, element, selector, context,
+    })),
+    [
+      { prop: "color", value: "#111111", important: false, custom: false, inline: true, nodeId: nodeId(lead), element: "p", selector: "html > body > p:nth-child(1)", context: [] },
+      { prop: "background", value: "var(--brand)", important: true, custom: false, inline: true, nodeId: nodeId(lead), element: "p", selector: "html > body > p:nth-child(1)", context: [] },
+    ],
+  );
+  const color = leadModel.declarations[0].source;
+  assert.equal(color.file, file);
+  assert.deepEqual({ line: color.start.line, column: color.start.column }, at(5, "color: #111111"));
+  assert.equal(html.slice(color.start.offset, color.end.offset), "color: #111111;", "spans include the terminator, as in stylesheets");
+
+  // Multi-line single-quoted values keep file coordinates on every line.
+  const [fontSize, cardColor] = models[2].declarations;
+  assert.deepEqual({ line: fontSize.source.start.line, column: fontSize.source.start.column }, at(8, "font-size"));
+  assert.deepEqual({ line: cardColor.source.start.line, column: cardColor.source.start.column }, at(9, "color: rgb"));
+  assert.equal(html.slice(cardColor.source.start.offset, cardColor.source.end.offset), "color: rgb(0 0 0)");
+
+  // Values are parsed from the decoded attribute value.
+  assert.equal(models[3].declarations[0].value, '"quoted"');
+  assert.equal(models[0].declarations[0].custom, true);
+});
+
 test("DOM helpers give stable ids, case-insensitive attributes, and skip template contents", async () => {
   const dir = await mkdtemp(path.join(os.tmpdir(), "dc-dom-"));
   try {

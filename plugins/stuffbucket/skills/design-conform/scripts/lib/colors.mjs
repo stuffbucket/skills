@@ -256,9 +256,12 @@ function createModel(context) {
   const conformance = design?.mode === "conformance";
   const colorPatterns = design?.tokenPatterns?.color ?? [];
   const typographyPatterns = design?.tokenPatterns?.typography ?? [];
-  const themes = context.themeSelectors ?? {};
+  // Theme selectors are design policy: they come only from the contract snapshot.
+  const themes = design?.themeSelectors ?? {};
+  // Stylesheets in cascade order, then `style` attributes (each scoped to its own element).
+  const sources = [...target.stylesheets, ...(target.styleAttributes ?? [])];
 
-  const graph = collectRootTokens(target.stylesheets, {
+  const graph = collectRootTokens(sources, {
     schemes,
     themes,
     patterns: colorPatterns,
@@ -313,6 +316,7 @@ function createModel(context) {
   return {
     target,
     design,
+    sources,
     schemes,
     conformance,
     canonicalSchemes,
@@ -412,7 +416,7 @@ function makeFinding(outcome, scheme) {
     actual: outcome.actual,
     scheme,
     selector: outcome.selector ?? null,
-    nodeId: null,
+    nodeId: outcome.nodeId ?? null,
     component: null,
   };
 }
@@ -444,14 +448,15 @@ const applicableSchemes = (applicability, schemes) => schemes.filter((scheme) =>
 function createCollector(model) {
   const outcomes = [];
   return {
+    nodeId: null,
     add(position, scheme, outcome) {
-      outcomes.push({ position, scheme, outcome });
+      outcomes.push({ position, scheme, outcome: { nodeId: this.nodeId, ...outcome } });
     },
     findings() {
       const groups = new Map();
       for (const item of outcomes) {
-        const { rule, token, selector, actual, expected, evidence, message } = item.outcome;
-        const key = JSON.stringify([item.position, rule, token, selector, actual.value, actual.source, expected, evidence, message]);
+        const { rule, token, selector, nodeId, actual, expected, evidence, message } = item.outcome;
+        const key = JSON.stringify([item.position, rule, token, selector, nodeId, actual.value, actual.source, expected, evidence, message]);
         if (!groups.has(key)) groups.set(key, { ...item, schemes: [] });
         groups.get(key).schemes.push(item.scheme);
       }
@@ -745,8 +750,9 @@ function canonicalUnresolved(model, collector) {
  *
  * @param {{ target: import("./document-loader.mjs").TargetSnapshot,
  *   design?: import("./design-loader.mjs").DesignSnapshot,
- *   schemes?: ("light" | "dark")[], identityToken?: string | null,
- *   themeSelectors?: Partial<Record<"light" | "dark", string[]>> }} context
+ *   schemes?: ("light" | "dark")[], identityToken?: string | null }} context
+ *   Theme selectors come from `design.themeSelectors`; `style` attributes from
+ *   `target.styleAttributes` are analyzed after stylesheets and carry `nodeId`.
  * @returns {object[]} Findings in source order.
  */
 export function analyzeColors(context) {
@@ -754,7 +760,8 @@ export function analyzeColors(context) {
   const collector = createCollector(model);
   canonicalUnresolved(model, collector);
 
-  model.target.stylesheets.forEach((sheet, sheetIndex) => {
+  model.sources.forEach((sheet, sheetIndex) => {
+    collector.nodeId = sheet.nodeId ?? null;
     for (const declaration of sheet.declarations ?? []) {
       if (isDescriptor(declaration)) continue;
       const record = { prop: declaration.prop, value: declaration.value, source: pointOf(declaration, sheet) };
@@ -807,13 +814,14 @@ export function inventoryColors(context) {
   }
 
   const literals = [];
-  model.target.stylesheets.forEach((sheet) => {
+  model.sources.forEach((sheet) => {
     for (const declaration of sheet.declarations ?? []) {
       if (isDescriptor(declaration) || (!declaration.custom && !isColorProperty(declaration.prop))) continue;
       if (declaration.custom && names.has(declaration.prop)) continue;
       for (const literal of scanLiterals(declaration.value).literals) {
         literals.push({
           selector: declaration.selector,
+          nodeId: declaration.nodeId ?? null,
           property: declaration.prop,
           authored: literal.authored,
           serialized: literal.serialized,

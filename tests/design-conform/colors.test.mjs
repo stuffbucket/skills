@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { Buffer } from "node:buffer";
+import { readFile as fsReadFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -10,6 +12,7 @@ import {
   loadDesignContract,
 } from "../../plugins/stuffbucket/skills/design-conform/scripts/lib/design-loader.mjs";
 import { loadTarget } from "../../plugins/stuffbucket/skills/design-conform/scripts/lib/document-loader.mjs";
+import { nodeId, queryAll } from "../../plugins/stuffbucket/skills/design-conform/scripts/lib/dom-utils.mjs";
 import {
   collectRootTokens,
   resolveToken,
@@ -54,9 +57,10 @@ function assertActionable(finding) {
     assert.equal(typeof finding[field], "string", `${finding.rule} ${field}`);
     assert.ok(finding[field].length > 0, `${finding.rule} ${field}`);
   }
-  for (const field of ["findingId", "change", "nodeId", "component"]) {
+  for (const field of ["findingId", "change", "component"]) {
     assert.equal(finding[field], null, `${finding.rule} ${field}`);
   }
+  assert.ok(finding.nodeId === null || /^n\d+$/.test(finding.nodeId), `${finding.rule} nodeId`);
   assert.ok("expected" in finding && "scheme" in finding && "selector" in finding && "token" in finding);
   assert.equal(typeof finding.actual.value, "string", `${finding.rule} actual.value`);
   assert.equal(typeof finding.actual.source.file, "string", `${finding.rule} actual.source.file`);
@@ -482,4 +486,104 @@ html { --h: #666666; }
     unavailable: [{ href: "print.css", conditions: { media: "print", supports: null, layer: null } }],
   });
   assert.equal(resolveToken(printOnly, "--ok", "light").status, "resolved");
+});
+
+test("applies configured dark theme selectors from the design contract", async () => {
+  const virtualContract = fixture("theme", ".design-conform.json");
+  const virtualTokens = fixture("theme", "tokens.css");
+  const tokens = ':root { --color-bg: #ffffff; --color-fg: #111111; }\n[data-theme="dark"] { --color-bg: #111111; --color-fg: #f5f5f5; }\n';
+  const contract = {
+    schemaVersion: 1,
+    name: "Theme selectors",
+    themes: ["light", "dark"],
+    sources: [{ id: "core-colors", role: "canonical", type: "css", path: "tokens.css", domains: ["color"] }],
+    tokenPatterns: { color: ["--color-*"] },
+    themeSelectors: { dark: ['[data-theme="dark"]'] },
+  };
+  const load = (value) =>
+    loadDesignContract(virtualContract, {
+      readFile: async (file) => Buffer.from(file === virtualTokens ? tokens : JSON.stringify(value)),
+    });
+
+  const configured = await load(contract);
+  assert.deepEqual(configured.themeSelectors, { dark: ['[data-theme="dark"]'] });
+  const { findings } = await analyze("theme.html", { design: configured });
+  findings.forEach(assertActionable);
+  assert.deepEqual(
+    byRule(findings, "colors/token-value-drift").map((finding) => [finding.token, finding.scheme, finding.selector, finding.actual.value, finding.expected.value]),
+    [["--color-bg", "dark", '[data-theme="dark"]', "#000000", "#111111"]],
+    "the configured selector supplies both the canonical and the target dark value",
+  );
+  assert.deepEqual(byRule(findings, "colors/token-value-drift")[0].expected.source, { file: virtualTokens, line: 2, column: 23 });
+  assert.deepEqual(
+    byRule(findings, "colors/token-bypass").map((finding) => [finding.selector, finding.scheme, finding.token]),
+    [
+      [".x", "light", "--color-fg"],
+      [".x", "dark", "--color-bg"],
+    ],
+  );
+  assert.deepEqual(byRule(findings, "colors/unresolved-value"), []);
+
+  // Control: without the selector map the same rule may match the root, so values are unresolved, not verdicts.
+  const unconfigured = { ...contract };
+  delete unconfigured.themeSelectors;
+  const control = await analyze("theme.html", { design: await load(unconfigured) });
+  assert.deepEqual(byRule(control.findings, "colors/token-value-drift"), []);
+  assert.deepEqual(byRule(control.findings, "colors/token-bypass"), []);
+  assert.ok(byRule(control.findings, "colors/unresolved-value").length > 0);
+});
+
+test("analyzes inline style attribute colors with node provenance", async () => {
+  const conformance = await analyze("inline.html");
+  conformance.findings.forEach(assertActionable);
+  const { target } = conformance;
+  const html = fixture("site", "inline.html");
+  const lead = nodeId(queryAll(target.document, "p.lead")[0]);
+  const local = nodeId(queryAll(target.document, "div.local")[0]);
+  const summary = (findings) =>
+    findings.map((finding) => [finding.rule, finding.scheme, finding.nodeId, finding.selector, finding.token, finding.actual.value]);
+
+  assert.deepEqual(summary(conformance.findings), [
+    ["colors/token-bypass", "light", lead, "html > body > p", "--color-fg", "#111111"],
+    ["colors/token-bypass", "dark", lead, "html > body > p", "--color-bg", "#111111"],
+    ["colors/missing-reference", null, lead, "html > body > p", "--color-nope", "var(--color-nope)"],
+    ["colors/undeclared-token", null, local, "html > body > div", "--color-local", "#ff9900"],
+    ["colors/invalid-color", null, local, "html > body > div", null, "#ggg"],
+  ]);
+  const bypass = conformance.findings[0];
+  assert.equal(bypass.actual.source.file, html);
+  assert.equal(bypass.actual.source.line, 9);
+  assert.equal(bypass.actual.property, "color");
+
+  const discovery = await analyze("inline.html", { design: createDiscoveryDesign() });
+  discovery.findings.forEach(assertActionable);
+  assert.deepEqual(summary(discovery.findings), [
+    ["colors/missing-reference", null, lead, "html > body > p", "--color-nope", "var(--color-nope)"],
+    ["colors/invalid-color", null, local, "html > body > div", null, "#ggg"],
+  ]);
+  const literals = inventoryColors(discovery.context).literals.map((row) => [row.selector, row.nodeId, row.property, row.authored]);
+  assert.deepEqual(literals, [
+    ["html > body > p", lead, "color", "#111111"],
+    ["html > body > div", local, "--color-local", "#ff9900"],
+  ]);
+});
+
+test("withholds color verdicts with unresolved evidence when canonical CSS is malformed", async () => {
+  const broken = await loadDesignContract(contractPath, {
+    readFile: async (file, ...rest) => (file === canonicalCss ? Buffer.from(":root {\n  --color-bg: #ffffff;\n}}\n") : fsReadFile(file, ...rest)),
+  });
+  assert.ok(broken.themes.every((theme) => theme.authority.color.status === "blocked"));
+
+  const { findings } = await analyze("bypass.html", { design: broken });
+  findings.forEach(assertActionable);
+  for (const rule of VERDICT_RULES) {
+    assert.deepEqual(byRule(findings, rule), [], `${rule} needs canonical authority`);
+  }
+  const unresolved = byRule(findings, "colors/unresolved-value");
+  assert.equal(unresolved.length, 1);
+  assert.equal(unresolved[0].evidence, "unresolved");
+  assert.equal(unresolved[0].scheme, null);
+  assert.equal(unresolved[0].actual.source.file, canonicalCss);
+  assert.equal(unresolved[0].actual.source.line, 3);
+  assert.match(unresolved[0].message, /could not be parsed/);
 });

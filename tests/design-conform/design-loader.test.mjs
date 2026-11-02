@@ -231,6 +231,53 @@ test("creates discovery mode without inventing canonical tokens", () => {
   assert.deepEqual(design.tokenPatterns, { color: [], typography: [] });
   assert.deepEqual(design.typography, { status: "not-configured", families: [] });
   assert.deepEqual(design.components, []);
+  assert.deepEqual(design.themeSelectors, {});
   assert.deepEqual(design.diagnostics, []);
   assert.ok(Object.isFrozen(design));
+});
+
+test("preserves configured theme selectors and rejects malformed selector maps", async () => {
+  const contractPath = "/virtual/.design-conform.json";
+  const base = {
+    schemaVersion: 1,
+    name: "Themes",
+    themes: ["light", "dark"],
+    sources: [{ id: "core", role: "canonical", type: "inline", domains: ["color"], tokens: { "--color-a": "#000" } }],
+  };
+  const load = (contract) =>
+    loadDesignContract(contractPath, { readFile: async () => Buffer.from(JSON.stringify(contract)) });
+
+  const configured = await load({ ...base, themeSelectors: { dark: [':root[data-theme="dark"]', ".theme-dark"] } });
+  assert.deepEqual(configured.themeSelectors, { dark: [':root[data-theme="dark"]', ".theme-dark"] });
+  assert.ok(Object.isFrozen(configured.themeSelectors.dark));
+  assert.deepEqual(configured.diagnostics, []);
+  const reordered = await load({ themeSelectors: { dark: [':root[data-theme="dark"]', ".theme-dark"] }, ...base });
+  assert.equal(reordered.fingerprint, configured.fingerprint);
+  assert.notEqual((await load(base)).fingerprint, configured.fingerprint, "selectors are part of the design fingerprint");
+
+  assert.deepEqual((await load(base)).themeSelectors, {}, "absent selectors default to an empty map");
+  assert.deepEqual((await loadDesignContract(validContract)).themeSelectors, {});
+
+  for (const themeSelectors of [{ sepia: [".sepia"] }, { dark: [] }, { dark: [".a", ".a"] }, { dark: [""] }, { dark: ".a" }]) {
+    await assert.rejects(load({ ...base, themeSelectors }), { code: "DESIGN_CONTRACT_INVALID" }, JSON.stringify(themeSelectors));
+  }
+});
+
+test("blocks a domain whose canonical CSS cannot be parsed", async () => {
+  const snapshot = await loadDesignContract(validContract, {
+    readFile: async (file, ...rest) => (file === validTokens ? Buffer.from(":root {\n  --color-bg: #fff;\n}}\n") : fsReadFile(file, ...rest)),
+  });
+  assert.deepEqual(
+    snapshot.diagnostics.map(({ severity, code, domain, theme, sourceIds }) => ({ severity, code, domain, theme, sourceIds })),
+    [{ severity: "error", code: "source-unparseable", domain: "color", theme: null, sourceIds: ["core-colors"] }],
+  );
+  for (const theme of snapshot.themes) {
+    assert.equal(theme.authority.color.status, "blocked", theme.name);
+    assert.equal(theme.authority.typography.status, "canonical", theme.name);
+  }
+  const source = snapshot.sources.find(({ id }) => id === "core-colors");
+  assert.equal(source.status, "loaded", "the text is still available as evidence");
+  assert.equal(source.parseError.line, 3);
+  assert.equal(typeof source.parseError.message, "string");
+  assert.equal(snapshot.sources.find(({ id }) => id === "core-typography").parseError, null);
 });

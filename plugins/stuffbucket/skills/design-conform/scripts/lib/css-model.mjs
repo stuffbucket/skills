@@ -137,6 +137,50 @@ export function parseStylesheet({ id, text, source = null, offset = null }) {
   return model;
 }
 
+/**
+ * @typedef {Declaration & { inline: true, nodeId: string | null, element: string }} InlineDeclaration
+ * @typedef {{
+ *   id: string, kind: "style-attribute", source: string | null, text: string,
+ *   nodeId: string | null, element: string, selector: string | null, span: SourceSpan | null,
+ *   parsed: boolean, conditions: null, atRules: [], rules: [],
+ *   declarations: InlineDeclaration[], diagnostics: Diagnostic[]
+ * }} StyleAttributeModel
+ */
+
+/**
+ * Parse an element's `style` attribute (a declaration list) once, keeping the
+ * element's node id, a selector path standing in for the element, and spans in
+ * file coordinates. Never throws; malformed text yields `parsed: false`.
+ *
+ * @param {{ id: string, text: string, source?: string | null, offset?: SourcePoint | null,
+ *           nodeId: string | null, element: string, selector: string | null,
+ *           span?: SourceSpan | null }} input
+ * @returns {StyleAttributeModel}
+ */
+export function parseStyleAttribute({ id, text, source = null, offset = null, nodeId, element, selector, span = null }) {
+  const sheet = parseStylesheet({ id, text, source, offset });
+  const declarations = sheet.declarations
+    // A declaration list cannot contain rules or at-rules; ignore anything nested.
+    .filter((declaration) => declaration.selector === null && declaration.context.length === 0)
+    .map((declaration, order) => ({ ...declaration, order, selector, inline: true, nodeId, element }));
+  return {
+    id,
+    kind: "style-attribute",
+    source,
+    text: sheet.text,
+    nodeId,
+    element,
+    selector,
+    span,
+    parsed: sheet.parsed,
+    conditions: null,
+    atRules: [],
+    rules: [],
+    declarations,
+    diagnostics: sheet.diagnostics,
+  };
+}
+
 function skipString(text, index) {
   const quote = text[index];
   let i = index + 1;

@@ -400,6 +400,15 @@ function classifySelector(selector, themes) {
   });
 }
 
+/**
+ * A `style` attribute applies to exactly its element: element-scoped, except
+ * on `<html>`, where it overrides root values without being a `:root` rule.
+ */
+function inlineScopes(declaration) {
+  const text = `style attribute on <${declaration.element}>`;
+  return [{ kind: declaration.element === "html" ? "root-capable" : "descendant", text, specificity: null, schemes: [] }];
+}
+
 // ---- Graph ------------------------------------------------------------------
 
 /** `{ file, line, column }` provenance of a declaration (1-based, null when unknown). */
@@ -507,7 +516,7 @@ export function collectRootTokens(stylesheets, { schemes = SCHEMES, themes = {},
         value: declaration.value,
         important: declaration.important,
         selector: declaration.selector,
-        scopes: classifySelector(declaration.selector, themeSelectors),
+        scopes: declaration.inline ? inlineScopes(declaration) : classifySelector(declaration.selector, themeSelectors),
         applicability: declarationApplicability(sheet, declaration, selected),
         sheetIndex,
         order: declaration.order,
