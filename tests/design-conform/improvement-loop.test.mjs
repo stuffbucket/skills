@@ -95,16 +95,51 @@ function report(findings, overrides = {}) {
     schemaVersion: 1,
     mode: "conformance",
     design: { fingerprint: "sha256:aaaa" },
-    options: { checks: ["markup", "semantics", "colors", "typography"], schemes: ["light", "dark"], identityToken: null },
+    input: { kind: "file", value: "site/index.html" },
+    options: {
+      checks: ["markup", "semantics", "colors", "typography"],
+      schemes: ["light", "dark"],
+      identityToken: null,
+      stylesheets: [],
+    },
     domains: {
       markup: { status: "complete", blockedBy: [] },
       semantics: { status: "complete", blockedBy: [] },
       colors: { status: "complete", blockedBy: [] },
       typography: { status: "complete", blockedBy: [] },
     },
+    capabilities: { incompleteInputs: [] },
     findings: assignFindingIds(findings),
     ...overrides,
   };
+}
+
+/** Copy the improvement fixture's design and `before` site into a fresh scratch directory. */
+function scratchSite(prefix) {
+  const scratch = realpathSync(mkdtempSync(path.join(tmpdir(), prefix)));
+  cpSync(path.join(fixtures, "design"), path.join(scratch, "design"), { recursive: true });
+  cpSync(path.join(fixtures, "before"), path.join(scratch, "site"), { recursive: true });
+  return scratch;
+}
+
+const SITE_ARGS = ["site/index.html", "--design", "design/.design-conform.json", "--checks", "markup,semantics,colors"];
+
+/** Run `args` in `scratch`, save the JSON report as `name`, and return it. */
+async function baseline(scratch, args, name = "before.json") {
+  const result = await run([...args, "--json"], { cwd: scratch });
+  assert.equal(result.code, 0, result.stderr);
+  writeFileSync(path.join(scratch, name), result.stdout);
+  return JSON.parse(result.stdout);
+}
+
+/** Run `args --compare name --json` in `scratch`; assert exit 0 and a schema-valid report. */
+async function runCompared(scratch, args, name = "before.json") {
+  const result = await run([...args, "--compare", name, "--json"], { cwd: scratch });
+  assert.equal(result.code, EXIT.ok, result.stderr);
+  const value = JSON.parse(result.stdout);
+  const { valid, errors } = validateReport(value);
+  assert.ok(valid, JSON.stringify(errors));
+  return value;
 }
 
 // ---------------------------------------------------------------------------
@@ -195,12 +230,15 @@ test("classifies compatible findings as new, unchanged, and resolved", () => {
     result.resolvedFindings.map((entry) => [entry.rule, entry.selector, entry.change, entry.findingId]),
     [["colors/token-bypass", ".button", "resolved", previous.findings[0].findingId]],
   );
+  assert.deepEqual(result.unverifiedFindings, []);
   assert.deepEqual(result.comparisonSummary, {
     baseline: { mode: "conformance", fingerprint: "sha256:aaaa", findings: 2 },
     new: 1,
     unchanged: 1,
     resolved: 1,
+    unverified: 0,
     domainStatusChanges: [],
+    evidenceRegressions: [],
   });
   assert.equal(JSON.stringify({ previous, current }), before, "inputs are not mutated");
 
@@ -209,9 +247,12 @@ test("classifies compatible findings as new, unchanged, and resolved", () => {
 
   // A domain whose status changed is called out, because missing evidence can look like a fix.
   const partial = report([kept], { domains: { ...current.domains, colors: { status: "partial", blockedBy: [] } } });
-  assert.deepEqual(compareReports(partial, previous).comparisonSummary.domainStatusChanges, [
+  const regressedEvidence = compareReports(partial, previous);
+  assert.deepEqual(regressedEvidence.comparisonSummary.domainStatusChanges, [
     { domain: "colors", previous: "complete", current: "partial" },
   ]);
+  assert.deepEqual(regressedEvidence.resolvedFindings, []);
+  assert.deepEqual(regressedEvidence.unverifiedFindings.map((entry) => [entry.rule, entry.change]), [["colors/token-bypass", "unverified"]]);
 
   // Discovery reports compare with discovery reports.
   const discovery = (findings) => report(findings, { mode: "discovery", design: { fingerprint: null } });
@@ -292,6 +333,224 @@ test("rejects comparison across schema versions or design fingerprints", async (
     const compared = JSON.parse(ok.stdout);
     assert.equal(compared.comparisonSummary.unchanged, discoveryPrior.findings.length);
     assert.equal(compared.comparisonSummary.new + compared.comparisonSummary.resolved, 0);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test("rejects comparison across targets, working directories, or supplied stylesheets", async () => {
+  const current = report([finding()]);
+  const reject = (previous, pattern) =>
+    assert.throws(
+      () => compareReports(current, previous),
+      (error) => error instanceof ComparisonError && error.kind === "incompatible" && pattern.test(error.message),
+    );
+  const requirement = /same target, working directory, and supplied stylesheets/;
+  reject({ ...current, input: { ...current.input, value: "other/index.html" } }, requirement);
+  reject({ ...current, options: { ...current.options, stylesheets: ["extra.css"] } }, requirement);
+  // Equivalent spellings of the same supplied stylesheet list are compatible.
+  const spelled = (stylesheets) => report([finding()], { options: { ...current.options, stylesheets } });
+  assert.doesNotThrow(() => compareReports(spelled(["css/extra.css"]), spelled(["./css/extra.css"])));
+  assert.throws(() => compareReports(spelled(["a.css", "b.css"]), spelled(["b.css", "a.css"])), ComparisonError, "cascade order matters");
+
+  const scratch = realpathSync(mkdtempSync(path.join(tmpdir(), "design-conform-inputs-")));
+  try {
+    const prior = path.join(scratch, "prior.json");
+    const priorWithSheet = path.join(scratch, "prior-sheet.json");
+    const SHEET = cliRel("shared", "outside.css");
+    writeFileSync(prior, (await run([CLI_PAGE, "--json"])).stdout);
+    writeFileSync(priorWithSheet, (await run([CLI_PAGE, "--stylesheet", SHEET, "--json"])).stdout);
+
+    const cases = [
+      {
+        name: "different working directory",
+        args: ["fixtures/cli/site/page.html", "--compare", prior],
+        cwd: path.join(repoRoot, "tests", "design-conform"),
+      },
+      { name: "different target", args: [cliRel("site", "many-components.html"), "--compare", prior] },
+      { name: "added stylesheet", args: [CLI_PAGE, "--stylesheet", SHEET, "--compare", prior] },
+      { name: "dropped stylesheet", args: [CLI_PAGE, "--compare", priorWithSheet] },
+    ];
+    for (const entry of cases) {
+      const result = await run(entry.args, { cwd: entry.cwd ?? repoRoot });
+      assert.equal(result.code, EXIT.usage, `${entry.name}: ${result.stderr}`);
+      assert.equal(result.stdout, "", entry.name);
+      assert.match(result.stderr, requirement, entry.name);
+      assert.doesNotMatch(result.stderr, /internal error/, entry.name);
+    }
+    // The same supplied stylesheet compares cleanly.
+    const same = await run([CLI_PAGE, "--stylesheet", SHEET, "--compare", priorWithSheet, "--json"]);
+    assert.equal(same.code, EXIT.ok, same.stderr);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test("never counts findings hidden by lost evidence as resolved", () => {
+  const color = finding({ rule: "colors/token-bypass", selector: ".button", token: "--color-action" });
+  const markup = finding({ domain: "markup", rule: "html/no-dup-id", selector: "html > body > p", actual: { value: "id", source: { file: "a.html", line: 3, column: 1 } } });
+  const previous = report([color, markup]);
+  const domains = (colors) => ({ ...previous.domains, colors });
+  const gap = { code: "stylesheet-unparseable", input: "site/site.css", schemes: ["light", "dark"], domains: ["colors", "typography"], message: "m", findings: 0 };
+  const classify = (current) => {
+    const result = compareReports(current, previous);
+    return {
+      resolved: result.resolvedFindings.map((entry) => entry.rule),
+      unverified: result.unverifiedFindings.map((entry) => [entry.rule, entry.change]),
+      summary: [result.comparisonSummary.resolved, result.comparisonSummary.unverified],
+      regressions: result.comparisonSummary.evidenceRegressions,
+    };
+  };
+
+  // complete -> partial
+  const statusDrop = classify(report([], { domains: domains({ status: "partial", blockedBy: [{ code: "stylesheet-unparseable", scheme: null, message: "m" }] }) }));
+  assert.deepEqual(statusDrop.resolved, ["html/no-dup-id"], "other domains still resolve");
+  assert.deepEqual(statusDrop.unverified, [["colors/token-bypass", "unverified"]]);
+  assert.deepEqual(statusDrop.summary, [1, 1]);
+  assert.equal(statusDrop.regressions.length, 1);
+  assert.equal(statusDrop.regressions[0].domain, "colors");
+  assert.ok(statusDrop.regressions[0].reasons.length > 0);
+
+  // complete -> blocked
+  assert.deepEqual(classify(report([], { domains: domains({ status: "blocked", blockedBy: [] }) })).unverified, [["colors/token-bypass", "unverified"]]);
+
+  // partial -> partial with a new open prerequisite
+  const partialPrior = { ...previous, domains: domains({ status: "partial", blockedBy: [{ code: "stylesheet-unavailable", scheme: "dark", message: "a" }] }) };
+  const partialNow = report([], {
+    domains: domains({
+      status: "partial",
+      blockedBy: [
+        { code: "stylesheet-unavailable", scheme: "dark", message: "a" },
+        { code: "stylesheet-unavailable", scheme: null, message: "b" },
+      ],
+    }),
+  });
+  assert.deepEqual(compareReports(partialNow, partialPrior).unverifiedFindings.map((entry) => entry.rule), ["colors/token-bypass"]);
+  // ... and with exactly the same prerequisites, absence is a resolution.
+  const partialSame = report([], { domains: partialPrior.domains });
+  assert.deepEqual(compareReports(partialSame, partialPrior).resolvedFindings.map((entry) => entry.rule), ["colors/token-bypass", "html/no-dup-id"]);
+
+  // A new incomplete input for the domain is enough on its own.
+  const newGap = classify(report([], { capabilities: { incompleteInputs: [gap] } }));
+  assert.deepEqual(newGap.unverified, [["colors/token-bypass", "unverified"]]);
+  assert.deepEqual(newGap.resolved, ["html/no-dup-id"], "a style-only gap does not hide markup evidence");
+  // An application shell hides every domain.
+  const shell = classify(report([], { capabilities: { incompleteInputs: [{ ...gap, code: "application-shell", input: null, domains: ["markup", "semantics", "colors", "typography"] }] } }));
+  assert.deepEqual(shell.resolved, []);
+  assert.equal(shell.unverified.length, 2);
+
+  // Improved evidence (partial -> complete) does not block resolution.
+  const improved = compareReports(report([]), partialPrior);
+  assert.deepEqual(improved.unverifiedFindings, []);
+  assert.equal(improved.resolvedFindings.length, 2);
+});
+
+test("keeps malformed or unavailable stylesheet regressions out of resolved findings", async () => {
+  // complete -> partial: the stylesheet that held the findings no longer parses.
+  const malformed = scratchSite("design-conform-malformed-");
+  try {
+    const prior = await baseline(malformed, SITE_ARGS);
+    assert.equal(prior.domains.colors.status, "complete");
+    const colorIds = prior.findings.filter((entry) => entry.domain === "colors").map((entry) => entry.findingId);
+    assert.equal(colorIds.length, 2);
+    cpSync(path.join(fixtures, "malformed", "site.css"), path.join(malformed, "site", "site.css"));
+
+    const result = await runCompared(malformed, SITE_ARGS);
+    assert.equal(result.domains.colors.status, "partial");
+    assert.deepEqual(result.resolvedFindings, [], "nothing is claimed fixed");
+    assert.deepEqual(result.unverifiedFindings.map((entry) => entry.findingId), colorIds);
+    assert.ok(result.unverifiedFindings.every((entry) => entry.change === "unverified"));
+    assert.equal(result.comparisonSummary.unverified, 2);
+    assert.equal(result.comparisonSummary.resolved, 0);
+    assert.deepEqual(result.comparisonSummary.evidenceRegressions.map((entry) => entry.domain), ["colors"]);
+    assert.ok(result.findings.some((entry) => entry.domain === "semantics" && entry.change === "unchanged"));
+
+    const text = await run([...SITE_ARGS, "--compare", "before.json"], { cwd: malformed });
+    assert.match(text.stdout, /Comparison: 0 new, 1 unchanged, 0 resolved, 2 unverified/);
+    assert.match(text.stdout, /Unverified findings \(2\)/);
+  } finally {
+    rmSync(malformed, { recursive: true, force: true });
+  }
+
+  // partial -> partial: an already-partial run loses another (optional) stylesheet.
+  const unavailable = scratchSite("design-conform-unavailable-");
+  try {
+    cpSync(path.join(fixtures, "evidence"), path.join(unavailable, "site"), { recursive: true });
+    const args = ["site/evidence.html", ...SITE_ARGS.slice(1)];
+    const prior = await baseline(unavailable, args);
+    assert.equal(prior.domains.colors.status, "partial");
+    const theme = prior.findings.find((entry) => entry.actual.source.file === "site/theme.css");
+    assert.ok(theme, JSON.stringify(prior.findings.map((entry) => entry.actual.source.file)));
+    rmSync(path.join(unavailable, "site", "theme.css"));
+
+    const result = await runCompared(unavailable, args);
+    assert.equal(result.domains.colors.status, "partial");
+    assert.deepEqual(result.comparisonSummary.domainStatusChanges, []);
+    assert.deepEqual(result.resolvedFindings, []);
+    assert.deepEqual(result.unverifiedFindings.map((entry) => entry.findingId), [theme.findingId]);
+    assert.ok(result.findings.filter((entry) => entry.domain === "colors").every((entry) => entry.change === "unchanged"));
+  } finally {
+    rmSync(unavailable, { recursive: true, force: true });
+  }
+});
+
+test("pairs same-key occurrences by their facts before falling back to order", async () => {
+  const occurrence = (value, line) =>
+    finding({ message: `color: ${value} is not a canonical color value`, actual: { value, resolved: value, property: "color", source: { file: "site/site.css", line, column: 3 } } });
+  const id = createFindingId(occurrence("#ff9900", 1));
+
+  // The first of two same-key occurrences is fixed: the survivor keeps its own ID.
+  const previous = report([occurrence("#ff9900", 10), occurrence("#00ff00", 11)]);
+  assert.deepEqual(previous.findings.map((entry) => entry.findingId), [id, `${id}-2`]);
+  const firstFixed = compareReports(report([occurrence("#00ff00", 10)]), previous);
+  assert.deepEqual(firstFixed.findings.map((entry) => [entry.actual.value, entry.findingId, entry.change]), [["#00ff00", `${id}-2`, "unchanged"]]);
+  assert.deepEqual(firstFixed.resolvedFindings.map((entry) => [entry.actual.value, entry.findingId]), [["#ff9900", id]]);
+
+  // A new same-key occurrence gets an unused suffix, never a surviving one.
+  const added = compareReports(report([occurrence("#00ff00", 9), occurrence("#123456", 10), occurrence("#ff9900", 11)]), previous);
+  assert.deepEqual(added.findings.map((entry) => [entry.actual.value, entry.findingId, entry.change]), [
+    ["#00ff00", `${id}-2`, "unchanged"],
+    ["#123456", `${id}-3`, "new"],
+    ["#ff9900", id, "unchanged"],
+  ]);
+  assert.deepEqual(added.resolvedFindings, []);
+
+  // A changed value with no exact partner still pairs with the leftover occurrence, like a single finding would.
+  const edited = compareReports(report([occurrence("#00ff00", 10), occurrence("#abcdef", 11)]), previous);
+  assert.deepEqual(edited.findings.map((entry) => [entry.findingId, entry.change]), [
+    [`${id}-2`, "unchanged"],
+    [id, "unchanged"],
+  ]);
+  assert.deepEqual(edited.resolvedFindings, []);
+
+  // True exact tie: identical facts at two lines; removing one resolves exactly one, deterministically.
+  const tie = report([occurrence("#ff9900", 10), occurrence("#ff9900", 20)]);
+  const oneLeft = compareReports(report([occurrence("#ff9900", 15)]), tie);
+  assert.deepEqual(oneLeft.findings.map((entry) => [entry.findingId, entry.change]), [[id, "unchanged"]]);
+  assert.deepEqual(oneLeft.resolvedFindings.map((entry) => entry.findingId), [`${id}-2`]);
+  assert.deepEqual(compareReports(report([occurrence("#ff9900", 15)]), tie), oneLeft);
+  const bothMoved = compareReports(report([occurrence("#ff9900", 30), occurrence("#ff9900", 40)]), tie);
+  assert.deepEqual(bothMoved.findings.map((entry) => [entry.findingId, entry.change]), [
+    [id, "unchanged"],
+    [`${id}-2`, "unchanged"],
+  ]);
+
+  // End to end: fixing the first of two declarations in one rule keeps the second's ID.
+  const scratch = scratchSite("design-conform-pairing-");
+  try {
+    const css = (first) => `:root {\n  --color-fg: #111111;\n  --color-action: #0b5fff;\n}\n\n.card {\n${first}  color: #00ff00;\n}\n`;
+    writeFileSync(path.join(scratch, "site", "site.css"), css("  color: #ff9900;\n"));
+    const prior = await baseline(scratch, SITE_ARGS);
+    const offDesign = prior.findings.filter((entry) => entry.rule === "colors/off-design");
+    assert.deepEqual(offDesign.map((entry) => entry.actual.value), ["#ff9900", "#00ff00"]);
+    assert.equal(offDesign[1].findingId, `${offDesign[0].findingId}-2`);
+
+    writeFileSync(path.join(scratch, "site", "site.css"), css(""));
+    const result = await runCompared(scratch, SITE_ARGS);
+    const survivor = result.findings.find((entry) => entry.rule === "colors/off-design");
+    assert.deepEqual([survivor.actual.value, survivor.findingId, survivor.change], ["#00ff00", offDesign[1].findingId, "unchanged"]);
+    assert.deepEqual(result.resolvedFindings.map((entry) => [entry.actual.value, entry.findingId]), [["#ff9900", offDesign[0].findingId]]);
+    assert.equal(new Set(result.findings.map((entry) => entry.findingId)).size, result.findings.length);
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }

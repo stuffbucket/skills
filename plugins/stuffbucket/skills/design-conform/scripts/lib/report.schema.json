@@ -17,6 +17,7 @@
     "comparisonSummary",
     "findings",
     "resolvedFindings",
+    "unverifiedFindings",
     "inventories",
     "components"
   ],
@@ -322,7 +323,7 @@
       }
     },
     "resolvedFindings": {
-      "description": "Findings of the compared report whose findingId is absent from this run, in deterministic order; null when no report was compared.",
+      "description": "Findings of the compared report with no paired occurrence in this run, whose domain evidence did not regress, in deterministic order; null when no report was compared.",
       "anyOf": [
         {
           "type": "null"
@@ -331,6 +332,20 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/resolvedFinding"
+          }
+        }
+      ]
+    },
+    "unverifiedFindings": {
+      "description": "Findings of the compared report with no paired occurrence in this run whose domain evidence regressed (status, open prerequisites, or new incomplete inputs); they are not counted as resolved. Null when no report was compared.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/unverifiedFinding"
           }
         }
       ]
@@ -428,6 +443,9 @@
           "resolvedFindings": {
             "type": "null"
           },
+          "unverifiedFindings": {
+            "type": "null"
+          },
           "findings": {
             "type": "array",
             "items": {
@@ -445,6 +463,9 @@
         "type": "object",
         "properties": {
           "resolvedFindings": {
+            "type": "array"
+          },
+          "unverifiedFindings": {
             "type": "array"
           },
           "findings": {
@@ -1077,11 +1098,12 @@
           ]
         },
         "change": {
-          "description": "null when no report was compared; 'new' or 'unchanged' for current findings, 'resolved' in resolvedFindings.",
+          "description": "null when no report was compared; 'new' or 'unchanged' for current findings, 'resolved' in resolvedFindings, 'unverified' in unverifiedFindings.",
           "enum": [
             "new",
             "unchanged",
             "resolved",
+            "unverified",
             null
           ]
         },
@@ -1218,6 +1240,21 @@
         }
       ]
     },
+    "unverifiedFinding": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/finding"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "change": {
+              "const": "unverified"
+            }
+          }
+        }
+      ]
+    },
     "comparisonSummary": {
       "type": "object",
       "additionalProperties": false,
@@ -1226,7 +1263,9 @@
         "new",
         "unchanged",
         "resolved",
-        "domainStatusChanges"
+        "unverified",
+        "domainStatusChanges",
+        "evidenceRegressions"
       ],
       "properties": {
         "baseline": {
@@ -1268,8 +1307,38 @@
           "type": "integer",
           "minimum": 0
         },
+        "unverified": {
+          "description": "Absent previous findings in domains whose evidence regressed; never counted as resolved.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "evidenceRegressions": {
+          "description": "Selected domains whose evidence may have shrunk since the compared report, with the reasons.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "domain",
+              "reasons"
+            ],
+            "properties": {
+              "domain": {
+                "$ref": "#/definitions/domain"
+              },
+              "reasons": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        },
         "domainStatusChanges": {
-          "description": "Selected domains whose status differs from the compared report; resolved findings there may reflect missing evidence rather than fixes.",
+          "description": "Selected domains whose status differs from the compared report.",
           "type": "array",
           "items": {
             "type": "object",

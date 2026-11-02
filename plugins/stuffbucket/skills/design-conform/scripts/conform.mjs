@@ -5,13 +5,14 @@
 // `.design-conform.json` design contract, and reports markup, semantic, color,
 // and typography findings. Nothing in the target is executed and no browser is
 // launched. With --compare, findings are classified against an earlier report
-// as new, unchanged, or resolved. Findings never change the exit status:
+// as new, unchanged, resolved, or unverified. Findings never change the exit status:
 //
 //   0  analysis completed (with or without findings)
 //   1  operational failure: unreadable target, design contract, required
 //      stylesheet, or comparison report (unreadable, not JSON, or schema-invalid)
 //   2  invalid arguments, including a comparison report that cannot be compared
-//      (schema version, design fingerprint, mode, or analysis options differ)
+//      (schema version, design fingerprint, mode, analysis options, target,
+//      working directory, or supplied stylesheets differ)
 //   3  internal failure, including a report that violates its JSON schema
 import { readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
@@ -54,9 +55,11 @@ export const USAGE = `usage: node conform.mjs <file-or-url> [options]
   --identity-token <name>  report background use of this color token (e.g. color-brand)
   --discover-components    include component candidates and suggested contract mappings
   --stylesheet <input>     extra stylesheet file or URL to analyze; repeatable
-  --compare <report.json>  classify findings against an earlier --json report
-                           (same design fingerprint, --checks, --schemes, and
-                           --identity-token; run from the same directory)
+  --compare <report.json>  classify findings against an earlier --json report as
+                           new, unchanged, resolved, or unverified (lost evidence);
+                           requires the same target, working directory, --stylesheet
+                           inputs, design fingerprint, --checks, --schemes, and
+                           --identity-token
   --json                   print the versioned JSON report
   -h, --help               show this help
 
@@ -195,6 +198,8 @@ export async function buildReport(options, { cwd = process.cwd(), fetchImpl = gl
         options: { checks: options.checks, schemes: options.schemes, identityToken: options.identityToken },
       },
       previous,
+      // The public target and stylesheet spellings are known only after collection.
+      { inputs: false },
     );
   }
   const target = await loadTarget(resolveInput(options.input), {

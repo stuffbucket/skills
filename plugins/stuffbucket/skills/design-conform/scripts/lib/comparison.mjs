@@ -16,12 +16,17 @@ import path from "node:path";
  *   impact, and recommendation are excluded, so moving a declaration keeps its
  *   ID while changing what it targets changes the ID. Findings that share a
  *   semantic key get ordinal suffixes (`-2`, `-3`) in report order.
- * - `compareReports`: classifies current findings as `new` or `unchanged` and
- *   lists previous findings that are absent as `resolvedFindings`, after
- *   checking that the two reports are comparable.
+ * - `compareReports`: after checking that the reports are comparable (schema
+ *   version, mode, design fingerprint, analysis options, target, and supplied
+ *   stylesheets), pairs same-key occurrences by their facts (then by order),
+ *   classifies current findings as `new` or `unchanged`, and lists absent
+ *   previous findings as `resolvedFindings`, or as `unverifiedFindings` when
+ *   evidence for their domain regressed (status, open prerequisites, or new
+ *   incomplete inputs). Lost evidence never counts as a fix.
  *
  * Source paths in IDs are the report's public paths (relative to the run's
- * working directory), so compared runs must use the same working directory.
+ * working directory), so compared runs must use the same working directory;
+ * the target check enforces it.
  */
 
 /** Report schema version; finding IDs are namespaced by it. `report.mjs` re-exports it. */
@@ -309,13 +314,17 @@ export function assignFindingIds(findings) {
 
 const sameList = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const describeMode = (report) => (report.design?.fingerprint === null || report.mode === "discovery" ? "discovery" : `design fingerprint ${report.design.fingerprint}`);
+const INPUT_REQUIREMENT = "comparison requires the same target, working directory, and supplied stylesheets";
 
 /**
  * Throw a `ComparisonError` unless `previous` can be compared with a run
  * described by `current` (a report, or the subset `{ schemaVersion, mode,
  * design: { fingerprint }, options: { checks, schemes, identityToken } }`).
+ * With `inputs` (the default), the public target (`input.value`, which is
+ * relative to the working directory) and the normalized supplied stylesheets
+ * must match exactly too; pass `{ inputs: false }` before the target is known.
  */
-export function assertComparable(current, previous) {
+export function assertComparable(current, previous, { inputs = true } = {}) {
   if (previous?.schemaVersion !== current.schemaVersion) {
     throw new ComparisonError(
       `cannot compare a report with schema version ${previous?.schemaVersion} to schema version ${current.schemaVersion}`,
@@ -349,26 +358,162 @@ export function assertComparable(current, previous) {
       );
     }
   }
+  if (!inputs) return;
+  const previousTarget = previous.input?.value ?? null;
+  const currentTarget = current.input?.value ?? null;
+  if (previousTarget !== currentTarget) {
+    throw new ComparisonError(
+      `cannot compare reports of different targets (previous ${JSON.stringify(previousTarget)}, current ${JSON.stringify(currentTarget)}); ` +
+        INPUT_REQUIREMENT,
+    );
+  }
+  const sheets = (report) => (report.options?.stylesheets ?? []).map(normalizeSourcePath);
+  if (!sameList(sheets(current), sheets(previous))) {
+    throw new ComparisonError(
+      `cannot compare runs with different supplied stylesheets (previous ${JSON.stringify(sheets(previous))}, ` +
+        `current ${JSON.stringify(sheets(current))}); ${INPUT_REQUIREMENT}`,
+    );
+  }
 }
+
+// ---- Occurrence pairing ---------------------------------------------------------
+
+const ID_PATTERN = /^(v[0-9]+-[0-9a-f]{16})(?:-[1-9][0-9]*)?$/;
+const baseOf = (id) => ID_PATTERN.exec(id)?.[1] ?? id;
+
+/** Facts that tell same-key occurrences apart without using their position. */
+const occurrenceSignature = (finding) =>
+  JSON.stringify([
+    finding.actual?.value ?? null,
+    finding.actual?.resolved ?? null,
+    finding.expected?.value ?? null,
+    finding.expected?.resolved ?? null,
+    finding.message ?? null,
+  ]);
+
+/**
+ * Pair current with previous findings inside each semantic-key group.
+ * 1. Equal occurrence signatures pair first, each side in report order.
+ * 2. Leftovers pair in report order (a changed value keeps its identity, as
+ *    it would for a single occurrence).
+ * 3. Remaining current findings are new and get the lowest ordinal that no
+ *    previous finding in the group used, so a resolved ID is never reused.
+ * @returns {{ ids: string[], matched: (number | null)[] }} the current IDs and
+ *   each current finding's previous partner index (null when new).
+ */
+function pairOccurrences(currentFindings, previousFindings) {
+  const groups = new Map();
+  const groupOf = (id) => {
+    const base = baseOf(id);
+    if (!groups.has(base)) groups.set(base, { current: [], previous: [] });
+    return groups.get(base);
+  };
+  currentFindings.forEach((finding, index) => groupOf(finding.findingId).current.push(index));
+  previousFindings.forEach((finding, index) => groupOf(finding.findingId).previous.push(index));
+
+  const ids = currentFindings.map((finding) => finding.findingId);
+  const matched = currentFindings.map(() => null);
+  for (const [base, group] of groups) {
+    const open = [...group.previous];
+    const pair = (currentIndex, previousIndex) => {
+      matched[currentIndex] = previousIndex;
+      ids[currentIndex] = previousFindings[previousIndex].findingId;
+    };
+    const unpaired = [];
+    for (const currentIndex of group.current) {
+      const signature = occurrenceSignature(currentFindings[currentIndex]);
+      const position = open.findIndex((previousIndex) => occurrenceSignature(previousFindings[previousIndex]) === signature);
+      if (position >= 0) pair(currentIndex, open.splice(position, 1)[0]);
+      else unpaired.push(currentIndex);
+    }
+    const fresh = [];
+    for (const currentIndex of unpaired) {
+      if (open.length > 0) pair(currentIndex, open.shift());
+      else fresh.push(currentIndex);
+    }
+    const used = new Set(group.previous.map((previousIndex) => previousFindings[previousIndex].findingId));
+    let ordinal = 1;
+    for (const currentIndex of fresh) {
+      let id;
+      do {
+        id = ordinal === 1 ? base : `${base}-${ordinal}`;
+        ordinal += 1;
+      } while (used.has(id));
+      used.add(id);
+      ids[currentIndex] = id;
+    }
+  }
+  return { ids, matched };
+}
+
+// ---- Evidence regressions -------------------------------------------------------
+
+const prerequisiteKey = (entry) => JSON.stringify([entry.code, entry.scheme ?? null, entry.message]);
+const gapKey = (gap) => JSON.stringify([gap.code, gap.input ?? null, [...(gap.schemes ?? [])].sort()]);
+
+/**
+ * Selected domains whose evidence may have shrunk since the previous run: the
+ * status changed to anything but `complete`, an open prerequisite appeared, or
+ * a new incomplete input affects the domain. Conservative by design: absent
+ * previous findings there are unverified, never resolved.
+ * @returns {{ domain: string, reasons: string[] }[]}
+ */
+function evidenceRegressions(current, previous) {
+  const priorGaps = new Set((previous.capabilities?.incompleteInputs ?? []).map(gapKey));
+  const regressions = [];
+  for (const [domain, now] of Object.entries(current.domains ?? {})) {
+    const before = previous.domains?.[domain];
+    const reasons = [];
+    if (!before) {
+      reasons.push(`the compared report has no ${domain} status`);
+    } else {
+      // Any move to a non-complete status may hide evidence (even blocked -> partial).
+      if (now.status !== before.status && now.status !== "complete") {
+        reasons.push(`status changed from ${before.status} to ${now.status}`);
+      }
+      const priorOpen = new Set((before.blockedBy ?? []).map(prerequisiteKey));
+      for (const entry of now.blockedBy ?? []) {
+        if (!priorOpen.has(prerequisiteKey(entry))) {
+          reasons.push(`new open prerequisite ${entry.code} [${entry.scheme ?? "all schemes"}]: ${entry.message}`);
+        }
+      }
+    }
+    for (const gap of current.capabilities?.incompleteInputs ?? []) {
+      if (!(gap.domains ?? []).includes(domain) || priorGaps.has(gapKey(gap))) continue;
+      reasons.push(`new incomplete input ${gap.code}${gap.input ? ` ${gap.input}` : ""} [${(gap.schemes ?? []).join(", ")}]`);
+    }
+    if (reasons.length > 0) regressions.push({ domain, reasons: [...new Set(reasons)] });
+  }
+  return regressions;
+}
+
+// ---- Comparison -----------------------------------------------------------------
+
+const copyAs = (finding, change) => ({ ...JSON.parse(JSON.stringify(finding)), change });
 
 /**
  * Compare a current report with a previous one.
- * @returns {{ findings: object[], resolvedFindings: object[], comparisonSummary: object }}
- *   `findings` are the current findings in their order with `change` set;
- *   `resolvedFindings` are previous findings absent now, in previous order.
+ * @returns {{ findings: object[], resolvedFindings: object[], unverifiedFindings: object[], comparisonSummary: object }}
+ *   `findings` are the current findings in their order with `change` set and
+ *   IDs carried over from paired previous occurrences. Previous findings that
+ *   are absent now are `resolvedFindings`, unless evidence for their domain
+ *   regressed, in which case they are `unverifiedFindings`; both keep previous order.
  * @throws {ComparisonError} when the reports are not comparable.
  */
 export function compareReports(current, previous) {
   assertComparable(current, previous);
-  const previousIds = new Set(previous.findings.map((finding) => finding.findingId));
-  const currentIds = new Set(current.findings.map((finding) => finding.findingId));
-  const findings = current.findings.map((finding) => ({
+  const { ids, matched } = pairOccurrences(current.findings, previous.findings);
+  const findings = current.findings.map((finding, index) => ({
     ...finding,
-    change: previousIds.has(finding.findingId) ? "unchanged" : "new",
+    findingId: ids[index],
+    change: matched[index] === null ? "new" : "unchanged",
   }));
-  const resolvedFindings = previous.findings
-    .filter((finding) => !currentIds.has(finding.findingId))
-    .map((finding) => ({ ...JSON.parse(JSON.stringify(finding)), change: "resolved" }));
+  const paired = new Set(matched.filter((index) => index !== null));
+  const absent = previous.findings.filter((_, index) => !paired.has(index));
+  const regressions = evidenceRegressions(current, previous);
+  const hidden = new Set(regressions.map((entry) => entry.domain));
+  const resolvedFindings = absent.filter((finding) => !hidden.has(finding.domain)).map((finding) => copyAs(finding, "resolved"));
+  const unverifiedFindings = absent.filter((finding) => hidden.has(finding.domain)).map((finding) => copyAs(finding, "unverified"));
   const domainStatusChanges = Object.keys(current.domains ?? {})
     .filter((domain) => previous.domains?.[domain] && previous.domains[domain].status !== current.domains[domain].status)
     .map((domain) => ({ domain, previous: previous.domains[domain].status, current: current.domains[domain].status }));
@@ -376,12 +521,15 @@ export function compareReports(current, previous) {
   return {
     findings,
     resolvedFindings,
+    unverifiedFindings,
     comparisonSummary: {
       baseline: { mode: previous.mode, fingerprint: previous.design?.fingerprint ?? null, findings: previous.findings.length },
       new: count("new"),
       unchanged: count("unchanged"),
       resolved: resolvedFindings.length,
+      unverified: unverifiedFindings.length,
       domainStatusChanges,
+      evidenceRegressions: regressions,
     },
   };
 }

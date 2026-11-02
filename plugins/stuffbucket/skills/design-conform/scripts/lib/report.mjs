@@ -26,8 +26,10 @@ import { inventoryTypography } from "./typography.mjs";
  * Findings are copied through `projectFinding`, which completes their action
  * metadata (`comparison.mjs` routing). After publishing and sorting, every
  * finding gets a stable semantic `findingId`; when a previous report is given,
- * current findings get `change` (new / unchanged) and absent previous findings
- * are listed in `resolvedFindings`. Analyzers never see identity or comparison.
+ * current findings get `change` (new / unchanged) and IDs paired with previous
+ * occurrences, and absent previous findings are listed in `resolvedFindings`
+ * or, when evidence for their domain regressed, `unverifiedFindings`.
+ * Analyzers never see identity or comparison.
  */
 
 export { REPORT_SCHEMA_VERSION };
@@ -416,6 +418,7 @@ export function collectReport(context, findings, { previous = null } = {}) {
     comparisonSummary: null,
     findings: findings.map(projectFinding),
     resolvedFindings: null,
+    unverifiedFindings: null,
     inventories: inventoriesOf(context),
     components: context.discoverComponents && context.components ? clone(context.components) : null,
   });
@@ -427,6 +430,7 @@ export function collectReport(context, findings, { previous = null } = {}) {
     const comparison = compareReports(report, previous);
     report.findings = comparison.findings;
     report.resolvedFindings = comparison.resolvedFindings.sort(compareFindings);
+    report.unverifiedFindings = comparison.unverifiedFindings.sort(compareFindings);
     report.comparisonSummary = comparison.comparisonSummary;
   }
   report.summary = summarize(report.findings);
@@ -547,14 +551,15 @@ function textComparison(report, lines) {
   const { baseline } = comparison;
   lines.push(
     "",
-    `Comparison: ${comparison.new} new, ${comparison.unchanged} unchanged, ${comparison.resolved} resolved ` +
+    `Comparison: ${comparison.new} new, ${comparison.unchanged} unchanged, ${comparison.resolved} resolved, ${comparison.unverified} unverified ` +
       `(baseline: ${baseline.mode}${baseline.fingerprint ? ` ${baseline.fingerprint}` : ""}, ${plural(baseline.findings, "finding")})`,
   );
   for (const change of comparison.domainStatusChanges) {
-    lines.push(
-      `  Warning: ${change.domain} status changed from ${change.previous} to ${change.current}; ` +
-        "resolved findings in this domain may reflect missing evidence rather than fixes.",
-    );
+    lines.push(`  ${change.domain} status changed from ${change.previous} to ${change.current}`);
+  }
+  for (const regression of comparison.evidenceRegressions) {
+    lines.push(`  Evidence regressed for ${regression.domain}; its absent findings are unverified, not resolved:`);
+    for (const reason of regression.reasons) lines.push(`    - ${reason}`);
   }
 }
 
@@ -572,11 +577,12 @@ function textFindings(report, lines) {
     return;
   }
   textComparison(report, lines);
-  // New first, then unchanged, then resolved.
+  // New first, then unchanged, then resolved; unverified (lost evidence) last.
   const groups = [
     ["New findings", report.findings.filter((finding) => finding.change === "new"), inputs],
     ["Unchanged findings", report.findings.filter((finding) => finding.change === "unchanged"), inputs],
     ["Resolved findings", report.resolvedFindings, []],
+    ["Unverified findings", report.unverifiedFindings, []],
   ];
   for (const [label, findings, groupInputs] of groups) {
     lines.push("", `${label} (${findings.length}):`);
