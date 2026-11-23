@@ -35,7 +35,7 @@
     "check:versions": "node scripts/check-versions.js",
     "bump": "node scripts/bump-version.js",
     "lint": "npm run lint:md && npm run lint:js && npm run lint:json",
-    "lint:md": "markdownlint-cli2 '**/*.md' '#node_modules'",
+    "lint:md": "markdownlint-cli2 '**/*.md' '#node_modules' '#.superpowers'",
     "lint:js": "eslint .",
     "lint:json": "python3 plugins/stuffbucket/skills/skill-creator/scripts/validate_schemas.py",
     "new": "python3 plugins/stuffbucket/skills/skill-creator/scripts/init_skill.py",

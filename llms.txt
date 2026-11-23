@@ -296,6 +296,7 @@ Schema validation: All 3 file(s) valid.
 - `init_skill.py <skill-name> --path <path>` — Skill Initializer - Creates a new skill from template
 - `package_skill.py <path/to/skill-folder> [output-directory]` — Skill Packager - Creates a distributable .skill file of a skill folder
 - `quick_validate.py` — Quick validation script for skills - minimal version
+- `safe_extract_skill.py` — Validate and safely extract a packaged skill archive.
 - `validate_schemas.py [repo-root]` — JSON Schema Validator - Validates marketplace.json and .mcp.json files against schemas
 
 **skill-router:**
