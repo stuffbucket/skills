@@ -89,6 +89,7 @@ jobs:
           SKILL_URL: ${{ steps.parse.outputs.skill_url }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           DEST="plugins/stuffbucket/skills/${SKILL_NAME}"
 
           if [ -d "$DEST" ]; then
@@ -96,32 +97,17 @@ jobs:
             exit 1
           fi
 
-          # Download the .skill file (it's a zip)
-          curl -fSL -o "${SKILL_NAME}.skill" "${SKILL_URL}" \
-            -H "Authorization: token ${GH_TOKEN}"
+          TMP_DIR=$(mktemp -d)
+          trap 'rm -rf "$TMP_DIR"' EXIT
+          ARCHIVE="${TMP_DIR}/${SKILL_NAME}.skill"
 
-          # Verify it's a valid zip
-          if ! unzip -t "${SKILL_NAME}.skill" > /dev/null 2>&1; then
-            echo "::error::Downloaded file is not a valid zip archive"
-            exit 1
-          fi
+          curl --fail --show-error --silent --location \
+            --output "$ARCHIVE" \
+            --header "Authorization: token ${GH_TOKEN}" \
+            "$SKILL_URL"
 
-          # Extract — the .skill zip contains <skill-name>/ as root
-          unzip -q "${SKILL_NAME}.skill" -d /tmp/skill-extract
-
-          # Find the SKILL.md to determine the actual root inside the zip
-          SKILL_MD=$(find /tmp/skill-extract -name SKILL.md -type f | head -1)
-          if [ -z "$SKILL_MD" ]; then
-            echo "::error::No SKILL.md found in the .skill package"
-            exit 1
-          fi
-
-          EXTRACTED_DIR=$(dirname "$SKILL_MD")
-          mkdir -p "$DEST"
-          cp -r "$EXTRACTED_DIR"/* "$DEST"/
-
-          echo "Extracted skill to ${DEST}"
-          ls -la "$DEST"
+          python3 -I plugins/stuffbucket/skills/skill-creator/scripts/safe_extract_skill.py \
+            "$ARCHIVE" "$SKILL_NAME" "$DEST"
 
       - name: Validate skill
         if: steps.parse.outputs.has_attachment == 'true'
