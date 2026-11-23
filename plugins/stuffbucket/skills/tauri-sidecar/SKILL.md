@@ -238,9 +238,8 @@ Options (all produce one file you can drop in `src-tauri/binaries/`):
 | `bun build --compile` | Bun runtime; smaller, faster start |
 | `deno compile`        | Deno runtime                       |
 
-Bun example (the pattern this repo uses for its own proxy sidecar — see
-`scripts/build-sidecar.ts` for a polished version with mtime-based skip,
-git-sha stamping, and dev/CI force flags):
+Bun example (see the `tauri-sidecar-target-triples` skill for a polished
+version with mtime-based skip, git-sha stamping, and dev/CI force flags):
 
 ```sh
 bun build --compile \

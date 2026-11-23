@@ -39,15 +39,13 @@ other tells.
 - Is there visual competition between elements that should have different weights?
 
 ### 3. Information Architecture & Cognitive Load
->
-> *Consult [cognitive-load](references/cognitive-load.md) for the working memory rule and 8-item checklist*
 
 - Is the structure intuitive? Would a new user understand the organization?
 - Is related content grouped logically?
 - Are there too many choices at once? Count visible options at each decision point — if >4, flag it
 - Is the navigation clear and predictable?
 - **Progressive disclosure**: Is complexity revealed only when needed, or dumped on the user upfront?
-- **Run the 8-item cognitive load checklist** from the reference. Report failure count: 0–1 = low (good), 2–3 = moderate, 4+ = critical.
+- **Summarize cognitive load** using the checks in this section. Report failure count: 0–1 = low (good), 2–3 = moderate, 4+ = critical.
 
 ### 4. Emotional Journey
 
@@ -106,10 +104,8 @@ other tells.
 Structure your feedback as a design director would:
 
 ### Design Health Score
->
-> *Consult [heuristics-scoring](references/heuristics-scoring.md)*
 
-Score each of Nielsen's 10 heuristics 0–4. Present as a table:
+Score each of Nielsen's 10 heuristics from 0 (unusable) through 4 (genuinely excellent). Present as a table:
 
 | # | Heuristic | Score | Key Issue |
 | --- | ----------- | ------- | ----------- |
@@ -143,7 +139,7 @@ Highlight 2–3 things done well. Be specific about why they work.
 
 The 3–5 most impactful design problems, ordered by importance.
 
-For each issue, tag with **P0–P3 severity** (consult [heuristics-scoring](references/heuristics-scoring.md) for severity definitions):
+For each issue, tag severity as **P0** blocker, **P1** serious, **P2** moderate, or **P3** minor:
 
 - **[P?] What**: Name the problem clearly
 - **Why it matters**: How this hurts users or undermines goals
@@ -154,12 +150,10 @@ For each issue, tag with **P0–P3 severity** (consult [heuristics-scoring](refe
   /design-arrange, /design-typeset, /design-critique, /design-colorize, /design-overdrive)
 
 ### Persona Red Flags
->
-> *Consult [personas](references/personas.md)*
 
-Auto-select 2–3 personas most relevant to this interface type (use the selection table in the
-reference). If `CLAUDE.md` contains a `## Design Context` section from `teach-impeccable`, also
-generate 1–2 project-specific personas from the audience/brand info.
+Select 2–3 personas relevant to the interface's audience and primary tasks. If `CLAUDE.md` contains
+a `## Design Context` section, also generate 1–2 project-specific personas from the audience and
+brand information.
 
 For each selected persona, walk through the primary user action and list specific red flags found:
 

@@ -49,7 +49,7 @@ Analyze what's weak about the current spatial design:
 
 ## Plan Layout Improvements
 
-Consult the [spatial design reference](references/spatial-design.md) from the frontend-design skill for detailed guidance on grids, rhythm, and container queries.
+Use the `design-frontend` skill when the work needs deeper guidance on grids, rhythm, and container queries.
 
 Create a systematic plan:
 
