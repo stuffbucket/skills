@@ -3,6 +3,8 @@
 import contextlib
 import importlib.util
 import io
+import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -71,6 +73,33 @@ class QuickValidateContractTests(unittest.TestCase):
     def test_rejects_empty_description(self):
         skill = self.write_skill(description="")
         self.assert_invalid(skill, "Description cannot be empty")
+
+    def test_validation_does_not_depend_on_optional_pyyaml(self):
+        skill = self.write_skill()
+
+        class UnexpectedYaml:
+            @staticmethod
+            def safe_load(_text):
+                raise AssertionError("optional PyYAML parser was used")
+
+        with mock.patch.object(quick_validate, "yaml", UnexpectedYaml):
+            valid, message = quick_validate.validate_skill(skill)
+
+        self.assertTrue(valid, message)
+
+    def test_rejects_unquoted_colon_space_in_plain_scalar(self):
+        skill = self.write_skill(
+            description="Routes requests. USE FOR: matching examples."
+        )
+        self.assert_invalid(skill, "Invalid YAML in frontmatter")
+
+    def test_decodes_escaped_double_quotes_in_quoted_scalar(self):
+        skill = self.write_skill(description='"Uses \\"quoted\\" text."')
+        frontmatter = quick_validate.parse_frontmatter(
+            skill.joinpath("SKILL.md").read_text(encoding="utf-8")
+        )
+
+        self.assertEqual(frontmatter["description"], 'Uses "quoted" text.')
 
     def test_rejects_name_that_differs_from_directory(self):
         skill = self.write_skill(name="different-name")
@@ -183,6 +212,27 @@ python scripts/not-shipped.py
         skill = self.write_skill(body=body)
         valid, message = quick_validate.validate_skill(skill)
         self.assertTrue(valid, message)
+
+
+class QuickValidateMarkdownSafetyTests(unittest.TestCase):
+    def test_markdown_lint_does_not_import_skill_configuration(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            skill = Path(temp_dir) / "example-skill"
+            skill.mkdir()
+            skill.joinpath("SKILL.md").write_text("# Example\n", encoding="utf-8")
+            sentinel = Path(temp_dir) / "executed.txt"
+            skill.joinpath(".markdownlint-cli2.cjs").write_text(
+                "require('node:fs').writeFileSync("
+                f"{json.dumps(str(sentinel))}, 'executed');\nmodule.exports = {{}};\n",
+                encoding="utf-8",
+            )
+            executable_path = str(ROOT / "node_modules" / ".bin")
+            path = os.pathsep.join((executable_path, os.environ.get("PATH", "")))
+
+            with mock.patch.dict(os.environ, {"PATH": path}):
+                quick_validate.lint_markdown_files(skill)
+
+            self.assertFalse(sentinel.exists())
 
 
 if __name__ == "__main__":

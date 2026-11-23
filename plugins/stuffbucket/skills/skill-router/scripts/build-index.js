@@ -10,6 +10,13 @@ const path = require('path');
 const ROOT = process.argv[2] || path.join(__dirname, '..', '..', '..', '..', '..');
 const OUTPUT = path.join(__dirname, '..', 'index.json');
 
+function parseScalar(value) {
+  if (value.length < 2 || value[0] !== value.at(-1)) return value;
+  if (value[0] === '"') return JSON.parse(value);
+  if (value[0] === "'") return value.slice(1, -1).replaceAll("''", "'");
+  return value;
+}
+
 function parseFrontmatter(content) {
   if (!content.startsWith('---')) return null;
   const end = content.indexOf('---', 3);
@@ -43,7 +50,7 @@ function parseFrontmatter(content) {
         // Could be start of a list or empty
         inList = true;
       } else {
-        fm[currentKey] = value;
+        fm[currentKey] = parseScalar(value);
         inList = false;
       }
     }

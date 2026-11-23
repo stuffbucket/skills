@@ -16,8 +16,11 @@ except ImportError:
 def _parse_scalar(value):
     """Parse the small scalar subset used by supported frontmatter fields."""
     value = value.strip()
-    if len(value) >= 2 and value[0] == value[-1] and value[0] in ('"', "'"):
-        return value[1:-1]
+    if len(value) >= 2 and value[0] == value[-1]:
+        if value[0] == '"':
+            return value[1:-1].replace(r'\"', '"').replace(r'\\', '\\')
+        if value[0] == "'":
+            return value[1:-1].replace("''", "'")
     if value in ('{}', '[]'):
         return {} if value == '{}' else []
     if value.lower() in ('true', 'false'):
@@ -53,6 +56,8 @@ def parse_frontmatter(text):
         key = key.strip()
         raw_value = raw_value.strip()
         if raw_value:
+            if raw_value[0] not in ('"', "'") and re.search(r':\s', raw_value):
+                return None
             result[key] = _parse_scalar(raw_value)
             index += 1
             continue
@@ -175,19 +180,9 @@ def validate_skill(skill_path):
     if not match:
         return False, "Invalid frontmatter format"
 
-    frontmatter_text = match.group(1)
-
-    if yaml:
-        try:
-            frontmatter = yaml.safe_load(frontmatter_text)
-            if not isinstance(frontmatter, dict):
-                return False, "Frontmatter must be a YAML dictionary"
-        except yaml.YAMLError as e:
-            return False, f"Invalid YAML in frontmatter: {e}"
-    else:
-        frontmatter = parse_frontmatter(content)
-        if frontmatter is None:
-            return False, "Invalid frontmatter format"
+    frontmatter = parse_frontmatter(content)
+    if frontmatter is None:
+        return False, "Invalid YAML in frontmatter"
 
     ALLOWED_PROPERTIES = {'name', 'description', 'license', 'allowed-tools', 'metadata', 'compatibility'}
 
@@ -327,21 +322,16 @@ def lint_markdown_files(skill_path):
     if not md_files:
         return []
 
-    # Find markdownlint-cli2 (direct install or via npx)
-    cmd = None
-    if shutil.which("markdownlint-cli2"):
-        cmd = ["markdownlint-cli2"]
-    elif shutil.which("npx"):
-        cmd = ["npx", "--yes", "markdownlint-cli2"]
-
-    if cmd is None:
-        print("  Warning: markdownlint-cli2 not found. Markdown lint issues may cause CI failures.")
-        print("  Install with: npm i -g markdownlint-cli2")
+    node = shutil.which("node")
+    wrapper = Path(__file__).with_name("safe_markdownlint.mjs")
+    if node is None or not wrapper.is_file():
+        print("  Warning: safe Markdown lint runner not found. Markdown lint issues may cause CI failures.")
+        print("  Install project dependencies with: npm install")
         return []
 
     try:
         result = subprocess.run(
-            cmd + [str(f) for f in md_files],
+            [node, str(wrapper)] + [str(f) for f in md_files],
             capture_output=True, text=True, timeout=60,
         )
         if result.returncode != 0:
@@ -383,11 +373,7 @@ def validate_all_skills(skills_root):
             continue
 
         content = (skill_dir / 'SKILL.md').read_text()
-        match = re.match(r'^---\n(.*?)\n---', content, re.DOTALL)
-        if yaml:
-            frontmatter = yaml.safe_load(match.group(1))
-        else:
-            frontmatter = parse_frontmatter(content)
+        frontmatter = parse_frontmatter(content)
         names.setdefault(frontmatter['name'].strip(), []).append(skill_dir)
 
     for name, directories in sorted(names.items()):

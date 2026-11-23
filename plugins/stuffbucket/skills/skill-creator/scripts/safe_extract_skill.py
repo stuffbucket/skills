@@ -26,6 +26,20 @@ class ArchiveValidationError(ValueError):
     """Raised when an archive is unsafe or does not contain one valid skill root."""
 
 
+MARKDOWNLINT_CONFIG_NAMES = {
+    ".markdownlint-cli2.jsonc",
+    ".markdownlint-cli2.yaml",
+    ".markdownlint-cli2.cjs",
+    ".markdownlint-cli2.mjs",
+    ".markdownlint.jsonc",
+    ".markdownlint.json",
+    ".markdownlint.yaml",
+    ".markdownlint.yml",
+    ".markdownlint.cjs",
+    ".markdownlint.mjs",
+}
+
+
 def _validate_expected_name(expected_name: str) -> None:
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", expected_name):
         raise ArchiveValidationError(
@@ -102,6 +116,10 @@ def _inspect_open_archive(
         raw_names.add(info.filename)
 
         normalized, parts = _normalized_member_name(info)
+        if parts[-1] in MARKDOWNLINT_CONFIG_NAMES:
+            raise ArchiveValidationError(
+                f"Archive contains a forbidden Markdown lint configuration: {info.filename!r}"
+            )
         if normalized in normalized_names:
             raise ArchiveValidationError(
                 "Archive members normalize to the same path: "

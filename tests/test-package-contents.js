@@ -27,21 +27,40 @@ const packOutput = execFileSync(
 const [packResult] = JSON.parse(packOutput);
 const packedFiles = new Set(packResult.files.map((file) => file.path));
 
-const templates = walkFiles(path.join(ROOT, "plugins", "stuffbucket", "skills"))
-  .filter((file) => file.split(path.sep).includes("templates"))
+const skillsRoot = path.join(ROOT, "plugins", "stuffbucket", "skills");
+const resourceDirectories = new Set([
+  "assets",
+  "references",
+  "resources",
+  "rules",
+  "scripts",
+  "templates",
+]);
+const skillResources = walkFiles(skillsRoot)
+  .filter((file) => {
+    const relativeParts = path.relative(skillsRoot, file).split(path.sep);
+    if (relativeParts.includes("__pycache__") || file.endsWith(".pyc")) return false;
+    return (
+      resourceDirectories.has(relativeParts[1]) ||
+      (relativeParts.length === 2 && relativeParts[1] === "AGENTS.md")
+    );
+  })
   .map((file) => path.relative(ROOT, file).split(path.sep).join("/"));
+const templateCount = skillResources.filter((file) =>
+  file.split("/").includes("templates"),
+).length;
 const binTargets = [...new Set(Object.values(packageJson.bin || {}))];
-const missingTemplates = templates.filter((file) => !packedFiles.has(file));
+const missingResources = skillResources.filter((file) => !packedFiles.has(file));
 const missingBins = binTargets.filter((file) => !packedFiles.has(file));
 
-if (templates.length === 0) {
+if (templateCount === 0) {
   console.error("FAIL: no template files found; package coverage test is ineffective");
   process.exit(1);
 }
 
-if (missingTemplates.length > 0 || missingBins.length > 0) {
-  for (const file of missingTemplates) {
-    console.error(`FAIL: template omitted from npm package: ${file}`);
+if (missingResources.length > 0 || missingBins.length > 0) {
+  for (const file of missingResources) {
+    console.error(`FAIL: skill resource omitted from npm package: ${file}`);
   }
   for (const file of missingBins) {
     console.error(`FAIL: executable omitted from npm package: ${file}`);
@@ -50,5 +69,5 @@ if (missingTemplates.length > 0 || missingBins.length > 0) {
 }
 
 console.log(
-  `PASS: npm package includes ${templates.length} templates and ${binTargets.length} executable targets`,
+  `PASS: npm package includes ${skillResources.length} skill resources (${templateCount} templates) and ${binTargets.length} executable targets`,
 );

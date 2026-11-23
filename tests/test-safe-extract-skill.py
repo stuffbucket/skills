@@ -20,6 +20,8 @@ EXTRACTOR = (
     / "safe_extract_skill.py"
 )
 WORKFLOW = ROOT / ".github" / "workflows" / "skill-submission.yml"
+LINT_WORKFLOW = ROOT / ".github" / "workflows" / "lint.yml"
+PUBLISH_WORKFLOW = ROOT / ".github" / "workflows" / "publish.yml"
 MIB = 1024 * 1024
 
 
@@ -83,6 +85,26 @@ class SafeExtractSkillTests(unittest.TestCase):
         self.assertNotIn("unzip -q", workflow)
         self.assertNotIn("find /tmp/skill-extract", workflow)
         self.assertNotIn("cp -r", workflow)
+
+    def test_submission_validation_is_separate_from_write_capabilities(self):
+        workflow = WORKFLOW.read_text(encoding="utf-8")
+        validation_job = workflow.split("  validate-submission:", 1)[1].split(
+            "  publish-result:", 1
+        )[0]
+        publish_job = workflow.split("  publish-result:", 1)[1]
+
+        self.assertIn("permissions:\n      contents: read", validation_job)
+        self.assertIn("persist-credentials: false", validation_job)
+        self.assertIn("npm run validate:one", validation_job)
+        self.assertNotIn("contents: write", validation_job)
+        self.assertIn("contents: write", publish_job)
+        self.assertNotIn("npm run validate:one", publish_job)
+
+    def test_ci_and_publish_workflows_run_the_full_test_suite(self):
+        for workflow_path in (LINT_WORKFLOW, PUBLISH_WORKFLOW):
+            with self.subTest(workflow=workflow_path.name):
+                workflow = workflow_path.read_text(encoding="utf-8")
+                self.assertIn("run: npm test", workflow)
 
     def test_extracts_one_valid_skill_root(self):
         self.write_archive(self.valid_members())
@@ -171,6 +193,28 @@ class SafeExtractSkillTests(unittest.TestCase):
             self.valid_members()
             + [("example-skill/references/pipe", "", fifo_mode)]
         )
+
+    def test_rejects_markdownlint_configuration_files(self):
+        dangerous_names = (
+            ".markdownlint-cli2.jsonc",
+            ".markdownlint-cli2.yaml",
+            ".markdownlint-cli2.cjs",
+            ".markdownlint-cli2.mjs",
+            ".markdownlint.jsonc",
+            ".markdownlint.json",
+            ".markdownlint.yaml",
+            ".markdownlint.yml",
+            ".markdownlint.cjs",
+            ".markdownlint.mjs",
+        )
+        for index, name in enumerate(dangerous_names):
+            with self.subTest(name=name):
+                self.archive = self.root / f"config-{index}.skill"
+                self.destination = self.root / "output" / f"destination-{index}"
+                self.assert_rejected(
+                    self.valid_members()
+                    + [(f"example-skill/references/{name}", "module.exports = {}")]
+                )
 
     def test_rejects_more_than_1000_entries(self):
         members = self.valid_members()[:1]
