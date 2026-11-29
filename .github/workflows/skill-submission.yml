@@ -5,16 +5,23 @@ on:
     types: [opened, edited]
 
 permissions:
-  contents: write
-  issues: write
-  pull-requests: write
+  contents: read
 
 jobs:
-  process-submission:
+  validate-submission:
     if: contains(github.event.issue.labels.*.name, 'new-skill')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      archive_sha256: ${{ steps.download.outputs.archive_sha256 }}
+      has_attachment: ${{ steps.parse.outputs.has_attachment }}
+      skill_name: ${{ steps.parse.outputs.skill_name }}
+      skill_url: ${{ steps.parse.outputs.skill_url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
@@ -34,8 +41,6 @@ jobs:
         with:
           script: |
             const body = context.payload.issue.body || '';
-
-            // Extract skill name from form field
             const nameMatch = body.match(/### Skill name\s*\n+([^\n]+)/);
             const skillName = nameMatch ? nameMatch[1].trim() : '';
 
@@ -43,52 +48,29 @@ jobs:
               core.setFailed('Could not extract skill name from issue');
               return;
             }
-
-            // Validate kebab-case
             if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(skillName)) {
               core.setFailed(`Skill name "${skillName}" is not valid kebab-case`);
               return;
             }
 
-            // Look for .skill file attachment (GitHub renders uploads as markdown links)
             const attachmentMatch = body.match(/\[([^\]]*\.skill)\]\((https:\/\/github\.com\/[^\s)]+)\)/);
             const zipUrl = attachmentMatch ? attachmentMatch[2] : null;
-
-            // Also check for raw URLs to uploaded files
             const rawUrlMatch = !zipUrl && body.match(/(https:\/\/github\.com\/user-attachments\/assets\/[^\s)]+\.skill)/);
             const finalUrl = zipUrl || (rawUrlMatch ? rawUrlMatch[1] : null);
 
-            if (!finalUrl) {
-              // No attachment — just acknowledge the proposal
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: context.issue.number,
-                body: [
-                  '## Skill Proposal Received',
-                  '',
-                  `Skill name: \`${skillName}\``,
-                  '',
-                  'No `.skill` package was attached. To automate PR creation:',
-                  '1. Build your skill locally with `npm run new -- ' + skillName + '`',
-                  '2. Package it with `npm run package -- plugins/stuffbucket/skills/' + skillName + '`',
-                  '3. Edit this issue and attach the `.skill` file',
-                ].join('\n'),
-              });
-              return;
-            }
-
             core.setOutput('skill_name', skillName);
-            core.setOutput('skill_url', finalUrl);
-            core.setOutput('has_attachment', 'true');
+            core.setOutput('has_attachment', finalUrl ? 'true' : 'false');
+            if (finalUrl) core.setOutput('skill_url', finalUrl);
 
       - name: Download and extract skill package
         if: steps.parse.outputs.has_attachment == 'true'
+        id: download
         env:
           SKILL_NAME: ${{ steps.parse.outputs.skill_name }}
           SKILL_URL: ${{ steps.parse.outputs.skill_url }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           DEST="plugins/stuffbucket/skills/${SKILL_NAME}"
 
           if [ -d "$DEST" ]; then
@@ -96,87 +78,131 @@ jobs:
             exit 1
           fi
 
-          # Download the .skill file (it's a zip)
-          curl -fSL -o "${SKILL_NAME}.skill" "${SKILL_URL}" \
-            -H "Authorization: token ${GH_TOKEN}"
+          TMP_DIR=$(mktemp -d)
+          trap 'rm -rf "$TMP_DIR"' EXIT
+          ARCHIVE="${TMP_DIR}/${SKILL_NAME}.skill"
 
-          # Verify it's a valid zip
-          if ! unzip -t "${SKILL_NAME}.skill" > /dev/null 2>&1; then
-            echo "::error::Downloaded file is not a valid zip archive"
-            exit 1
-          fi
+          curl --fail --show-error --silent --location \
+            --output "$ARCHIVE" \
+            --header "Authorization: token ${GH_TOKEN}" \
+            "$SKILL_URL"
 
-          # Extract — the .skill zip contains <skill-name>/ as root
-          unzip -q "${SKILL_NAME}.skill" -d /tmp/skill-extract
-
-          # Find the SKILL.md to determine the actual root inside the zip
-          SKILL_MD=$(find /tmp/skill-extract -name SKILL.md -type f | head -1)
-          if [ -z "$SKILL_MD" ]; then
-            echo "::error::No SKILL.md found in the .skill package"
-            exit 1
-          fi
-
-          EXTRACTED_DIR=$(dirname "$SKILL_MD")
-          mkdir -p "$DEST"
-          cp -r "$EXTRACTED_DIR"/* "$DEST"/
-
-          echo "Extracted skill to ${DEST}"
-          ls -la "$DEST"
+          echo "archive_sha256=$(shasum -a 256 "$ARCHIVE" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+          python3 -I plugins/stuffbucket/skills/skill-creator/scripts/safe_extract_skill.py \
+            "$ARCHIVE" "$SKILL_NAME" "$DEST"
 
       - name: Validate skill
         if: steps.parse.outputs.has_attachment == 'true'
-        id: validate
-        run: |
-          SKILL_PATH="plugins/stuffbucket/skills/${{ steps.parse.outputs.skill_name }}"
-          npm run validate:one -- "$SKILL_PATH" 2>&1 | tee validate-output.txt
-          echo "exit_code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+        run: npm run validate:one -- "plugins/stuffbucket/skills/${{ steps.parse.outputs.skill_name }}"
 
       - name: Build index and generated files
         if: steps.parse.outputs.has_attachment == 'true'
-        id: index
         run: |
-          npm run build:index 2>&1 | tee index-output.txt
-          echo "exit_code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+          npm run build:index
           npm run build:llms
           npm run build:readme
 
-      - name: Create PR or report failure
-        if: steps.parse.outputs.has_attachment == 'true'
+  publish-result:
+    needs: validate-submission
+    if: always() && contains(github.event.issue.labels.*.name, 'new-skill')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Report proposal or validation failure
+        if: needs.validate-submission.outputs.has_attachment != 'true' || needs.validate-submission.result != 'success'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         env:
-          SKILL_NAME: ${{ steps.parse.outputs.skill_name }}
-          VALIDATE_OK: ${{ steps.validate.outputs.exit_code }}
-          INDEX_OK: ${{ steps.index.outputs.exit_code }}
+          HAS_ATTACHMENT: ${{ needs.validate-submission.outputs.has_attachment }}
+          SKILL_NAME: ${{ needs.validate-submission.outputs.skill_name }}
+          VALIDATION_RESULT: ${{ needs.validate-submission.result }}
         with:
           script: |
-            const fs = require('fs');
+            const hasAttachment = process.env.HAS_ATTACHMENT === 'true';
+            const skillName = process.env.SKILL_NAME || 'unknown';
+            const body = hasAttachment
+              ? [
+                  '## Skill Validation Failed',
+                  '',
+                  `The package for \`${skillName}\` did not pass the read-only validation job.`,
+                  'Review the workflow log, fix the reported issues, and attach an updated `.skill` file.',
+                ]
+              : [
+                  '## Skill Proposal Received',
+                  '',
+                  `Skill name: \`${skillName}\``,
+                  '',
+                  'No `.skill` package was attached. To automate PR creation:',
+                  `1. Build your skill locally with \`npm run new -- ${skillName}\``,
+                  `2. Package it with \`npm run package -- plugins/stuffbucket/skills/${skillName}\``,
+                  '3. Edit this issue and attach the `.skill` file',
+                ];
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: body.join('\n'),
+            });
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: needs.validate-submission.result == 'success' && needs.validate-submission.outputs.has_attachment == 'true'
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        if: needs.validate-submission.result == 'success' && needs.validate-submission.outputs.has_attachment == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        if: needs.validate-submission.result == 'success' && needs.validate-submission.outputs.has_attachment == 'true'
+        with:
+          python-version: '3.x'
+
+      - name: Install dependencies
+        if: needs.validate-submission.result == 'success' && needs.validate-submission.outputs.has_attachment == 'true'
+        run: npm ci
+
+      - name: Re-download validated skill package
+        if: needs.validate-submission.result == 'success' && needs.validate-submission.outputs.has_attachment == 'true'
+        env:
+          ARCHIVE_SHA256: ${{ needs.validate-submission.outputs.archive_sha256 }}
+          SKILL_NAME: ${{ needs.validate-submission.outputs.skill_name }}
+          SKILL_URL: ${{ needs.validate-submission.outputs.skill_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          DEST="plugins/stuffbucket/skills/${SKILL_NAME}"
+          TMP_DIR=$(mktemp -d)
+          trap 'rm -rf "$TMP_DIR"' EXIT
+          ARCHIVE="${TMP_DIR}/${SKILL_NAME}.skill"
+
+          curl --fail --show-error --silent --location \
+            --output "$ARCHIVE" \
+            --header "Authorization: token ${GH_TOKEN}" \
+            "$SKILL_URL"
+
+          ACTUAL_SHA256=$(shasum -a 256 "$ARCHIVE" | cut -d ' ' -f1)
+          if [ "$ACTUAL_SHA256" != "$ARCHIVE_SHA256" ]; then
+            echo "::error::Skill archive changed after validation"
+            exit 1
+          fi
+
+          python3 -I plugins/stuffbucket/skills/skill-creator/scripts/safe_extract_skill.py \
+            "$ARCHIVE" "$SKILL_NAME" "$DEST"
+          npm run build:index
+          npm run build:llms
+          npm run build:readme
+
+      - name: Create pull request
+        if: needs.validate-submission.result == 'success' && needs.validate-submission.outputs.has_attachment == 'true'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          SKILL_NAME: ${{ needs.validate-submission.outputs.skill_name }}
+        with:
+          script: |
             const skillName = process.env.SKILL_NAME;
-            const validateOk = process.env.VALIDATE_OK === '0';
-            const indexOk = process.env.INDEX_OK === '0';
-            const validateOutput = fs.readFileSync('validate-output.txt', 'utf8').trim();
-
-            if (!validateOk || !indexOk) {
-              // Report failure on the issue
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: context.issue.number,
-                body: [
-                  '## ❌ Skill Validation Failed',
-                  '',
-                  '```',
-                  validateOutput,
-                  '```',
-                  '',
-                  `Index build: ${indexOk ? '✅ passed' : '❌ failed'}`,
-                  '',
-                  'Please fix the issues and attach an updated `.skill` file.',
-                ].join('\n'),
-              });
-              return;
-            }
-
-            // Create a branch and PR
             const branchName = `skill/${skillName}`;
             const baseSha = (await github.rest.git.getRef({
               owner: context.repo.owner,
@@ -191,13 +217,12 @@ jobs:
               sha: baseSha,
             });
 
-            // Use git to commit the extracted files
-            const { execSync } = require('child_process');
-            execSync(`git config user.name "github-actions[bot]"`);
-            execSync(`git config user.email "github-actions[bot]@users.noreply.github.com"`);
+            const { execSync } = require('node:child_process');
+            execSync('git config user.name "github-actions[bot]"');
+            execSync('git config user.email "github-actions[bot]@users.noreply.github.com"');
             execSync(`git checkout -b ${branchName}`);
             execSync(`git add plugins/stuffbucket/skills/${skillName}/`);
-            execSync(`git add plugins/stuffbucket/skills/skill-router/index.json llms.txt README.md`);
+            execSync('git add plugins/stuffbucket/skills/skill-router/index.json llms.txt README.md');
             execSync(`git commit -m "feat: add ${skillName} skill\n\nSubmitted via #${context.issue.number}"`);
             execSync(`git push origin ${branchName}`);
 
@@ -213,14 +238,9 @@ jobs:
                 `Submitted via #${context.issue.number}`,
                 '',
                 '### Validation',
-                '```',
-                validateOutput,
-                '```',
-                '',
-                '### Checklist',
-                '- [x] SKILL.md has valid YAML frontmatter',
+                '- [x] Read-only package validation passed',
+                '- [x] SKILL.md has valid frontmatter',
                 '- [x] Directory name is kebab-case',
-                '- [x] `npm run validate` passes',
                 '- [x] Skill index builds successfully',
               ].join('\n'),
             });
@@ -236,15 +256,5 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: context.issue.number,
-              body: [
-                '## ✅ Skill Validated & PR Created',
-                '',
-                `PR: #${pr.data.number}`,
-                '',
-                '```',
-                validateOutput,
-                '```',
-                '',
-                'The skill passed validation and a pull request has been opened for review.',
-              ].join('\n'),
+              body: `## Skill Validated & PR Created\n\nPR: #${pr.data.number}`,
             });

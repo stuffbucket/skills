@@ -84,9 +84,9 @@ Tune verbosity per-run with `RUST_LOG=debug bun run tauri dev` (or
 Install **vscode-lldb** (macOS/Linux/Windows) or the **C/C++** extension
 for `cppvsdbg` (Windows-only, faster, better enum support).
 
-The configs in `templates/.vscode/launch.json` build via `cargo` directly,
-which means the Tauri CLI's `beforeDevCommand` does **not** run — wire
-that in via `preLaunchTask` pointing at a `tasks.json` entry:
+A VS Code launch config that builds via `cargo` directly does not run the
+Tauri CLI's `beforeDevCommand`. Wire that in via `preLaunchTask` pointing
+at a `tasks.json` entry:
 
 ```json
 // .vscode/tasks.json
@@ -243,5 +243,4 @@ aren't enough — especially for IPC perf and command-call traces. Docs:
 
 ## Templates
 
-- `templates/.vscode/launch.json` — lldb + cppvsdbg launch configs.
 - `templates/mock-ipc.test.ts` — Vitest mock-IPC, spy, events, windows.

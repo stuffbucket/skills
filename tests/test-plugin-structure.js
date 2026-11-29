@@ -265,6 +265,22 @@ if (ghMarketplace) {
 }
 
 // ──────────────────────────────────────────────
+// 7. Generated skill index content
+// ──────────────────────────────────────────────
+const skillIndex = readJSON("plugins/stuffbucket/skills/skill-router/index.json");
+if (skillIndex) {
+  console.log("\n7. Generated skill index content");
+  const quotedDescriptions = skillIndex.skills.filter(
+    (skill) => /^(["']).*\1$/.test(skill.description),
+  );
+  test(
+    "quoted YAML descriptions are decoded",
+    quotedDescriptions.length === 0,
+    quotedDescriptions.map((skill) => skill.name).join(", "),
+  );
+}
+
+// ──────────────────────────────────────────────
 // Summary
 // ──────────────────────────────────────────────
 console.log(`\n======================`);

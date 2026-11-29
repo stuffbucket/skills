@@ -32,11 +32,10 @@ All four produce one file. The naming convention is identical:
 `<basename>-<TARGET_TRIPLE>[.exe]`. Tauri does not care which compiler
 produced it.
 
-This repo (`maximal`) ships a Bun-compiled proxy. See `scripts/build-sidecar.ts`
-for a polished real-world example with mtime-skip, git-sha stamping, and
-temp-file cleanup. The pattern generalises — see
-`templates/bun-compile.sh` in this skill for a minimal cross-platform
-invocation.
+The `tauri-sidecar-target-triples` skill includes a polished build-script
+example with mtime-skip, git-sha stamping, and temp-file cleanup. The pattern
+generalises — see `templates/bun-compile.sh` in this skill for a minimal
+cross-platform invocation.
 
 ### Bun example
 
@@ -203,7 +202,7 @@ orphan.
   paths. Use `bun build --compile` or vendor the prebuild explicitly.
 - **`bun build --compile` writes temp files** in CWD as
   `.<hex>-<n>.bun-build`; an interrupted compile leaves orphans. Sweep
-  them in your build script (the repo's `scripts/build-sidecar.ts` does).
+  them in your build script, as demonstrated by the `tauri-sidecar-target-triples` skill.
 - **Bun-compiled binaries are stripped of source maps** by default —
   stack traces show `compiled/...` paths. Pass
   `--sourcemap=external` if you need to debug.

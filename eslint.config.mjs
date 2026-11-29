@@ -23,8 +23,8 @@ export default [
     },
   },
   {
-    // CLI runner harness (tests/runners/) is ESM and runs on Node.
-    files: ["tests/runners/**/*.mjs"],
+    // ESM command-line runners execute on Node.
+    files: ["tests/runners/**/*.mjs", "**/safe_markdownlint.mjs"],
     languageOptions: {
       ecmaVersion: 2024,
       sourceType: "module",

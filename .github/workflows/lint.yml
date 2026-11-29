@@ -42,11 +42,8 @@ jobs:
       - name: Check version consistency
         run: npm run check:versions
 
-      - name: Build skill index
-        run: npm run build:index
-
-      - name: Test MCP server
-        run: node plugins/stuffbucket/skills/skill-router/tests/test-mcp-server.js
+      - name: Test
+        run: npm test
 
       - name: Check llms.txt is up to date
         run: npm run check:llms
@@ -55,4 +52,4 @@ jobs:
         run: npm run check:readme
 
       - name: Build site
-        run: cd site && npm install && npm run build
+        run: cd site && npm install --onnxruntime-node-install-cuda=skip && npm run build

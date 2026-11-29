@@ -112,8 +112,8 @@ investing.
 
 ## The build-script pattern
 
-Producing the right files reliably is the whole game. The repo's
-`scripts/build-sidecar.ts` is a working example for a Bun-compiled proxy:
+Producing the right files reliably is the whole game. This skill's
+`templates/build-sidecar.ts` is a working example for a Bun-compiled proxy:
 it derives the host triple from `rustc -vV`, maps it to a `bun build
 --compile --target=<bun-target>` argument, mtime-skips when nothing under
 `src/` has changed, sweeps interrupted `bun build` temp files, and writes

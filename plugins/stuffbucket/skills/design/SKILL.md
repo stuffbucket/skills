@@ -72,8 +72,8 @@ start by establishing project context (`design-context`), then branch into a tra
 6. User says "ship-ready" / "final pass" → `design-polish`, then `design-check`, then `design-harden`.
 7. User wants a design system out of repeated UI → `design-extract`, then `design-normalize` to retrofit usages.
 8. **Closing gate for any sequence** — after build / amplify / animate / polish, run `design-taste`
-   before shipping to confirm none of that work introduced slop (its `scripts/detect-slop.py`
-   catches the mechanical tells deterministically).
+   before shipping to confirm none of that work introduced slop; that skill catches the mechanical
+   tells deterministically.
 
 ## When NOT to use this skill
 
