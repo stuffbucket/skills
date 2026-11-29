@@ -52,4 +52,4 @@ jobs:
         run: npm run check:readme
 
       - name: Build site
-        run: cd site && npm install && npm run build
+        run: cd site && npm install --onnxruntime-node-install-cuda=skip && npm run build
