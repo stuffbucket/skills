@@ -20,6 +20,7 @@ EXTRACTOR = (
     / "safe_extract_skill.py"
 )
 WORKFLOW = ROOT / ".github" / "workflows" / "skill-submission.yml"
+BUMP_WORKFLOW = ROOT / ".github" / "workflows" / "bump-version.yml"
 DEPLOY_WORKFLOW = ROOT / ".github" / "workflows" / "deploy-pages.yml"
 LINT_WORKFLOW = ROOT / ".github" / "workflows" / "lint.yml"
 PUBLISH_WORKFLOW = ROOT / ".github" / "workflows" / "publish.yml"
@@ -101,11 +102,14 @@ class SafeExtractSkillTests(unittest.TestCase):
         self.assertIn("contents: write", publish_job)
         self.assertNotIn("npm run validate:one", publish_job)
 
-    def test_ci_and_publish_workflows_run_the_full_test_suite(self):
-        for workflow_path in (LINT_WORKFLOW, PUBLISH_WORKFLOW):
+    def test_ci_workflow_runs_the_full_test_suite(self):
+        workflow = LINT_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("run: npm test", workflow)
+
+    def test_npm_publication_workflows_are_absent(self):
+        for workflow_path in (BUMP_WORKFLOW, PUBLISH_WORKFLOW):
             with self.subTest(workflow=workflow_path.name):
-                workflow = workflow_path.read_text(encoding="utf-8")
-                self.assertIn("run: npm test", workflow)
+                self.assertFalse(workflow_path.exists())
 
     def test_site_install_skips_unavailable_cuda_archive(self):
         for workflow_path in (DEPLOY_WORKFLOW, LINT_WORKFLOW):
