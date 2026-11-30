@@ -1,0 +1,405 @@
+# Mise and pnpm Migration Design
+
+**Date:** 2026-11-30
+**Status:** Proposed
+
+## Intent
+
+Make this repository a mise-managed Node/pnpm workspace and remove npm as a
+repository development, CI, packaging, publication, and consumption path.
+Distribute the skill catalog through its Claude and Copilot plugin manifests,
+and run the MCP server from a self-contained plugin-owned JavaScript bundle
+instead of installing `@stuffbucket/skills` through a registry.
+
+This change follows the decision to make a full migration rather than retain
+npm/npx consumer compatibility. The npm publication workflows already removed
+on this branch remain absent.
+
+## Why
+
+The repository currently has two npm lockfiles, mixed Node versions, repeated
+package installation logic in workflows, and an MCP launch path coupled to a
+package that will no longer be published. A tooling-only conversion would leave
+that dead npx dependency as the documented runtime. The complete migration
+makes the Git-hosted plugin the distribution unit, gives contributors and CI
+one reproducible toolchain, and keeps MCP startup independent of a package
+registry and `node_modules`.
+
+## Goals
+
+1. Pin Node `24.22.3` and pnpm `10.34.9` in `mise.toml`.
+2. Manage the root project and `site/` as one pnpm workspace with one lockfile.
+3. Use mise and pnpm for every first-party repository command and GitHub Actions
+   job that installs or runs JavaScript tooling.
+4. Keep npm publication and automated version-publication workflows absent.
+5. Replace the npm package and npx MCP launch path with a committed,
+   self-contained MCP server bundle inside `plugins/stuffbucket/`.
+6. Support both Claude-format and Copilot Agent Plugins 1.0 MCP manifests from
+   the same plugin source.
+7. Preserve the existing untrusted-submission security boundaries.
+8. Replace npm-package compatibility tests with plugin artifact, manifest, and
+   direct-runtime tests.
+9. Update active contributor and consumer documentation to describe only the
+   new path.
+
+## Non-goals
+
+- Rework skill search, pagination, resource delivery, or ranking.
+- Add model, embedding, GLiNER, Maximal, or Cage dependencies.
+- Remove or rewrite catalog skills that teach npm when npm is their subject.
+- Rewrite historical implementation plans as though they originally used
+  pnpm.
+- Add a Python toolchain to mise; Python remains a separate existing
+  prerequisite.
+- Produce standalone native MCP executables. Direct plugin execution still
+  requires `node` on `PATH`, as the former npx path did.
+- Publish the root workspace to any package registry.
+
+## Approaches considered
+
+### Tooling-only migration
+
+Use mise and pnpm for contributors and CI while retaining the public npm
+package, package tarball tests, and npx MCP command. This minimizes consumer
+change but preserves the publication and registry path the repository no
+longer wants. Rejected.
+
+### Full workspace and plugin-runtime migration — selected
+
+Move development and CI to a single pnpm workspace, make the root package
+private, bundle the MCP server into the plugin, and make plugin marketplaces
+the distribution path. This removes both npm publication and npx consumption
+while preserving the two-tool MCP behavior. The user selected this approach.
+
+### Unbundled plugin server
+
+Point plugin manifests at the source MCP server and require a dependency
+installation inside each plugin checkout. This avoids a generated bundle but
+makes plugin startup depend on pnpm, network access, and `node_modules` at the
+consumer site. Rejected because installed plugins must be runnable without a
+registry install.
+
+## Toolchain and workspace
+
+### mise
+
+Add a root `mise.toml` with these exact tool pins:
+
+```toml
+[tools]
+node = "24.22.3"
+pnpm = "10.34.9"
+
+[env]
+npm_config_onnxruntime_node_install_cuda = "skip"
+```
+
+`npm_config_onnxruntime_node_install_cuda` is the configuration name consumed
+by `onnxruntime-node`; it is not an invocation of npm. Keeping it in mise makes
+CPU-only installation consistent locally and in CI and avoids the unavailable
+CUDA archive that previously broke the site build.
+
+Contributor bootstrap becomes:
+
+```sh
+mise install
+pnpm install --frozen-lockfile
+pnpm run setup
+```
+
+Use `pnpm run <script>` for repository scripts. This explicit form avoids
+collisions with pnpm's built-in `setup` and `ci` commands. `pnpm run setup`
+builds generated repository artifacts; it does not recursively install
+dependencies.
+
+### pnpm workspace
+
+Add `pnpm-workspace.yaml` with `site` as the workspace member. The repository
+root is the workspace root automatically. A single root `pnpm-lock.yaml`
+replaces both `package-lock.json` and `site/package-lock.json`.
+
+pnpm 10 blocks dependency lifecycle scripts unless explicitly approved. The
+workspace configuration will allow only dependencies proven necessary for this
+repository's install/build: initially `esbuild`, `onnxruntime-node`, and
+`sharp`. Implementation may narrow this list when a clean frozen install shows
+an entry is unnecessary; it may add an entry only when the clean install names
+the package and the plan records why its build script is required.
+
+The root `package.json` remains the workspace and version seed, but becomes
+private and declares:
+
+```json
+{
+  "private": true,
+  "packageManager": "pnpm@10.34.9"
+}
+```
+
+Remove npm-package-only fields and behavior:
+
+- `bin`
+- `files`
+- `prepublishOnly`
+- the npm package dry-run test
+
+Keep `name`, `version`, repository metadata, and the version consistency
+scripts because plugin manifests still have synchronized versions. Move
+`fuse.js` to development dependencies because it is compiled into the runtime
+bundle rather than installed by consumers. Add `esbuild` as a development
+dependency.
+
+All recursive package scripts use pnpm. Site scripts likewise use pnpm, and
+root scripts address the site with a workspace filter instead of changing
+directories and installing a second dependency graph.
+
+## Plugin-owned MCP runtime
+
+### Bundle
+
+Build the existing CommonJS MCP server with esbuild into:
+
+```text
+plugins/stuffbucket/runtime/stuffbucket-mcp.cjs
+```
+
+The committed bundle contains `fuse.js` and all local JavaScript modules needed
+by the server. It does not contain skill content or generated indexes; those
+remain normal files in the plugin and are read at runtime. It has no source map
+and no runtime dependency on the workspace's `node_modules`.
+
+Add two commands:
+
+- `pnpm build:mcp` regenerates the committed bundle.
+- `pnpm check:mcp` builds into a temporary location and byte-compares the
+  result with the committed bundle, failing on drift without modifying tracked
+  files.
+
+`pnpm run setup`, `pnpm test`, and `pnpm run ci` build or check the runtime in
+a defined order. The generated bundle is treated like the committed skill
+indexes: source is edited, generated output is reviewed, and CI verifies
+freshness.
+
+### Runtime root resolution
+
+The bundle cannot rely on its source `__dirname`, and installed plugins do not
+have the repository's outer `plugins/stuffbucket` directory. Refactor MCP path
+resolution around an explicit catalog root argument:
+
+- A repository root is accepted when it contains
+  `plugins/stuffbucket/skills/skill-router/index.json`.
+- An installed plugin root is accepted when it contains
+  `skills/skill-router/index.json`.
+- Any other root fails at startup with a concise diagnostic.
+
+Generated index entries remain repository-relative in this migration to avoid
+changing unrelated index consumers. When running against an installed plugin
+root, the server accepts only index paths beginning with
+`plugins/stuffbucket/`, strips that prefix, resolves the remainder beneath the
+plugin root, and verifies containment before reading `SKILL.md`. When running
+against a repository root, it resolves the existing path beneath that root.
+The runtime never guesses from the current working directory in an installed
+plugin.
+
+Local source commands pass the repository root explicitly. Installed plugin
+manifests pass the plugin root placeholder explicitly.
+
+The package-specific background freshness check is removed from MCP request
+handling. Plugin marketplaces own installation and updates, and an installed
+plugin need not contain a Git checkout or root package manifest. Server identity
+and version come from `plugins/stuffbucket/.claude-plugin/plugin.json`. This
+also prevents a plugin request from accidentally running `git ls-remote`
+against a containing consumer repository.
+
+The `update-skills` catalog entry remains, but becomes a host-update guide
+rather than an autonomous version checker. Rewrite it with the exact documented
+Claude and Copilot marketplace/plugin update commands, explain each host's
+optional auto-update behavior, and promise no more than invoking the host's own
+update mechanism. Remove its `scripts/version-check.js`, npx command, writable
+cache, Git-tag comparison, and package-layout assumptions. It must not probe the
+network, mutate plugin files itself, or claim that a host update succeeded
+without the host command's result.
+
+### Host manifests
+
+Keep one runtime bundle and two thin, semantically equivalent manifests:
+
+- `plugins/stuffbucket/.mcp.json` is the Claude-format manifest and launches
+  `node ${CLAUDE_PLUGIN_ROOT}/runtime/stuffbucket-mcp.cjs
+  ${CLAUDE_PLUGIN_ROOT}`.
+- `plugins/stuffbucket/mcp.json` is the Agent Plugins 1.0/Copilot manifest and
+  launches `node ${PLUGIN_ROOT}/runtime/stuffbucket-mcp.cjs ${PLUGIN_ROOT}`.
+
+Each host consumes the manifest for the plugin format through which it was
+installed; the runtime and server name are identical. Tests parse both files,
+assert only the placeholder differs, and assert each referenced bundle path is
+inside the plugin.
+
+Repository-local development uses regular tracked `.mcp.json` and
+`.vscode/mcp.json` files rather than symlinks to an installed-plugin manifest.
+They launch the bundle with `mise exec -- node ...` and pass the repository
+root. This separates local tool activation from host plugin placeholders.
+`scripts/setup-links.js` and its symlink/copy behavior are removed.
+
+## Tests and compatibility
+
+Delete the npm-package-specific test and npx resolver test:
+
+- `tests/test-package-contents.js`
+- `tests/test-mcp-launch-command.js`
+
+Replace them with direct plugin tests that verify:
+
+1. The committed bundle exists and is fresh.
+2. The bundle starts with an empty temporary `node_modules` environment and
+   answers MCP `initialize`, `tools/list`, `list_skills`, and `get_skill`
+   requests.
+3. Both host manifests point inside the plugin root and differ only in their
+   documented root placeholder.
+4. Every generated index entry resolves to an existing `SKILL.md` in both the
+   repository-root and staged installed-plugin layouts, with traversal and
+   unexpected-prefix cases rejected.
+5. Local MCP configs launch through mise and do not contain npm or npx.
+6. Publication workflows remain absent.
+
+The current container runner suite exists to prove npm tarball installation and
+npx registration. Remove that package-oriented workflow and runner machinery
+rather than preserving registry behavior under another name. Cross-host
+coverage moves to manifest validation plus the same direct stdio smoke test
+used for both manifests. A future host end-to-end plugin installer test may be
+added independently if it can run without package-registry setup.
+
+Skill archive packaging (`pnpm run package -- <skill-path>`) remains supported. It
+creates the repository's `.skill` submission format and is unrelated to npm
+package publication.
+
+## GitHub Actions
+
+All JavaScript jobs use a full-SHA-pinned `jdx/mise-action`, the committed
+`mise.toml`, and:
+
+```sh
+pnpm install --frozen-lockfile
+```
+
+Remove `actions/setup-node`, npm caching, nested site installs, and all `npm`
+or `npx` command invocations from active workflows. CI cache behavior, if
+enabled, caches pnpm's content-addressed store and never substitutes for the
+frozen lockfile check.
+
+The workflow conversion preserves these trust boundaries:
+
+- `skill-submission` installs dependencies from trusted repository files before
+  extracting the submitted archive.
+- Its validation job remains `contents: read`, uses
+  `persist-credentials: false`, and runs validation only there.
+- Its write-capable publication/result job does not run validation or any code
+  from the extracted archive.
+- Archive SHA-256 handoff verification remains unchanged.
+- `skill-pr-autogen` continues to run generation scripts checked out from
+  trusted `main`, not scripts from the pull request.
+- Action pins and existing least-privilege permissions remain intact.
+
+The Pages job installs the root workspace once and invokes the filtered site
+build. The mise environment supplies the ONNX CUDA-skip setting in every job,
+so workflows no longer carry install-command-specific flags.
+
+## Versioning and generated files
+
+`package.json#version` remains the version seed for plugin manifests even
+though the root is private. `scripts/bump-version.js` uses pnpm commands,
+updates plugin manifests, rebuilds indexes, `llms.txt`, README output, and the
+MCP bundle, then runs the existing version check. It does not generate or
+publish a registry package and does not create tags or releases.
+
+The old audit remediation design is retained as a historical record, with a
+short note that its npm distribution exit criterion was later superseded by
+this design. Historical implementation plans are not mass-edited. Active docs,
+workflow-generated comments, issue templates, the site landing page, README,
+CONTRIBUTING files, and `CLAUDE.md` move to mise/pnpm and plugin-marketplace
+installation guidance.
+
+Generated README skill descriptions may legitimately mention npm when a skill
+teaches npm. Such catalog content is not a repository tooling or distribution
+path and must not be rewritten merely to eliminate the word.
+
+## Documentation and user experience
+
+The primary installation path becomes the existing GitHub-hosted marketplace:
+
+- Claude Code: add `stuffbucket/skills` as a marketplace and install the
+  `stuffbucket` plugin.
+- Copilot CLI: install from the repository/marketplace using the existing
+  plugin manifest.
+
+Remove the npm badge, `npm install @stuffbucket/skills`, npx MCP snippets, npm
+cache/offline claims, and package-bin descriptions. State the runtime
+requirement plainly: plugin installation is registry-free, but the bundled MCP
+server requires Node 24 or newer on `PATH`. Repository contributors get that
+runtime through mise.
+
+Contributor commands use `mise install`, `pnpm install --frozen-lockfile`, and
+`pnpm run <script>` (or an unambiguous pnpm shorthand such as `pnpm test`).
+Submission instructions continue to produce `.skill` archives with
+`pnpm run package -- <skill-path>`.
+
+## Active-source npm exclusion rule
+
+After migration, no active first-party repository tooling, workflow, local MCP
+configuration, contributor instruction, or consumer instruction may invoke
+`npm` or `npx`, or depend on an npm lockfile/tarball. A regression test scans
+that active surface.
+
+The scan explicitly excludes:
+
+- canonical skill bodies, templates, references, and assets whose subject may
+  legitimately be npm;
+- generated catalog descriptions copied from those skills;
+- historical plans and specifications;
+- the literal `npm_config_onnxruntime_node_install_cuda` compatibility variable;
+- the regression assertion that npm publication workflows are absent.
+
+This rule prevents accidental restoration of the removed path without
+corrupting educational catalog content.
+
+## Migration sequence
+
+1. Establish mise, the pnpm workspace, lifecycle-script policy, and one frozen
+   lockfile; prove a clean install and site build.
+2. Convert package scripts and version tooling while tests still exercise the
+   source server.
+3. Add path-resolution tests, build the plugin-owned runtime, and replace host
+   and local MCP manifests.
+4. Replace npm package/npx tests and runners with plugin runtime tests.
+5. Convert workflows one at a time while preserving each job's permissions and
+   trust source.
+6. Update active docs, templates, site copy, and generated files.
+7. Run a clean mise/pnpm bootstrap, full CI, site build, direct MCP smoke tests,
+   workflow lint, generated-file checks, and the active-source npm exclusion
+   scan.
+
+## Acceptance criteria
+
+- `mise install` selects Node `24.22.3` and pnpm `10.34.9`.
+- A clean `pnpm install --frozen-lockfile` at the root installs both workspace
+  projects with no unapproved lifecycle scripts.
+- Only `pnpm-lock.yaml` exists; neither npm lockfile remains.
+- `pnpm run ci` and the filtered site build pass.
+- The ONNX install does not request the unavailable CUDA archive.
+- No active workflow uses `actions/setup-node`, npm, or npx.
+- The root workspace is private and has no npm package `bin`, `files`, or
+  publish lifecycle.
+- The npm publication workflows remain absent.
+- Claude and Copilot manifests both launch the committed bundle directly.
+- The bundle runs from a staged plugin directory with no `node_modules` and
+  serves real skill content.
+- Local MCP configs run through mise without registry access.
+- Active consumer and contributor docs describe plugin distribution and
+  mise/pnpm commands only.
+- Existing safe archive extraction and privilege-separation tests still pass.
+
+## Builder calls left open
+
+The implementation plan may choose exact test file boundaries, helper module
+names, and the pinned SHA of the current `jdx/mise-action` release. It may also
+narrow the pnpm lifecycle allowlist based on clean-install evidence. These
+choices do not change the migration's behavior or compatibility contract.
