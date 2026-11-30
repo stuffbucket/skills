@@ -20,6 +20,7 @@ EXTRACTOR = (
     / "safe_extract_skill.py"
 )
 WORKFLOW = ROOT / ".github" / "workflows" / "skill-submission.yml"
+DEPLOY_WORKFLOW = ROOT / ".github" / "workflows" / "deploy-pages.yml"
 LINT_WORKFLOW = ROOT / ".github" / "workflows" / "lint.yml"
 PUBLISH_WORKFLOW = ROOT / ".github" / "workflows" / "publish.yml"
 MIB = 1024 * 1024
@@ -107,9 +108,12 @@ class SafeExtractSkillTests(unittest.TestCase):
                 self.assertIn("run: npm test", workflow)
 
     def test_site_install_skips_unavailable_cuda_archive(self):
-        workflow = LINT_WORKFLOW.read_text(encoding="utf-8")
-
-        self.assertIn("npm install --onnxruntime-node-install-cuda=skip", workflow)
+        for workflow_path in (DEPLOY_WORKFLOW, LINT_WORKFLOW):
+            with self.subTest(workflow=workflow_path.name):
+                workflow = workflow_path.read_text(encoding="utf-8")
+                self.assertIn(
+                    "npm install --onnxruntime-node-install-cuda=skip", workflow
+                )
 
     def test_extracts_one_valid_skill_root(self):
         self.write_archive(self.valid_members())
