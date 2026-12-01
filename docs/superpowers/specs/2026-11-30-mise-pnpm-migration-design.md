@@ -39,8 +39,10 @@ registry and `node_modules`.
 7. Preserve the existing untrusted-submission security boundaries.
 8. Replace npm-package compatibility tests with plugin artifact, manifest, and
    direct-runtime tests.
-9. Update active contributor and consumer documentation to describe only the
-   new path.
+9. Migrate existing marketplace installations in place and provide an explicit
+   one-time transition for legacy npx configurations.
+10. Update active contributor and consumer documentation to describe only the
+    new path.
 
 ## Non-goals
 
@@ -275,10 +277,57 @@ Skill archive packaging (`pnpm run package -- <skill-path>`) remains supported. 
 creates the repository's `.skill` submission format and is unrelated to npm
 package publication.
 
+## Existing installation migration
+
+### Marketplace installations
+
+Release the migration as plugin version `0.3.0` in every synchronized manifest.
+The plugin and marketplace identifiers remain unchanged. Claude and Copilot
+therefore update an existing marketplace installation in place: the host
+replaces the cached plugin copy, discovers the new direct MCP manifest, and
+starts the bundled server on the next session. Users with auto-update disabled
+use the host's normal plugin update command documented by `update-skills`.
+
+Migration tests assert that marketplace and plugin identifiers are unchanged,
+that each host-format manifest exposes exactly one `stuffbucket` MCP server,
+and that skill names remain unchanged. The repository never deletes
+user-authored skill data or settings.
+
+### Legacy npx configurations
+
+A manually configured MCP entry that runs
+`npx -y -p @stuffbucket/skills stuffbucket-skills` is outside marketplace
+control and cannot be rewritten safely by this repository. The already
+published package is not unpublished, so such entries continue to run their
+last published version, but they no longer receive repository updates.
+
+Document a one-time migration for each supported host:
+
+1. Remove or disable the explicit npx-based `stuffbucket` MCP entry.
+2. Add the Stuffbucket marketplace and install the existing `stuffbucket`
+   plugin identifier.
+3. Start a new session and verify `list_skills` and `get_skill`.
+
+The order prevents duplicate server registrations. Documentation must label the
+old package path as frozen rather than broken or automatically migrated. The
+repository does not execute a cleanup command or edit user-level host settings.
+
+### Existing repository checkouts
+
+Changing the tracked root MCP symlinks to regular local-development configs is
+a normal Git file-type update. After pulling, contributors run `mise install`,
+`pnpm install --frozen-lockfile`, and `pnpm run setup`. No destructive cleanup
+of an existing checkout or global package cache is required.
+
 ## GitHub Actions
 
-All JavaScript jobs use a full-SHA-pinned `jdx/mise-action`, the committed
-`mise.toml`, and:
+The conversion covers `lint.yml`, `deploy-pages.yml`, `skill-submission.yml`,
+`skill-pr.yml`, and `skill-pr-autogen.yml`. The package-oriented
+`cli-runners.yml` is removed with its npx runner machinery, while the already
+removed publication/version-push workflows remain absent.
+
+All remaining JavaScript jobs use a full-SHA-pinned `jdx/mise-action`, the
+committed `mise.toml`, and:
 
 ```sh
 pnpm install --frozen-lockfile
@@ -393,6 +442,10 @@ corrupting educational catalog content.
   publish lifecycle.
 - The npm publication workflows remain absent.
 - Claude and Copilot manifests both launch the committed bundle directly.
+- Version `0.3.0` retains the existing marketplace/plugin identifiers so
+  marketplace installations update in place.
+- Legacy npx users receive a one-time, duplicate-safe marketplace migration
+  procedure; their last published package remains available but frozen.
 - The bundle runs from a staged plugin directory with no `node_modules` and
   serves real skill content.
 - Local MCP configs run through mise without registry access.
