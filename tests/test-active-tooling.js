@@ -115,7 +115,8 @@ for (const step of [
   "pnpm run test:schemas",
   "pnpm run test:extractor",
   "pnpm run test:workflows",
-  "pnpm run build:index",
+  "pnpm run test:index",
+  "pnpm run check:index",
   "pnpm run test:paths",
   "node plugins/stuffbucket/skills/skill-router/tests/test-mcp-server.js",
   "pnpm run test:structure",
@@ -127,6 +128,30 @@ for (const step of [
   test(`test runs ${step}`, testSteps.includes(step));
 }
 test("test runs each step once", new Set(testSteps).size === testSteps.length);
+test("declares test:index", scripts["test:index"] === "node tests/test-index-build.js");
+test(
+  "declares non-writing check:index",
+  scripts["check:index"] === "node plugins/stuffbucket/skills/skill-router/scripts/build-index.js --check",
+);
+test(
+  "declares mutating build:index without --check",
+  scripts["build:index"] === "node plugins/stuffbucket/skills/skill-router/scripts/build-index.js",
+);
+test(
+  "test graph never runs mutating build:index",
+  !testSteps.some((step) => /\bbuild:index\b|build-index\.js(?!.*--check)/.test(step)),
+  "use test:index and check:index so CI cannot rewrite tracked files",
+);
+test(
+  "ci graph never runs mutating build:index",
+  !/\bbuild:index\b/.test(scripts.ci || ""),
+);
+test(
+  "test checks the index only after generation tests (test:index before check:index)",
+  testSteps.indexOf("pnpm run test:index") !== -1 &&
+    testSteps.indexOf("pnpm run test:index") < testSteps.indexOf("pnpm run check:index"),
+);
+test("setup still builds the index", /pnpm run build:index/.test(scripts.setup || ""));
 test(
   "ci does not repeat check:mcp",
   !/\bcheck:mcp\b/.test(scripts.ci || ""),

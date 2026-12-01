@@ -2,12 +2,22 @@
 
 // Builds a compact skill index from SKILL.md frontmatter across all plugins.
 // Output: index.json in the skill-router directory.
-// Usage: node build-index.js [rootDir]
+//
+// The `generated` timestamp records when the catalog payload last changed, not
+// when the script last ran. Build mode leaves the file untouched when the
+// payload (description, count, skills) is unchanged, so repeated runs are
+// deterministic. `--check` never writes: it exits 0 when the index is current
+// and nonzero when it is stale, missing, or invalid.
+//
+// Usage: node build-index.js [rootDir] [--check]
 
 const fs = require('fs');
 const path = require('path');
 
-const ROOT = process.argv[2] || path.join(__dirname, '..', '..', '..', '..', '..');
+const args = process.argv.slice(2);
+const CHECK = args.includes('--check');
+const positional = args.filter((arg) => arg !== '--check');
+const ROOT = positional[0] || path.join(__dirname, '..', '..', '..', '..', '..');
 const OUTPUT = path.join(__dirname, '..', 'index.json');
 
 function parseScalar(value) {
@@ -118,17 +128,56 @@ function discoverSkills(rootDir) {
   return skills.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-function buildIndex() {
-  const rootDir = path.resolve(ROOT);
-  const skills = discoverSkills(rootDir);
+const REGENERATE = 'Run `pnpm run build:index` and commit the result.';
 
-  const index = {
-    generated: new Date().toISOString(),
+function catalogPayload(skills) {
+  return {
     description: 'Compact skill index. Use name/description/tags to match tasks. Load full SKILL.md from path only when needed.',
     count: skills.length,
     skills,
   };
+}
 
+// Returns the existing index, or null when it is missing or not valid JSON.
+function readExisting() {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(OUTPUT, 'utf8'));
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function isCurrent(existing, payload) {
+  if (!existing || typeof existing.generated !== 'string') return false;
+  const existingPayload = { ...existing };
+  delete existingPayload.generated;
+  return JSON.stringify(existingPayload) === JSON.stringify(payload);
+}
+
+function buildIndex() {
+  const rootDir = path.resolve(ROOT);
+  const skills = discoverSkills(rootDir);
+  const payload = catalogPayload(skills);
+  const existing = readExisting();
+  const current = isCurrent(existing, payload);
+
+  if (CHECK) {
+    if (!current) {
+      console.error(`Skill index is stale, missing, or invalid: ${OUTPUT}`);
+      console.error(REGENERATE);
+      process.exit(1);
+    }
+    console.log(`Skill index is up to date: ${skills.length} skills`);
+    return;
+  }
+
+  if (current) {
+    console.log(`Skill index unchanged: ${skills.length} skills → ${OUTPUT}`);
+    return;
+  }
+
+  const index = { generated: new Date().toISOString(), ...payload };
   fs.writeFileSync(OUTPUT, JSON.stringify(index, null, 2) + '\n');
 
   console.log(`Skill index built: ${skills.length} skills → ${OUTPUT}`);

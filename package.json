@@ -7,6 +7,7 @@
   "scripts": {
     "setup": "pnpm run build:index && pnpm run build:mcp",
     "build:mcp": "node scripts/build-mcp-runtime.js",
+    "check:index": "node plugins/stuffbucket/skills/skill-router/scripts/build-index.js --check",
     "check:mcp": "node scripts/build-mcp-runtime.js --check",
     "build:index": "node plugins/stuffbucket/skills/skill-router/scripts/build-index.js",
     "build:llms": "python3 plugins/stuffbucket/skills/skill-creator/scripts/generate_llms_txt.py",
@@ -23,7 +24,8 @@
     "package": "python3 plugins/stuffbucket/skills/skill-creator/scripts/package_skill.py",
     "validate": "python3 plugins/stuffbucket/skills/skill-creator/scripts/quick_validate.py --all plugins/stuffbucket/skills",
     "validate:one": "python3 plugins/stuffbucket/skills/skill-creator/scripts/quick_validate.py",
-    "test": "pnpm run test:validator && pnpm run test:schemas && pnpm run test:extractor && pnpm run test:workflows && pnpm run build:index && pnpm run test:paths && node plugins/stuffbucket/skills/skill-router/tests/test-mcp-server.js && pnpm run test:structure && pnpm run test:toolchain && pnpm run test:runtime && node tests/test-active-tooling.js && pnpm run check:mcp",
+    "test": "pnpm run test:validator && pnpm run test:schemas && pnpm run test:extractor && pnpm run test:workflows && pnpm run test:index && pnpm run check:index && pnpm run test:paths && node plugins/stuffbucket/skills/skill-router/tests/test-mcp-server.js && pnpm run test:structure && pnpm run test:toolchain && pnpm run test:runtime && node tests/test-active-tooling.js && pnpm run check:mcp",
+    "test:index": "node tests/test-index-build.js",
     "test:extractor": "python3 -m unittest -v tests/test-safe-extract-skill.py",
     "test:workflows": "python3 -m unittest -v tests/test-workflow-tooling.py",
     "test:structure": "node tests/test-plugin-structure.js",

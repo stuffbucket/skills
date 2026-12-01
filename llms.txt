@@ -298,7 +298,7 @@ Schema validation: All 3 file(s) valid.
 - `validate_schemas.py [repo-root]` — JSON Schema Validator - Validates marketplace.json and .mcp.json files against schemas
 
 **skill-router:**
-- `node build-index.js [rootDir]` — Builds a compact skill index from SKILL.md frontmatter across all plugins.
+- `node build-index.js [rootDir] [--check]` — Builds a compact skill index from SKILL.md frontmatter across all plugins.
 - `mcp-server.js` — Minimal MCP-compatible skill router server.
 - `search.js` — Shared search module — single source of truth for skill search logic.
 
