@@ -92,13 +92,22 @@ for (const token of REMOVED_REFERENCES) {
 test("declares test:toolchain", scripts["test:toolchain"] === "node tests/test-toolchain.js");
 test("declares test:paths", scripts["test:paths"] === "node tests/test-router-paths.js");
 test("declares test:runtime", scripts["test:runtime"] === "node tests/test-plugin-runtime.js");
+test(
+  "declares test:workflows",
+  scripts["test:workflows"] === "python3 -m unittest -v tests/test-workflow-tooling.py",
+);
 const testSteps = String(scripts.test || "")
   .split("&&")
   .map((s) => s.trim());
+test(
+  "test runs pnpm run test:workflows exactly once",
+  testSteps.filter((step) => step === "pnpm run test:workflows").length === 1,
+);
 for (const step of [
   "pnpm run test:validator",
   "pnpm run test:schemas",
   "pnpm run test:extractor",
+  "pnpm run test:workflows",
   "pnpm run build:index",
   "pnpm run test:paths",
   "node plugins/stuffbucket/skills/skill-router/tests/test-mcp-server.js",
