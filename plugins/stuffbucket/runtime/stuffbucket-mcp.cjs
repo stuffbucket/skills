@@ -1741,7 +1741,13 @@ var require_runtime_paths = __commonJS({
     var ROUTER_DIR = ["skills", "skill-router"];
     var INDEX_FILE = "index.json";
     var SEMANTIC_FILE = "semantic-index.json";
-    var MANIFEST_PARTS = [".claude-plugin", "plugin.json"];
+    var MANIFEST_CANDIDATES = [
+      { parts: ["plugin.json"], label: "plugin.json" },
+      {
+        parts: [".claude-plugin", "plugin.json"],
+        label: ".claude-plugin/plugin.json"
+      }
+    ];
     function isBelow(parent, child) {
       return child !== parent && child.startsWith(parent + path.sep);
     }
@@ -1766,6 +1772,17 @@ var require_runtime_paths = __commonJS({
         throw new Error(`${label} resolves outside the catalog root`);
       }
       return real;
+    }
+    function resolvePluginManifest(pluginRoot) {
+      for (const candidate of MANIFEST_CANDIDATES) {
+        const file = path.join(pluginRoot, ...candidate.parts);
+        if (lexists(file)) {
+          return resolveMarker(file, pluginRoot, candidate.label);
+        }
+      }
+      throw new Error(
+        "Plugin manifest not found (expected plugin.json or .claude-plugin/plugin.json)"
+      );
     }
     function resolveCatalogLayout2(rootArg) {
       if (typeof rootArg !== "string" || rootArg.length === 0 || rootArg.includes("\0")) {
@@ -1809,11 +1826,7 @@ var require_runtime_paths = __commonJS({
       );
       const semanticFile = path.join(routerDir, SEMANTIC_FILE);
       const semanticPath = lexists(semanticFile) ? resolveMarker(semanticFile, pluginRoot, "semantic-index.json") : semanticFile;
-      const pluginManifestPath = resolveMarker(
-        path.join(pluginRoot, ...MANIFEST_PARTS),
-        pluginRoot,
-        ".claude-plugin/plugin.json"
-      );
+      const pluginManifestPath = resolvePluginManifest(pluginRoot);
       return {
         kind,
         root,
@@ -1911,7 +1924,7 @@ try {
 function readPluginVersion(manifestPath) {
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   if (typeof manifest.version !== "string" || manifest.version === "") {
-    throw new Error(".claude-plugin/plugin.json has no version");
+    throw new Error("Plugin manifest has no version");
   }
   return manifest.version;
 }

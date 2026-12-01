@@ -3,8 +3,10 @@
 // Path boundary for the skill-router MCP runtime.
 //
 // The server runs in one of two layouts, selected by an explicit root argument:
-//   repository  <root>/plugins/stuffbucket/{.claude-plugin,skills}
-//   plugin      <root>/{.claude-plugin,skills}              (staged plugin)
+//   repository  <root>/plugins/stuffbucket/{plugin.json,skills}
+//   plugin      <root>/{plugin.json,skills}                 (staged plugin)
+// Both layouts may fall back to .claude-plugin/plugin.json for Claude-only
+// installations.
 //
 // Generated index entries stay repository-relative
 // (`plugins/stuffbucket/skills/<name>`) in both layouts. This module maps an
@@ -21,7 +23,13 @@ const SKILL_NAME = /^[a-z0-9][a-z0-9-]*$/;
 const ROUTER_DIR = ["skills", "skill-router"];
 const INDEX_FILE = "index.json";
 const SEMANTIC_FILE = "semantic-index.json";
-const MANIFEST_PARTS = [".claude-plugin", "plugin.json"];
+const MANIFEST_CANDIDATES = [
+  { parts: ["plugin.json"], label: "plugin.json" },
+  {
+    parts: [".claude-plugin", "plugin.json"],
+    label: ".claude-plugin/plugin.json",
+  },
+];
 
 function isBelow(parent, child) {
   return child !== parent && child.startsWith(parent + path.sep);
@@ -51,6 +59,18 @@ function resolveMarker(file, boundary, label) {
     throw new Error(`${label} resolves outside the catalog root`);
   }
   return real;
+}
+
+function resolvePluginManifest(pluginRoot) {
+  for (const candidate of MANIFEST_CANDIDATES) {
+    const file = path.join(pluginRoot, ...candidate.parts);
+    if (lexists(file)) {
+      return resolveMarker(file, pluginRoot, candidate.label);
+    }
+  }
+  throw new Error(
+    "Plugin manifest not found (expected plugin.json or .claude-plugin/plugin.json)",
+  );
 }
 
 function resolveCatalogLayout(rootArg) {
@@ -107,11 +127,7 @@ function resolveCatalogLayout(rootArg) {
   const semanticPath = lexists(semanticFile)
     ? resolveMarker(semanticFile, pluginRoot, "semantic-index.json")
     : semanticFile;
-  const pluginManifestPath = resolveMarker(
-    path.join(pluginRoot, ...MANIFEST_PARTS),
-    pluginRoot,
-    ".claude-plugin/plugin.json",
-  );
+  const pluginManifestPath = resolvePluginManifest(pluginRoot);
 
   return {
     kind,

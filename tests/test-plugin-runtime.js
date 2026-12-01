@@ -7,7 +7,7 @@
 //   - the Claude and Agent Plugins 1.0 MCP manifests are equivalent
 //   - repository-local MCP configs are regular files launched through mise
 //   - the skill catalog still contains every pre-migration skill
-//   - a staged copy of the plugin with NO node_modules answers MCP over stdio
+//   - staged Claude and Agent Plugins layouts with NO node_modules answer MCP over stdio
 //
 // Usage: node tests/test-plugin-runtime.js
 // Exit code: 0 = all pass, 1 = failures
@@ -291,8 +291,8 @@ async function main() {
     );
   }
 
-  // ── 6. Staged plugin over stdio ─────────────────────────────────────────
-  console.log("\n6. Staged plugin without node_modules over stdio");
+  // ── 6. Staged Claude plugin over stdio ──────────────────────────────────
+  console.log("\n6. Staged Claude plugin without node_modules over stdio");
   const stage = fs.mkdtempSync(path.join(os.tmpdir(), "stuffbucket-plugin-"));
   const staged = path.join(stage, "stuffbucket");
   let session = null;
@@ -301,6 +301,12 @@ async function main() {
       test("staged runtime can start", false, "bundle is missing");
     } else {
       fs.cpSync(PLUGIN, staged, { recursive: true });
+      fs.rmSync(path.join(staged, "plugin.json"));
+      test(
+        "staged Claude plugin has only its host manifest",
+        !fs.existsSync(path.join(staged, "plugin.json")) &&
+          fs.existsSync(path.join(staged, ".claude-plugin", "plugin.json")),
+      );
       test("staged plugin has no node_modules", !fs.existsSync(path.join(staged, "node_modules")));
       test(
         "no node_modules is resolvable above the staged plugin",
@@ -355,6 +361,59 @@ async function main() {
   } finally {
     if (session) await session.close();
     fs.rmSync(stage, { recursive: true, force: true });
+  }
+
+  // ── 7. Staged Agent Plugins runtime over stdio ──────────────────────────
+  console.log("\n7. Staged Agent Plugins layout without Claude metadata");
+  const agentStage = fs.mkdtempSync(
+    path.join(os.tmpdir(), "stuffbucket-agent-plugin-"),
+  );
+  const stagedAgent = path.join(agentStage, "stuffbucket");
+  let agentSession = null;
+  try {
+    if (!fs.existsSync(BUNDLE)) {
+      test("staged Agent Plugins runtime can start", false, "bundle is missing");
+    } else {
+      fs.cpSync(PLUGIN, stagedAgent, { recursive: true });
+      fs.rmSync(path.join(stagedAgent, ".claude-plugin"), {
+        recursive: true,
+        force: true,
+      });
+      test(
+        "staged Agent Plugins layout has only its host manifest",
+        fs.existsSync(path.join(stagedAgent, "plugin.json")) &&
+          !fs.existsSync(path.join(stagedAgent, ".claude-plugin")),
+      );
+
+      agentSession = await stdioSession(stagedAgent);
+      const init = await agentSession.request("initialize", {
+        protocolVersion: "2024-11-05",
+        capabilities: {},
+        clientInfo: { name: "agent-plugin-runtime-test", version: "0.0.0" },
+      });
+      test(
+        "Agent Plugins-only initialize reports the root manifest version",
+        init.result &&
+          init.result.serverInfo &&
+          init.result.serverInfo.version === agentPlugin.version,
+        JSON.stringify(init),
+      );
+
+      const tools = await agentSession.request("tools/list", {});
+      const toolNames = ((tools.result && tools.result.tools) || [])
+        .map((tool) => tool.name)
+        .sort();
+      test(
+        "Agent Plugins-only tools/list exposes the router tools",
+        same(toolNames, ["get_skill", "list_skills"]),
+        JSON.stringify(toolNames),
+      );
+    }
+  } catch (err) {
+    test("staged Agent Plugins stdio session completes", false, err.message);
+  } finally {
+    if (agentSession) await agentSession.close();
+    fs.rmSync(agentStage, { recursive: true, force: true });
   }
 
   console.log(`\n====================`);

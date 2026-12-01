@@ -6,13 +6,13 @@ Current state of each integration surface as of December 2026.
 
 | Artifact | Consumer | Notes |
 | --- | --- | --- |
-| `.claude-plugin/marketplace.json` | Claude Code, Copilot CLI | Marketplace manifest — plugin/skill discovery. Copilot CLI also checks this location. |
-| `.github/plugin/marketplace.json` | Copilot CLI | Marketplace manifest — primary discovery location for `copilot plugin marketplace` commands. |
-| `plugins/stuffbucket/.claude-plugin/plugin.json` | Claude Code, Copilot CLI | Claude per-plugin manifest — metadata for the plugin. |
-| `plugins/stuffbucket/plugin.json` | Copilot CLI | Agent Plugins 1.0 per-plugin manifest — the same identity and version as the Claude manifest. |
+| `.claude-plugin/marketplace.json` | Claude Code, Codex CLI | Marketplace manifest — plugin/skill discovery for these hosts. |
+| `.github/plugin/marketplace.json` | Copilot CLI | Marketplace manifest — discovery location for `copilot plugin marketplace` commands. |
+| `plugins/stuffbucket/.claude-plugin/plugin.json` | Claude Code | Claude per-plugin manifest — metadata for the plugin. |
+| `plugins/stuffbucket/plugin.json` | Copilot CLI, Codex CLI | Agent Plugins 1.0 per-plugin manifest — the same identity and version as the Claude manifest. |
 | `plugins/stuffbucket/.mcp.json` | Claude Code | Claude MCP server config — launches the bundled server with `node`. |
-| `plugins/stuffbucket/mcp.json` | Copilot CLI | Agent Plugins 1.0 MCP server config — launches the same bundled server with `node`. |
-| `plugins/stuffbucket/runtime/stuffbucket-mcp.cjs` | Both hosts | Committed, self-contained MCP server bundle. Needs only `node` (Node 24+) on `PATH`. |
+| `plugins/stuffbucket/mcp.json` | Copilot CLI, Codex CLI | Agent Plugins 1.0 MCP server config — launches the same bundled server with `node`. |
+| `plugins/stuffbucket/runtime/stuffbucket-mcp.cjs` | Plugin hosts | Committed, self-contained MCP server bundle. Needs only `node` (Node 24+) on `PATH`. |
 | `.mcp.json` (root) | Claude Code, Cursor, other MCP clients | Local-development config for this checkout — runs the bundle through mise. |
 | `.vscode/mcp.json` | VS Code built-in MCP support | Local-development config for this checkout — runs the bundle through mise. |
 | `SKILL.md` files | Any agent with context injection | Content standard — instructions consumed by LLMs |
@@ -21,7 +21,7 @@ Current state of each integration surface as of December 2026.
 ## MCP Discovery
 
 Installed plugins launch the committed bundle directly: `plugins/stuffbucket/.mcp.json` (Claude) and
-`plugins/stuffbucket/mcp.json` (Agent Plugins 1.0, Copilot) both run `node` on
+`plugins/stuffbucket/mcp.json` (Agent Plugins 1.0, Copilot and Codex) both run `node` on
 `runtime/stuffbucket-mcp.cjs`. The bundle has no dependencies, so the consumer needs Node 24 or newer on `PATH` and nothing else.
 
 Two regular files in this checkout provide discovery for editors that look in standard locations. Both run the same bundle through mise so
@@ -87,18 +87,19 @@ mise exec -- node plugins/stuffbucket/skills/skill-router/scripts/mcp-server.js 
 
 ### Copilot CLI plugin installation
 
-Users can install directly from the repo:
-
-```sh
-copilot plugin install stuffbucket/skills
-```
-
-Or register as a marketplace and browse:
+Register the repository as a marketplace, then install the plugin:
 
 ```sh
 copilot plugin marketplace add stuffbucket/skills
 copilot plugin marketplace browse stuffbucket-skills
 copilot plugin install stuffbucket@stuffbucket-skills
+```
+
+Copilot CLI deprecates direct repository installs. For one-off compatibility,
+the path-qualified form is:
+
+```sh
+copilot plugin install stuffbucket/skills:plugins/stuffbucket
 ```
 
 The CLI discovers the plugin through the marketplace `source` field and reads the Agent Plugins 1.0 manifest and MCP config at the plugin root.
