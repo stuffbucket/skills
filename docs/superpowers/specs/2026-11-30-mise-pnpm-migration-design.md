@@ -27,7 +27,7 @@ registry and `node_modules`.
 
 ## Goals
 
-1. Pin Node `24.22.3` and pnpm `10.34.9` in `mise.toml`.
+1. Pin Node `24.22.3` and pnpm `12.25.1` in `mise.toml`.
 2. Manage the root project and `site/` as one pnpm workspace with one lockfile.
 3. Use mise and pnpm for every first-party repository command and GitHub Actions
    job that installs or runs JavaScript tooling.
@@ -88,16 +88,13 @@ Add a root `mise.toml` with these exact tool pins:
 ```toml
 [tools]
 node = "24.22.3"
-pnpm = "10.34.9"
-
-[env]
-npm_config_onnxruntime_node_install_cuda = "skip"
+pnpm = "12.25.1"
 ```
 
-`npm_config_onnxruntime_node_install_cuda` is the configuration name consumed
-by `onnxruntime-node`; it is not an invocation of npm. Keeping it in mise makes
-CPU-only installation consistent locally and in CI and avoids the unavailable
-CUDA archive that previously broke the site build.
+Package installation runs no lifecycle scripts. In particular, no dependency
+`preinstall`, `install`, `postinstall`, or `prepare` hook may download binaries,
+compile code, or mutate the workspace. The previous ONNX CUDA workaround is
+removed because the install hook that attempted the download no longer runs.
 
 Contributor bootstrap becomes:
 
@@ -118,12 +115,18 @@ Add `pnpm-workspace.yaml` with `site` as the workspace member. The repository
 root is the workspace root automatically. A single root `pnpm-lock.yaml`
 replaces both `package-lock.json` and `site/package-lock.json`.
 
-pnpm 10 blocks dependency lifecycle scripts unless explicitly approved. The
-workspace configuration will allow only dependencies proven necessary for this
-repository's install/build: initially `esbuild`, `onnxruntime-node`, and
-`sharp`. Implementation may narrow this list when a clean frozen install shows
-an entry is unnecessary; it may add an entry only when the clean install names
-the package and the plan records why its build script is required.
+Set `ignoreScripts: true` in `pnpm-workspace.yaml`. There is no `allowBuilds`
+allowlist and no `pnpm approve-builds` step: dependency and workspace lifecycle
+scripts are prohibited rather than reviewed for execution. Explicit
+first-party commands such as `pnpm run build:mcp` remain available; they are
+intentional repository tasks, not install-time hooks.
+
+A dependency that cannot install and operate under this policy must be replaced
+or reconfigured to consume artifacts shipped as package files. Its lifecycle
+script must not be approved as a workaround. A clean install followed by the
+MCP bundle build and site build proves that `esbuild`, `onnxruntime-node`,
+`sharp`, and their transitive dependencies function without lifecycle
+execution.
 
 The root `package.json` remains the workspace and version seed, but becomes
 private and declares:
@@ -131,7 +134,7 @@ private and declares:
 ```json
 {
   "private": true,
-  "packageManager": "pnpm@10.34.9"
+  "packageManager": "pnpm@12.25.1"
 }
 ```
 
@@ -300,8 +303,8 @@ The workflow conversion preserves these trust boundaries:
 - Action pins and existing least-privilege permissions remain intact.
 
 The Pages job installs the root workspace once and invokes the filtered site
-build. The mise environment supplies the ONNX CUDA-skip setting in every job,
-so workflows no longer carry install-command-specific flags.
+build. With lifecycle scripts disabled, no ONNX CUDA downloader runs and
+workflows no longer carry install-command-specific flags.
 
 ## Versioning and generated files
 
@@ -355,7 +358,6 @@ The scan explicitly excludes:
   legitimately be npm;
 - generated catalog descriptions copied from those skills;
 - historical plans and specifications;
-- the literal `npm_config_onnxruntime_node_install_cuda` compatibility variable;
 - the regression assertion that npm publication workflows are absent.
 
 This rule prevents accidental restoration of the removed path without
@@ -379,12 +381,13 @@ corrupting educational catalog content.
 
 ## Acceptance criteria
 
-- `mise install` selects Node `24.22.3` and pnpm `10.34.9`.
+- `mise install` selects Node `24.22.3` and pnpm `12.25.1`.
 - A clean `pnpm install --frozen-lockfile` at the root installs both workspace
-  projects with no unapproved lifecycle scripts.
+  projects with `ignoreScripts: true` and executes no lifecycle scripts.
 - Only `pnpm-lock.yaml` exists; neither npm lockfile remains.
 - `pnpm run ci` and the filtered site build pass.
-- The ONNX install does not request the unavailable CUDA archive.
+- Install runs no package lifecycle scripts, including the former ONNX CUDA
+  download hook.
 - No active workflow uses `actions/setup-node`, npm, or npx.
 - The root workspace is private and has no npm package `bin`, `files`, or
   publish lifecycle.
@@ -400,6 +403,5 @@ corrupting educational catalog content.
 ## Builder calls left open
 
 The implementation plan may choose exact test file boundaries, helper module
-names, and the pinned SHA of the current `jdx/mise-action` release. It may also
-narrow the pnpm lifecycle allowlist based on clean-install evidence. These
+names, and the pinned SHA of the current `jdx/mise-action` release. These
 choices do not change the migration's behavior or compatibility contract.
