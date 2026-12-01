@@ -12,12 +12,12 @@ follow the skill's "Use when..." guidance when present.
 
 ## Quick Start
 
-  npm run setup          # create MCP symlinks + build skill index
-  npm run build:index    # rebuild skill index only
-  npm run build:llms     # regenerate llms.txt from template
-  npm run lint           # run all linters (markdown, JS, JSON schemas)
-  npm run validate       # validate example skill frontmatter
-  npm run test           # lint + validate + build index
+  pnpm run setup          # build skill index + plugin MCP bundle
+  pnpm run build:index    # rebuild skill index only
+  pnpm run build:llms     # regenerate llms.txt from template
+  pnpm run lint           # run all linters (markdown, JS, JSON schemas)
+  pnpm run validate       # validate example skill frontmatter
+  pnpm run test           # run the full local test graph
 
 ## Repository Health
 
@@ -312,12 +312,14 @@ Tools:
 ## Structure
 
 - `plugins/<plugin>/skills/<skill>/SKILL.md` — skill definitions (YAML frontmatter + markdown)
-- `plugins/<plugin>/.mcp.json` — canonical MCP server config per plugin
-- `.mcp.json` — symlink → plugins/stuffbucket/.mcp.json (root-level MCP discovery)
-- `.vscode/mcp.json` — symlink → plugins/stuffbucket/.mcp.json (VS Code MCP discovery)
+- `plugins/<plugin>/.mcp.json` — Claude plugin MCP server config (launches the bundled runtime)
+- `plugins/<plugin>/mcp.json` — Agent Plugins 1.0 MCP server config (Copilot)
+- `plugins/stuffbucket/runtime/stuffbucket-mcp.cjs` — committed, self-contained MCP server bundle (rebuilt by pnpm run build:mcp)
+- `.mcp.json` — local-development MCP config (root-level MCP discovery)
+- `.vscode/mcp.json` — local-development MCP config (VS Code MCP discovery)
 - `.claude-plugin/marketplace.json` — Claude Code plugin discovery (functional)
 - `.github/plugin/marketplace.json` — Copilot plugin manifest
-- `plugins/stuffbucket/skills/skill-router/index.json` — generated skill index (npm run build:index)
+- `plugins/stuffbucket/skills/skill-router/index.json` — generated skill index (pnpm run build:index)
 - `template/` — starter template for new skills
 
 ## Conventions

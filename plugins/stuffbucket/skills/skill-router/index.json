@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-01T09:53:41.231Z",
+  "generated": "2026-12-01T10:42:25.568Z",
   "description": "Compact skill index. Use name/description/tags to match tasks. Load full SKILL.md from path only when needed.",
   "count": 116,
   "skills": [

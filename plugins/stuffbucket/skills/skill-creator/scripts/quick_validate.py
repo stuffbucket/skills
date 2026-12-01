@@ -326,7 +326,7 @@ def lint_markdown_files(skill_path):
     wrapper = Path(__file__).with_name("safe_markdownlint.mjs")
     if node is None or not wrapper.is_file():
         print("  Warning: safe Markdown lint runner not found. Markdown lint issues may cause CI failures.")
-        print("  Install project dependencies with: npm install")
+        print("  Install project dependencies with: mise install && pnpm install --frozen-lockfile")
         return []
 
     try:

@@ -218,8 +218,8 @@ def init_skill(skill_name, path):
     print("\nNext steps:")
     print("1. Edit SKILL.md to complete the TODO items and update the description")
     print("2. Customize or delete the example files in scripts/, references/, and assets/")
-    print("3. Run 'npm run validate' to check the skill structure")
-    print(f"4. Run 'npm run package -- {skill_dir}' to create a .skill file")
+    print("3. Run 'pnpm run validate' to check the skill structure")
+    print(f"4. Run 'pnpm run package -- {skill_dir}' to create a .skill file")
     print("5. Open a New skill issue and attach the .skill file")
 
     return skill_dir
@@ -249,7 +249,7 @@ def main():
         print("  - Max 64 characters")
         print("  - Must match directory name exactly")
         print("\nExamples:")
-        print("  npm run new -- my-new-skill")
+        print("  pnpm run new -- my-new-skill")
         print("  init_skill.py my-new-skill")
         print("  init_skill.py my-new-skill --path /custom/location")
         sys.exit(1)

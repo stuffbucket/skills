@@ -1,10 +1,18 @@
 #!/usr/bin/env node
 
-// Bump the version across all manifest files, regenerate derived files,
-// and verify consistency.
+// Bump the plugin version across every version-bearing manifest, regenerate
+// derived files, and verify consistency.
+//
+// package.json is the version seed (the root package is private; its version
+// is not a published package version). The bump also updates both marketplace
+// manifests and both plugin manifests (Claude and Agent Plugins 1.0).
+//
+// This script only edits files in the working tree. It never creates a tag or
+// release, never pushes, and never publishes anything; review and commit the
+// result yourself.
 //
 // Usage:
-//   npm run bump -- 0.3.0
+//   pnpm run bump -- 0.3.0
 //
 // In CI, pass --ci to skip rebuilds (CI already ran them).
 
@@ -18,8 +26,8 @@ const ciMode = args.includes("--ci");
 const newVersion = args.find((a) => /^\d+\.\d+\.\d+$/.test(a));
 
 if (!newVersion) {
-  console.error("Usage: npm run bump -- <semver>");
-  console.error("  e.g. npm run bump -- 0.3.0");
+  console.error("Usage: pnpm run bump -- <semver>");
+  console.error("  e.g. pnpm run bump -- 0.3.0");
   process.exit(1);
 }
 
@@ -33,6 +41,10 @@ const targets = [
   },
   {
     file: "plugins/stuffbucket/.claude-plugin/plugin.json",
+    fields: ["version"],
+  },
+  {
+    file: "plugins/stuffbucket/plugin.json",
     fields: ["version"],
   },
 ];
@@ -59,35 +71,34 @@ for (const target of targets) {
   console.log(`  ✓ ${target.file}`);
 }
 
-// 2. Regenerate package-lock.json (skip in CI — npm version already updated it)
-if (!ciMode) {
-  console.log("\nRegenerating package-lock.json...");
-  execSync("npm install --package-lock-only", { cwd: ROOT, stdio: "ignore" });
-  changedFiles.push("package-lock.json");
-  console.log("  ✓ package-lock.json");
-}
-
-// 3. Rebuild index and llms.txt (skip in CI — already built)
+// 2. Rebuild derived files (skip in CI — already built)
 if (!ciMode) {
   console.log("\nRebuilding derived files...");
-  execSync("npm run build:index", { cwd: ROOT, stdio: "ignore" });
-  console.log("  ✓ index.json");
-  execSync("npm run build:llms", { cwd: ROOT, stdio: "ignore" });
-  console.log("  ✓ llms.txt");
+  const rebuilds = [
+    ["pnpm run build:index", "skill index", "plugins/stuffbucket/skills/skill-router/index.json"],
+    ["pnpm run build:llms", "llms.txt", "llms.txt"],
+    ["pnpm run build:readme", "README.md", "README.md"],
+    ["pnpm run build:mcp", "MCP runtime bundle", "plugins/stuffbucket/runtime/stuffbucket-mcp.cjs"],
+  ];
+  for (const [command, label, file] of rebuilds) {
+    execSync(command, { cwd: ROOT, stdio: "ignore" });
+    changedFiles.push(file);
+    console.log(`  ✓ ${label}`);
+  }
 }
 
-// 4. Verify
+// 3. Verify
 console.log("\nVerifying...");
 try {
-  execSync("npm run check:versions", { cwd: ROOT, stdio: "inherit" });
+  execSync("pnpm run check:versions", { cwd: ROOT, stdio: "inherit" });
 } catch {
   process.exit(1);
 }
 
-// 5. Print changed files (one per line, for scripting)
+// 4. Print changed files (one per line, for scripting)
 console.log("\nChanged files:");
 for (const f of changedFiles) {
   console.log(f);
 }
 
-console.log(`\nBumped to ${newVersion}. Review changes, then commit and tag.`);
+console.log(`\nBumped to ${newVersion} in the working tree. Review the changes and commit them.`);

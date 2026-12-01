@@ -237,17 +237,21 @@ def probe_structure(root):
         ('plugins/<plugin>/skills/<skill>/SKILL.md',
          'skill definitions (YAML frontmatter + markdown)'),
         ('plugins/<plugin>/.mcp.json',
-         'canonical MCP server config per plugin'),
+         'Claude plugin MCP server config (launches the bundled runtime)'),
+        ('plugins/<plugin>/mcp.json',
+         'Agent Plugins 1.0 MCP server config (Copilot)'),
+        ('plugins/stuffbucket/runtime/stuffbucket-mcp.cjs',
+         'committed, self-contained MCP server bundle (rebuilt by pnpm run build:mcp)'),
         ('.mcp.json',
-         'symlink \u2192 plugins/stuffbucket/.mcp.json (root-level MCP discovery)'),
+         'local-development MCP config (root-level MCP discovery)'),
         ('.vscode/mcp.json',
-         'symlink \u2192 plugins/stuffbucket/.mcp.json (VS Code MCP discovery)'),
+         'local-development MCP config (VS Code MCP discovery)'),
         ('.claude-plugin/marketplace.json',
          'Claude Code plugin discovery (functional)'),
         ('.github/plugin/marketplace.json',
          'Copilot plugin manifest'),
         ('plugins/stuffbucket/skills/skill-router/index.json',
-         'generated skill index (npm run build:index)'),
+         'generated skill index (pnpm run build:index)'),
         ('template/',
          'starter template for new skills'),
     ]
@@ -329,7 +333,7 @@ def probe_health(root):
 
 
 def probe_quick_start(root):
-    """Extract npm scripts from package.json."""
+    """Extract package.json scripts."""
     pkg_path = root / 'package.json'
     if pkg_path.is_file():
         return json.loads(pkg_path.read_text()).get('scripts', {})
@@ -341,17 +345,17 @@ def probe_quick_start(root):
 
 def format_quick_start(scripts):
     script_docs = {
-        'setup': 'create MCP symlinks + build skill index',
+        'setup': 'build skill index + plugin MCP bundle',
         'build:index': 'rebuild skill index only',
         'build:llms': 'regenerate llms.txt from template',
         'lint': 'run all linters (markdown, JS, JSON schemas)',
         'validate': 'validate example skill frontmatter',
-        'test': 'lint + validate + build index',
+        'test': 'run the full local test graph',
     }
     lines = []
     for name, desc in script_docs.items():
         if name in scripts:
-            lines.append(f'  npm run {name:<14s} # {desc}')
+            lines.append(f'  pnpm run {name:<14s} # {desc}')
     return '\n'.join(lines)
 
 

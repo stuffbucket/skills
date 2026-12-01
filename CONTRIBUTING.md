@@ -2,12 +2,24 @@
 
 Thank you for your interest in contributing to this project.
 
+## Development Setup
+
+Node and pnpm come from [mise](https://mise.jdx.dev); the pins live in `mise.toml`. Installation runs no dependency lifecycle scripts.
+
+```bash
+mise install
+pnpm install --frozen-lockfile
+pnpm run setup
+```
+
+Use `pnpm run <script>` for repository scripts. `pnpm test` runs the full local test graph.
+
 ## Adding a New Skill
 
 The fastest way to create a new skill:
 
 ```bash
-npm run new -- my-new-skill
+pnpm run new -- my-new-skill
 ```
 
 This scaffolds a directory under `plugins/stuffbucket/skills/` with a SKILL.md template and example resource directories.
@@ -16,8 +28,8 @@ Then:
 
 1. Edit the generated SKILL.md — update the frontmatter `name` and `description`, and replace the TODO sections
 2. Customize or remove the example files in `scripts/`, `references/`, and `assets/`
-3. Validate with `npm run validate`
-4. Package with `npm run package -- plugins/stuffbucket/skills/my-new-skill`
+3. Validate with `pnpm run validate`
+4. Package with `pnpm run package -- plugins/stuffbucket/skills/my-new-skill`
 5. Open a **New skill** issue and attach the `.skill` file — a workflow validates and opens a PR automatically
 
 Skills are auto-discovered by the index builder — no manual registration needed.

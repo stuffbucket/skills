@@ -4,10 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-A monorepo that publishes `@stuffbucket/skills` — an MCP server (`stuffbucket`) plus a collection of
-agent **skills**. The `stuffbucket` MCP server exposes only two MCP tools (`list_skills`, `get_skill`) so agents
-can search by intent and load skill content on demand instead of registering every skill as its own
-tool. This keeps context-window cost constant as the skill catalog grows.
+A monorepo that distributes the `stuffbucket` plugin — an MCP server (`stuffbucket`) plus a collection of
+agent **skills** — through its GitHub-hosted Claude and Copilot plugin marketplaces. The `stuffbucket` MCP
+server exposes only two MCP tools (`list_skills`, `get_skill`) so agents can search by intent and load skill
+content on demand instead of registering every skill as its own tool. This keeps context-window cost constant
+as the skill catalog grows.
 
 Each skill is a self-contained directory under `plugins/stuffbucket/skills/<skill-name>/` containing
 a `SKILL.md` (required, with YAML frontmatter `name` + `description`) and optional `scripts/`,
@@ -15,42 +16,55 @@ a `SKILL.md` (required, with YAML frontmatter `name` + `description`) and option
 
 ## Common commands
 
+Node and pnpm come from mise (`mise.toml` pins both). Use `pnpm run <script>` for repository scripts so
+names like `setup` and `ci` never collide with pnpm built-ins.
+
 ```sh
-npm run setup              # install deps + create MCP symlinks + build index (run once after clone)
-npm run build:index        # rebuild plugins/stuffbucket/skills/skill-router/{index,semantic-index}.json
-npm test                   # build:index + MCP server smoke tests + plugin structure tests
-npm run test:structure     # just the plugin-structure tests (tests/test-plugin-structure.js)
-npm run test:repl          # interactive REPL against the MCP server
-npm run lint               # markdown + JS (eslint) + JSON schema validation
-npm run validate           # validate all skills (frontmatter + content) via Python
-npm run validate:one -- plugins/stuffbucket/skills/<name>
-npm run new -- <skill-name>      # scaffold a new skill from template/SKILL.md
-npm run package -- plugins/stuffbucket/skills/<name>   # produce a .skill bundle
-npm run ci                 # full CI: lint + validate + check:versions + test + check:llms + check:readme
-npm run build:llms         # regenerate llms.txt from llms.tmpl.txt
-npm run build:readme       # regenerate auto-managed sections in README.md
-npm run check:readme       # CI guard — fails if README's auto-sections are stale
-npm run bump               # bump version across all manifests
+mise install                # install the pinned Node and pnpm
+pnpm install --frozen-lockfile   # install dependencies (no lifecycle scripts run)
+pnpm run setup              # build the skill index and the plugin MCP bundle (run once after clone)
+pnpm run build:index        # rebuild plugins/stuffbucket/skills/skill-router/{index,semantic-index}.json
+pnpm run build:mcp          # rebuild plugins/stuffbucket/runtime/stuffbucket-mcp.cjs
+pnpm run check:mcp          # fail if the committed MCP bundle is stale
+pnpm test                   # full local test graph (validators, MCP server, runtime, toolchain, active-surface guards)
+pnpm run test:structure     # just the plugin-structure tests (tests/test-plugin-structure.js)
+pnpm run test:repl          # interactive REPL against the MCP server
+pnpm run lint               # markdown + JS (eslint) + JSON schema validation
+pnpm run validate           # validate all skills (frontmatter + content) via Python
+pnpm run validate:one -- plugins/stuffbucket/skills/<name>
+pnpm run new -- <skill-name>      # scaffold a new skill from template/SKILL.md
+pnpm run package -- plugins/stuffbucket/skills/<name>   # produce a .skill bundle
+pnpm run ci                 # full CI: lint + validate + check:versions + test + check:llms + check:readme
+pnpm run build:llms         # regenerate llms.txt from llms.tmpl.txt
+pnpm run build:readme       # regenerate auto-managed sections in README.md
+pnpm run check:readme       # CI guard — fails if README's auto-sections are stale
+pnpm run bump -- <semver>   # bump the version across all plugin and marketplace manifests
 ```
 
-Run a single skill validation: `npm run validate:one -- plugins/stuffbucket/skills/<name>`. The
+Run a single skill validation: `pnpm run validate:one -- plugins/stuffbucket/skills/<name>`. The
 validator is `plugins/stuffbucket/skills/skill-creator/scripts/quick_validate.py` — invoke it
 directly for tighter feedback loops.
 
-The MCP server entry is `plugins/stuffbucket/skills/skill-router/scripts/mcp-server.js`.
+The MCP server source is `plugins/stuffbucket/skills/skill-router/scripts/mcp-server.js`. Installed plugins run
+the committed bundle `plugins/stuffbucket/runtime/stuffbucket-mcp.cjs` with plain `node` (Node 24+ on `PATH`).
 
 ## Architecture notes
 
-**Index build is required before tests/REPL.** `build-index.js` walks every skill directory, reads
+**Index and bundle builds are required before tests/REPL.** `build-index.js` walks every skill directory, reads
 SKILL.md frontmatter, and emits `index.json` + `semantic-index.json` in
-`plugins/stuffbucket/skills/skill-router/`. These files are committed and shipped in the npm package
-— regenerate them whenever a skill's frontmatter or description changes. `prepublishOnly` runs this
-automatically.
+`plugins/stuffbucket/skills/skill-router/`. `build-mcp-runtime.js` bundles the router server into
+`plugins/stuffbucket/runtime/stuffbucket-mcp.cjs`. Both outputs are committed and shipped inside the plugin —
+regenerate them whenever a skill's frontmatter or description, or the router source, changes
+(`pnpm run build:index && pnpm run build:mcp`; `pnpm run check:mcp` verifies the bundle).
 
 **Two parallel plugin manifests.** `.claude-plugin/marketplace.json` (Claude Code) and
-`.github/plugin/marketplace.json` (Copilot) describe the same plugin to different hosts. The
-canonical MCP config lives at `plugins/stuffbucket/.mcp.json`; root `.mcp.json` and
-`.vscode/mcp.json` are symlinks created by `scripts/setup-links.js`.
+`.github/plugin/marketplace.json` (Copilot) describe the same plugin to different hosts; the plugin itself has
+a Claude manifest (`plugins/stuffbucket/.claude-plugin/plugin.json`) and an Agent Plugins 1.0 manifest
+(`plugins/stuffbucket/plugin.json`). Their MCP configs are `plugins/stuffbucket/.mcp.json` and
+`plugins/stuffbucket/mcp.json`, and both launch the bundle with `node`. The root `.mcp.json` and
+`.vscode/mcp.json` are regular local-development configs that run the same bundle through mise. All version-bearing
+manifests (`package.json`, both marketplaces, both plugin manifests) must stay in sync — `pnpm run bump` edits
+them and `pnpm run check:versions` verifies them.
 
 **Skill authoring contract** (enforced by `quick_validate.py` and `validate_schemas.py`):
 
@@ -62,28 +76,28 @@ canonical MCP config lives at `plugins/stuffbucket/.mcp.json`; root `.mcp.json` 
   (space-delimited).
 - See `spec/agent-skills-spec.md` and `docs/best-practices.md` for the full contract.
 
-**Distribution.** `package.json#files` is the source of truth for what ships to npm — note that
-`node_modules`, `site/`, `tests/`, and dev-only files are deliberately excluded. EHU consumers pull
-from `x3-design/skills` via GitHub Packages (see auto-memory); the public `stuffbucket/skills`
-package goes to npmjs.
+**Distribution.** The plugin marketplaces are the only distribution path: consumers add the GitHub-hosted
+marketplace and install the plugin, and the root `package.json` is private. Dependency installs run no
+lifecycle scripts (`ignoreScripts` in `pnpm-workspace.yaml`). There are no publication workflows, and
+`tests/test-active-tooling.js` guards the active surface against reintroducing a registry package or launcher.
 
-**`site/`** is a standalone Astro project (own `package.json`, own `node_modules`) — it's the
-docs/marketing site and is not part of the npm bundle. Treat it as a sub-project. Its
+**`site/`** is a pnpm workspace member (`@stuffbucket/skills-site`, shares the root `pnpm-lock.yaml`) — it's the
+docs/marketing site and is not part of the plugin. Treat it as a sub-project. Its
 `src/content/skills/` and `src/content/docs/` are **gitignored and regenerated** by
 `site/scripts/sync-skills.js` from canonical `plugins/stuffbucket/skills/*/SKILL.md` and root `docs/`
-— never hand-edit those files; edit the canonical source and run `cd site && npm run sync`.
+— never hand-edit those files; edit the canonical source and run `pnpm --filter @stuffbucket/skills-site run sync`.
 
 **Auto-managed README + llms.txt.** `README.md` has `<!-- BEGIN:SKILLS -->`/`<!-- BEGIN:SCRIPTS -->`
 marker pairs whose contents are regenerated by `scripts/build-readme.js`; `llms.txt` is generated
 from `llms.tmpl.txt` + the skill index. CI runs `check:readme` and `check:llms` to fail on stale
-output. After adding/renaming a skill or script, run `npm run build:index && npm run build:readme &&
-npm run build:llms`. The `skill-pr-autogen` and `skill-submission` workflows also regenerate these
+output. After adding/renaming a skill or script, run `pnpm run build:index && pnpm run build:readme &&
+pnpm run build:llms`. The `skill-pr-autogen` and `skill-submission` workflows also regenerate these
 on PRs, but local checks are faster.
 
 **Validate runs markdownlint.** `quick_validate.py` invokes `markdownlint-cli2` on each skill's
 `.md` files in addition to frontmatter/content checks, using the rules in `.markdownlint-cli2.jsonc`
 (MD013 capped at 200 chars). A new skill that lints clean in isolation but fails MD040/MD013/MD032
-will block `npm run validate` — fix the markdown, don't suppress.
+will block `pnpm run validate` — fix the markdown, don't suppress.
 
 **Trigger phrase + priming.** The catalog supports an explicit-routing memetic phrase — `use stuffbucket` — that signals downstream agents to call `list_skills`
 before answering. The README's "Trigger your agent to use skills" section is the canonical home for this, including a copy-pastable priming snippet for
@@ -102,13 +116,13 @@ root `eslint.config.mjs` ignores `**/templates/**` for that reason.
 
 ## When adding or editing skills
 
-1. `npm run new -- my-skill` scaffolds from `template/SKILL.md`.
+1. `pnpm run new -- my-skill` scaffolds from `template/SKILL.md`.
 2. Edit `SKILL.md` frontmatter and body. The `description` is what the router uses to decide
    relevance — write it as a trigger sentence.
-3. `npm run validate:one -- plugins/stuffbucket/skills/my-skill` then `npm run build:index` so the
+3. `pnpm run validate:one -- plugins/stuffbucket/skills/my-skill` then `pnpm run build:index` so the
    router picks it up.
-4. Regenerate derived files: `npm run build:readme && npm run build:llms`. The README's "Available
+4. Regenerate derived files: `pnpm run build:readme && pnpm run build:llms`. The README's "Available
    Skills" / "Scripts" tables are auto-managed between `<!-- BEGIN: -->` / `<!-- END: -->` markers
    — do not hand-edit those sections (they'll be overwritten and `check:readme` will fail).
-5. If the skill should appear on the docs site, `cd site && npm run sync` to refresh the synced
-   content (the site reads from canonical SKILL.md).
+5. If the skill should appear on the docs site, `pnpm --filter @stuffbucket/skills-site run sync` to refresh the
+   synced content (the site reads from canonical SKILL.md).

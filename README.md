@@ -1,7 +1,6 @@
 # Stuffbucket Skills
 
 [![GitHub stars](https://img.shields.io/github/stars/stuffbucket/skills?style=flat-square)](https://github.com/stuffbucket/skills/stargazers)
-[![npm version](https://img.shields.io/npm/v/@stuffbucket/skills?style=flat-square)](https://www.npmjs.com/package/@stuffbucket/skills)
 [![License: MIT](https://img.shields.io/github/license/stuffbucket/skills?style=flat-square)](LICENSE)
 
 **On-demand skills for AI agents.** Instead of stuffing every capability into the context window, agents discover and load only what they need — via a 2-tool MCP server that scales to any number of
@@ -11,30 +10,25 @@ Works with Claude, Copilot, and any MCP-compatible client.
 
 ## Quick Start
 
-Add the MCP server to any client:
-
-```json
-{
-  "mcpServers": {
-    "stuffbucket": {
-      "command": "npx",
-      "args": ["-y", "-p", "@stuffbucket/skills", "stuffbucket-skills"]
-    }
-  }
-}
-```
-
-Or install as a plugin marketplace:
+Install the `stuffbucket` plugin from the GitHub-hosted plugin marketplace. No package registry is involved.
 
 ```sh
 # Claude Code
 /plugin marketplace add stuffbucket/skills
+/plugin install stuffbucket@stuffbucket-skills
 
 # Copilot CLI
-/plugin marketplace add stuffbucket/skills
+copilot plugin marketplace add stuffbucket/skills
+copilot plugin install stuffbucket@stuffbucket-skills
 ```
 
 That's it. Your agent can now discover and load skills on demand.
+
+**Requirement:** the plugin's bundled MCP server runs with plain `node`, so Node 24 or newer must be on your `PATH`. Nothing else is installed
+at the consumer site: the server is a single committed JavaScript file inside the plugin.
+
+Upgrading from a hand-written MCP entry that used the old package launcher? That path is frozen at its last published version — see the
+[migration steps](docs/integration-status.md#legacy-explicit-launcher-configurations).
 
 ## Trigger your agent to use skills
 
@@ -51,7 +45,7 @@ explicit phrase guarantees the catalog is consulted.
 **Recommended priming snippet** — paste into `CLAUDE.md`, `AGENTS.md`, `.clinerules`, or any project system prompt:
 
 ```markdown
-This project has access to the @stuffbucket/skills catalog via MCP — packaged
+This project has access to the stuffbucket skill catalog via MCP — packaged
 workflows for Tauri, React, design, GLSL/shaders, boundary TS, git, GitHub
 Pages, Azure, Docker, code review, and evals.
 
@@ -78,7 +72,7 @@ Anyone can contribute a skill. The entire workflow is scaffold → edit → vali
 
 ```bash
 # 1. Scaffold
-npm run new -- my-new-skill
+pnpm run new -- my-new-skill
 
 # 2. Edit the generated SKILL.md
 #    - Set `name` and `description` in the frontmatter (this is what triggers the skill)
@@ -86,10 +80,10 @@ npm run new -- my-new-skill
 #    - Add scripts/, references/, or assets/ if needed
 
 # 3. Validate
-npm run validate:one -- plugins/stuffbucket/skills/my-new-skill
+pnpm run validate:one -- plugins/stuffbucket/skills/my-new-skill
 
 # 4. Package and submit
-npm run package -- plugins/stuffbucket/skills/my-new-skill
+pnpm run package -- plugins/stuffbucket/skills/my-new-skill
 # Open a "New skill" issue and attach the .skill file — CI validates and opens a PR
 ```
 
@@ -226,47 +220,59 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full guide, or read the [Best Pra
 
 ## Development Setup
 
+Contributors get Node and pnpm from [mise](https://mise.jdx.dev) (pins are in `mise.toml`). Dependency installation runs no lifecycle scripts.
+
 ```sh
-npm run setup    # install deps, create MCP symlinks, build skill index
+mise install
+pnpm install --frozen-lockfile
+pnpm run setup    # build the skill index and the plugin MCP bundle
 ```
+
+Use `pnpm run <script>` for repository scripts; the explicit form avoids collisions with pnpm's built-in `setup` and `ci` commands.
 
 <!-- BEGIN:SCRIPTS -->
 ### Scripts
 
 | Command | What it does |
 | --- | --- |
-| `npm run setup` | Install deps + create MCP symlinks + build index |
-| `npm run build:index` | Rebuild the skill-router index |
-| `npm run build:llms` | Regenerate llms.txt from template |
-| `npm run build:readme` | Regenerate README.md auto-generated sections |
-| `npm run bump` | Bump version across all manifests |
-| `npm run test` | Build index + run MCP server smoke tests |
-| `npm run test:repl` | Build index + launch interactive REPL |
-| `npm run test:structure` | Run plugin structure tests only |
-| `npm run lint` | Lint markdown + JS + JSON schemas |
-| `npm run validate` | Validate all skills (frontmatter + content) |
-| `npm run validate:one` | Validate a single skill |
-| `npm run check:versions` | Verify version consistency across manifests |
-| `npm run check:llms` | Verify llms.txt is up to date |
-| `npm run check:readme` | Verify README.md auto-generated sections are up to date |
-| `npm run new` | Scaffold a new skill |
-| `npm run package` | Package a skill for submission |
-| `npm run ci` | Run full CI pipeline (lint + validate + test) |
+| `pnpm run setup` | Build the skill index and the plugin MCP bundle (run after `pnpm install --frozen-lockfile`) |
+| `pnpm run build:index` | Rebuild the skill-router index |
+| `pnpm run build:llms` | Regenerate llms.txt from template |
+| `pnpm run build:mcp` | Rebuild the committed plugin MCP bundle |
+| `pnpm run check:mcp` | Verify the committed plugin MCP bundle is up to date |
+| `pnpm run build:readme` | Regenerate README.md auto-generated sections |
+| `pnpm run bump` | Bump the version across all plugin and marketplace manifests |
+| `pnpm run test` | Run the full local test graph (validators, MCP server, plugin runtime, active-surface guards) |
+| `pnpm run test:repl` | Build index + launch interactive REPL |
+| `pnpm run test:structure` | Run plugin structure tests only |
+| `pnpm run lint` | Lint markdown + JS + JSON schemas |
+| `pnpm run validate` | Validate all skills (frontmatter + content) |
+| `pnpm run validate:one` | Validate a single skill |
+| `pnpm run check:versions` | Verify version consistency across marketplace and plugin manifests |
+| `pnpm run check:llms` | Verify llms.txt is up to date |
+| `pnpm run check:readme` | Verify README.md auto-generated sections are up to date |
+| `pnpm run new` | Scaffold a new skill |
+| `pnpm run package` | Package a skill for submission |
+| `pnpm run ci` | Run the full CI pipeline locally |
 <!-- END:SCRIPTS -->
 
 ## Structure
 
 ```text
 plugins/stuffbucket/
-├── .mcp.json                          # MCP server config (canonical)
+├── .claude-plugin/plugin.json         # Claude plugin manifest
+├── plugin.json                        # Agent Plugins 1.0 manifest (Copilot)
+├── .mcp.json                          # Claude MCP server config (runs the bundle)
+├── mcp.json                           # Agent Plugins 1.0 MCP server config
+├── runtime/stuffbucket-mcp.cjs        # Committed, self-contained MCP server
 └── skills/
     └── <skill-name>/
         ├── SKILL.md                   # Skill definition (required)
         ├── scripts/                   # Executable scripts (optional)
         ├── references/                # Reference documents (optional)
         └── assets/                    # Static resources (optional)
-.mcp.json                              # Symlink → plugins/stuffbucket/.mcp.json
-.vscode/mcp.json                       # Symlink → same (VS Code discovery)
+.mcp.json                              # Local-development MCP config (runs the bundle via mise)
+.vscode/mcp.json                       # Local-development MCP config (VS Code discovery)
 .claude-plugin/marketplace.json        # Claude Code plugin manifest
 .github/plugin/marketplace.json        # Copilot plugin manifest
 ```
