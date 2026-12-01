@@ -95,10 +95,23 @@ class SafeExtractSkillTests(unittest.TestCase):
 
         self.assertIn("permissions:\n      contents: read", validation_job)
         self.assertIn("persist-credentials: false", validation_job)
-        self.assertIn("validate:one", validation_job)
+        self.assertIn(
+            'run: pnpm run validate:one "plugins/stuffbucket/skills/'
+            '${{ steps.parse.outputs.skill_name }}"\n',
+            validation_job,
+        )
+        self.assertLess(
+            validation_job.index("pnpm install --frozen-lockfile"),
+            validation_job.index("scripts/safe_extract_skill.py"),
+        )
+        self.assertLess(
+            validation_job.index("scripts/safe_extract_skill.py"),
+            validation_job.index("pnpm run validate:one"),
+        )
         self.assertNotIn("contents: write", validation_job)
         self.assertIn("contents: write", publish_job)
         self.assertNotIn("validate:one", publish_job)
+        self.assertNotIn("pnpm install", publish_job)
 
     def test_publication_workflows_are_absent(self):
         for workflow_path in (BUMP_WORKFLOW, PUBLISH_WORKFLOW):

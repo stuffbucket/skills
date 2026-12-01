@@ -18,17 +18,14 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: 22
-          cache: npm
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
 
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.x'
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Detect new and changed skills
         id: detect
@@ -80,13 +77,13 @@ jobs:
       - name: Validate all skills
         id: validate
         run: |
-          npm run validate 2>&1 | tee validate-output.txt
+          pnpm run validate 2>&1 | tee validate-output.txt
           echo "exit_code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
 
       - name: Build skill index
         id: index
         run: |
-          npm run build:index 2>&1 | tee index-output.txt
+          pnpm run build:index 2>&1 | tee index-output.txt
           echo "exit_code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
 
       - name: Post validation summary
