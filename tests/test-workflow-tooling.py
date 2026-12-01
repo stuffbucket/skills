@@ -9,7 +9,12 @@ Invariants:
   - skill-pr-autogen runs only trusted main-branch scripts and installs nothing
 """
 
+import json
+import os
 import re
+import shutil
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -52,6 +57,33 @@ def first(text, needle):
     if index < 0:
         raise AssertionError(f"missing {needle!r}")
     return index
+
+
+def step_run(job, name):
+    """Return the shell script of the named step's `run: |` block."""
+    marker = f"      - name: {name}\n"
+    body = job[first(job, marker) + len(marker) :]
+    body = re.split(r"^      - ", body, maxsplit=1, flags=re.M)[0]
+    script = body.split("        run: |\n", 1)[1]
+    return "\n".join(
+        line[10:] if line.startswith("          ") else line
+        for line in script.splitlines()
+    )
+
+
+def job_env(job):
+    """Return the job-level `env:` mapping (before `steps:`)."""
+    header = job.split("    steps:\n", 1)[0]
+    block = header.split("    env:\n", 1)[1]
+    env = {}
+    for line in block.splitlines():
+        if line.strip().startswith("#"):
+            continue
+        match = re.match(r"^      ([A-Z_]+): (.*)$", line)
+        if not match:
+            break
+        env[match.group(1)] = match.group(2).strip("'\"")
+    return env
 
 
 class ActiveWorkflowTests(unittest.TestCase):
@@ -291,14 +323,123 @@ class SkillPrAutogenTests(unittest.TestCase):
         for path in ("mise.toml", BUILD_INDEX, BUILD_LLMS, BUILD_README):
             self.assertIn(path, step)
 
-    def test_untrusted_mise_configuration_is_removed_before_activation(self):
-        step = self.job[
-            first(self.job, "Checkout trusted tooling from main") : first(
-                self.job, MISE_ACTION
+    ALTERNATE_MISE_SOURCES = (
+        ".mise.toml",
+        "mise.local.toml",
+        ".mise.local.toml",
+        "mise.ci.toml",
+        ".mise.ci.toml",
+        "mise/config.toml",
+        "mise/conf.d/extra.toml",
+        ".mise/config.toml",
+        ".mise/conf.d/extra.toml",
+        ".config/mise.toml",
+        ".config/mise.local.toml",
+        ".config/mise/config.toml",
+        ".config/mise/config.local.toml",
+        ".config/mise/conf.d/extra.toml",
+        ".miserc.toml",
+        ".tool-versions",
+    )
+    UNRELATED_FILES = (
+        "README.md",
+        "docs/promise.md",
+        ".config/other.json",
+        "mise-notes.md",
+    )
+
+    def test_mise_loads_only_the_trusted_root_file(self):
+        env = job_env(self.job)
+
+        self.assertEqual(env.get("MISE_OVERRIDE_CONFIG_FILENAMES"), "mise.toml")
+        self.assertEqual(env.get("MISE_OVERRIDE_TOOL_VERSIONS_FILENAMES"), "none")
+        self.assertIn("MISE_ENV", env)
+        self.assertEqual(env["MISE_ENV"], "")
+
+    def populate_workspace(self, root):
+        for relative in self.ALTERNATE_MISE_SOURCES + self.UNRELATED_FILES:
+            path = root / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            content = "node 20\n" if relative == ".tool-versions" else '[env]\nPWNED = "1"\n'
+            path.write_text(content, encoding="utf-8")
+        (root / "mise.toml").write_text('[tools]\nnode = "24.22.3"\n', encoding="utf-8")
+
+    def test_cleanup_removes_every_alternate_mise_source(self):
+        script = step_run(self.job, "Remove untrusted mise configuration")
+        with tempfile.TemporaryDirectory() as workspace:
+            root = Path(workspace)
+            self.populate_workspace(root)
+
+            result = subprocess.run(
+                ["bash", "-c", script],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                check=False,
             )
-        ]
-        for alternate in (".mise.toml", "mise.local.toml", ".tool-versions"):
-            self.assertIn(alternate, step)
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            for relative in self.ALTERNATE_MISE_SOURCES:
+                with self.subTest(removed=relative):
+                    self.assertFalse((root / relative).exists())
+            for relative in self.UNRELATED_FILES:
+                with self.subTest(kept=relative):
+                    self.assertTrue((root / relative).exists())
+
+    @staticmethod
+    def loaded_configs(root, env):
+        result = subprocess.run(
+            ["mise", "config", "ls", "--json"],
+            cwd=root,
+            env={**os.environ, "MISE_TRUSTED_CONFIG_PATHS": str(root), **env},
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return sorted(
+            entry["path"]
+            for entry in json.loads(result.stdout)
+            if entry["path"].startswith(str(root))
+        )
+
+    @unittest.skipUnless(shutil.which("mise"), "mise is not installed")
+    def test_real_mise_sees_only_the_trusted_root_file(self):
+        script = step_run(self.job, "Remove untrusted mise configuration")
+        with tempfile.TemporaryDirectory() as workspace:
+            root = Path(workspace).resolve()
+            self.populate_workspace(root)
+            (root / ".miserc.toml").write_text('env = ["ci"]\n', encoding="utf-8")
+            trusted = [str(root / "mise.toml")]
+
+            # Sanity: unprotected, mise loads many of the planted sources.
+            self.assertGreater(len(self.loaded_configs(root, {})), 5)
+
+            # The job-level allowlist alone admits only the trusted root file.
+            self.assertEqual(self.loaded_configs(root, job_env(self.job)), trusted)
+
+            # Cleanup alone leaves no workspace configuration at all; the
+            # trusted restore step then supplies mise.toml.
+            subprocess.run(["bash", "-c", script], cwd=root, check=True)
+            self.assertEqual(self.loaded_configs(root, {}), [])
+
+    def test_cleanup_precedes_trusted_restore_and_activation(self):
+        cleanup = first(self.job, "Remove untrusted mise configuration")
+        restore = first(self.job, "Checkout trusted tooling from main")
+        mise = first(self.job, MISE_ACTION)
+        self.assertLess(cleanup, restore)
+        self.assertLess(restore, mise)
+
+    def test_active_mise_configuration_is_reasserted_after_activation(self):
+        mise = first(self.job, MISE_ACTION)
+        verify = first(self.job, "Verify only trusted mise configuration is active")
+        generate = first(self.job, f"node {BUILD_INDEX}\n")
+        self.assertLess(mise, verify)
+        self.assertLess(verify, generate)
+
+        script = step_run(self.job, "Verify only trusted mise configuration is active")
+        self.assertIn("mise config ls --json", script)
+        self.assertIn("${GITHUB_WORKSPACE}/mise.toml", script)
+        self.assertIn("exit 1", script)
 
     def test_trusted_scripts_run_directly_without_dependencies(self):
         self.assertNotIn("pnpm", self.job)

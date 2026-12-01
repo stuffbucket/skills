@@ -25,6 +25,13 @@ jobs:
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    env:
+      # Allowlist, not blacklist: mise may load only the trusted root mise.toml.
+      # No other config file, .tool-versions, or MISE_ENV profile (also settable
+      # from a PR-controlled .miserc.toml) is consulted by any step.
+      MISE_OVERRIDE_CONFIG_FILENAMES: mise.toml
+      MISE_OVERRIDE_TOOL_VERSIONS_FILENAMES: none
+      MISE_ENV: ''
     steps:
       - name: Get PR info
         id: pr
@@ -64,6 +71,16 @@ jobs:
           ref: ${{ steps.pr.outputs.branch }}
           fetch-depth: 0
 
+      # Defense in depth beneath the job-level allowlist: delete every mise
+      # configuration source a PR could have contributed, then restore only the
+      # trusted files from main below.
+      - name: Remove untrusted mise configuration
+        if: steps.pr.outputs.should_run == 'true'
+        run: |
+          set -euo pipefail
+          shopt -s dotglob nullglob
+          rm -rf -- .mise* mise mise.* .config/mise* .tool-versions
+
       # Use tooling configuration and build scripts from main (trusted), not from
       # the PR. This runs before mise activates so a PR cannot choose the tool
       # versions, env, hooks, or generators executed with this job's token.
@@ -77,14 +94,20 @@ jobs:
             plugins/stuffbucket/skills/skill-creator/scripts/generate_llms_txt.py \
             scripts/build-readme.js
 
-          # Drop every other mise configuration source a PR could contribute.
-          rm -rf .mise .config/mise .config/mise.toml .mise.toml \
-            mise.local.toml .mise.local.toml .tool-versions
-          find . -maxdepth 1 -type f -name 'mise.*.toml' -delete
-          find . -maxdepth 1 -type f -name '.mise.*.toml' -delete
-
       - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         if: steps.pr.outputs.should_run == 'true'
+
+      # Re-assert the boundary: only the trusted root mise.toml may be active.
+      - name: Verify only trusted mise configuration is active
+        if: steps.pr.outputs.should_run == 'true'
+        run: |
+          set -euo pipefail
+          unexpected=$(mise config ls --json | jq -r --arg trusted "${GITHUB_WORKSPACE}/mise.toml" \
+            '.[].path | select(startswith(env.GITHUB_WORKSPACE + "/")) | select(. != $trusted)')
+          if [ -n "$unexpected" ]; then
+            echo "::error::Untrusted mise configuration is active: ${unexpected}"
+            exit 1
+          fi
 
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         if: steps.pr.outputs.should_run == 'true'
