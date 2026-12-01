@@ -103,6 +103,10 @@ test(
   "declares test:workflows",
   scripts["test:workflows"] === "python3 -m unittest -v tests/test-workflow-tooling.py",
 );
+test(
+  "declares test:args",
+  scripts["test:args"] === "python3 -m unittest -v tests/test-script-args.py",
+);
 const testSteps = String(scripts.test || "")
   .split("&&")
   .map((s) => s.trim());
@@ -115,6 +119,7 @@ for (const step of [
   "pnpm run test:schemas",
   "pnpm run test:extractor",
   "pnpm run test:workflows",
+  "pnpm run test:args",
   "pnpm run test:index",
   "pnpm run check:index",
   "pnpm run test:paths",
@@ -307,15 +312,15 @@ test("README does not advertise a registry package", !new RegExp(`${NPM}js\\.com
 for (const cmd of BOOTSTRAP) {
   test(`README contributor bootstrap includes ${cmd}`, readme.includes(cmd));
 }
-test("README packages skills with pnpm run package", readme.includes("pnpm run package --"));
+test("README packages skills with pnpm run package", readme.includes("pnpm run package plugins/"));
 test("README points legacy launchers at the migration guide", readme.includes("docs/integration-status.md"));
 
 console.log("contributor documentation");
 for (const rel of ["CONTRIBUTING.md", "docs/contributing.md"]) {
   const text = readText(rel) || "";
-  test(`${rel} scaffolds with pnpm run new`, text.includes("pnpm run new --"));
+  test(`${rel} scaffolds with pnpm run new`, text.includes("pnpm run new my-new-skill"));
   test(`${rel} validates with pnpm run validate`, text.includes("pnpm run validate"));
-  test(`${rel} packages with pnpm run package`, text.includes("pnpm run package --"));
+  test(`${rel} packages with pnpm run package`, text.includes("pnpm run package plugins/"));
 }
 test(
   "CONTRIBUTING.md documents the mise/pnpm bootstrap",
@@ -335,7 +340,7 @@ test("PR template validates with pnpm", /pnpm run validate/.test(prTemplate));
 test("PR template tests with pnpm", /pnpm (run )?test/.test(prTemplate));
 test(
   "new-skill issue template packages with pnpm",
-  (readText(".github/ISSUE_TEMPLATE/new-skill.yml") || "").includes("pnpm run package --"),
+  (readText(".github/ISSUE_TEMPLATE/new-skill.yml") || "").includes("pnpm run package <path/to/skill>"),
 );
 
 console.log("integration status and legacy migration");
@@ -399,14 +404,16 @@ test("2026-11-23 design keeps its Phase 1 record", priorDesign.includes("Phase 1
 // ---------------------------------------------------------------------------
 // Active-surface scan
 //
-// Scanned: root config and docs, first-party scripts, workflows, templates,
-// the site (excluding generated content), router and creator tooling, and the
-// router skill's own setup text.
+// Scanned: root config and docs, first-party scripts, workflows, the skill
+// template, both marketplace manifests, the site (excluding generated
+// content), router and creator tooling, and the router and creator skills'
+// own text (both describe this repository's workflow, not a catalog subject).
 //
 // Excluded: tests (they assert the absence of these tokens), historical
 // specs and plans, generated catalog indexes, the generated skill tables in
 // README.md and llms.txt (their rows are copied from skill descriptions whose
-// subject may be a package manager), every other skill body, the single
+// subject may be a package manager), every other skill body (catalog skills
+// such as npm-trusted-publishing legitimately teach npm), the single
 // Dependabot ecosystem identifier (the ecosystem id that also covers pnpm),
 // the docs-site search vocabulary list, and the legacy migration section of docs/integration-status.md (it must
 // show the frozen command so users can recognize it).
@@ -450,7 +457,10 @@ const activeFiles = [
     "site/package.json",
     "site/astro.config.mjs",
     `${ROUTER}/SKILL.md`,
+    `${CREATOR}/SKILL.md`,
   ],
+  ...listFiles("template", CODE_OR_DOC),
+  ...listFiles(".claude-plugin", CODE_OR_DOC),
   ...listFiles("scripts", CODE_OR_DOC),
   ...listFiles("docs", CODE_OR_DOC, { recurse: false }),
   ...listFiles(".github", CODE_OR_DOC),
@@ -461,6 +471,7 @@ const activeFiles = [
   ...listFiles(`${ROUTER}/scripts`, CODE_OR_DOC),
   ...listFiles(`${ROUTER}/tests`, CODE_OR_DOC),
   ...listFiles(`${CREATOR}/scripts`, CODE_OR_DOC),
+  ...listFiles(`${CREATOR}/references`, CODE_OR_DOC),
 ].filter((rel, i, all) => all.indexOf(rel) === i && exists(rel));
 
 const NPM_WORD = new RegExp(`\\b(${NPM}|${NPX})\\b`);
@@ -485,8 +496,8 @@ function stripExclusions(rel, text) {
   return out
     .split("\n")
     .map((line) => {
-      // Generated catalog rows and validation lines copy skill names and descriptions.
-      if (rel === "llms.txt" && (line.startsWith("| ") || /^ {2}[✓✗] /.test(line))) return "";
+      // Generated catalog rows copy skill names and descriptions.
+      if (rel === "llms.txt" && line.startsWith("| ")) return "";
       if (rel === ".github/dependabot.yml" && DEPENDABOT_ECOSYSTEM.test(line)) return "";
       // Search vocabulary for the docs site, not an invocation.
       if (rel === "site/scripts/build-semantic-index.js" && SEARCH_VOCABULARY.test(line)) return "";
@@ -504,10 +515,20 @@ for (const rel of [
   ".github/workflows/lint.yml",
   "site/src/pages/index.astro",
   `${ROUTER}/SKILL.md`,
+  `${CREATOR}/SKILL.md`,
   `${CREATOR}/scripts/generate_llms_txt.py`,
+  `${CREATOR}/scripts/init_skill.py`,
+  "template/SKILL.md",
+  ".claude-plugin/marketplace.json",
+  ".github/plugin/marketplace.json",
+  ".github/ISSUE_TEMPLATE/new-skill.yml",
 ]) {
   test(`scan includes ${rel}`, activeFiles.includes(rel));
 }
+test(
+  "scan still exempts catalog skills whose subject is npm",
+  !activeFiles.some((rel) => rel.startsWith("plugins/stuffbucket/skills/npm-trusted-publishing/")),
+);
 const offenders = [];
 for (const rel of activeFiles) {
   const text = stripExclusions(rel, readText(rel) || "");
@@ -517,6 +538,38 @@ for (const rel of activeFiles) {
   });
 }
 test("no active file invokes or advertises a registry launcher or package", offenders.length === 0, offenders.join(", "));
+
+// pnpm 12 forwards a literal `--` to the script (`pnpm run new -- x` runs
+// `init_skill.py -- x`), unlike npm, which stripped it. Documented commands
+// pass arguments directly: `pnpm run new my-skill`.
+//
+// Justified exception: CLAUDE.md is agent-instruction configuration and is
+// changed only with direct maintainer approval. Its separator forms are
+// allowed solely for scripts whose leading-`--` tolerance is proven by
+// tests/test-script-args.py (and bump-version.js, which scans for a semver).
+const SEPARATOR_FORM = /\bpnpm\s+(?:run\s+)?([A-Za-z][\w:.-]*)\s+--(?=\s|$|[`'"])/g;
+const SEPARATOR_TOLERANT = new Set(["new", "validate:one", "package", "build:index", "bump"]);
+const separatorOffenders = [];
+for (const rel of activeFiles) {
+  (readText(rel) || "").split("\n").forEach((line, i) => {
+    for (const match of line.matchAll(SEPARATOR_FORM)) {
+      if (rel === "CLAUDE.md" && SEPARATOR_TOLERANT.has(match[1])) continue;
+      separatorOffenders.push(`${rel}:${i + 1} (${match[0]})`);
+    }
+  });
+}
+test(
+  "no active file documents the npm-era `pnpm run <script> -- <arg>` form",
+  separatorOffenders.length === 0,
+  separatorOffenders.join(", "),
+);
+{
+  const sample = "pnpm run package -- x; `pnpm run new -- y`; pnpm install --frozen-lockfile; mise exec -- pnpm run setup";
+  test(
+    "separator guard detects the broken form and ignores flags",
+    [...sample.matchAll(SEPARATOR_FORM)].map((m) => m[1]).join(",") === "package,new",
+  );
+}
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);

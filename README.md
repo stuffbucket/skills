@@ -72,7 +72,7 @@ Anyone can contribute a skill. The entire workflow is scaffold → edit → vali
 
 ```bash
 # 1. Scaffold
-pnpm run new -- my-new-skill
+pnpm run new my-new-skill
 
 # 2. Edit the generated SKILL.md
 #    - Set `name` and `description` in the frontmatter (this is what triggers the skill)
@@ -80,10 +80,10 @@ pnpm run new -- my-new-skill
 #    - Add scripts/, references/, or assets/ if needed
 
 # 3. Validate
-pnpm run validate:one -- plugins/stuffbucket/skills/my-new-skill
+pnpm run validate:one plugins/stuffbucket/skills/my-new-skill
 
 # 4. Package and submit
-pnpm run package -- plugins/stuffbucket/skills/my-new-skill
+pnpm run package plugins/stuffbucket/skills/my-new-skill
 # Open a "New skill" issue and attach the .skill file — CI validates and opens a PR
 ```
 

@@ -12,7 +12,7 @@
 // result yourself.
 //
 // Usage:
-//   pnpm run bump -- 0.3.0
+//   pnpm run bump 0.3.0
 //
 // In CI, pass --ci to skip rebuilds (CI already ran them).
 
@@ -26,8 +26,8 @@ const ciMode = args.includes("--ci");
 const newVersion = args.find((a) => /^\d+\.\d+\.\d+$/.test(a));
 
 if (!newVersion) {
-  console.error("Usage: pnpm run bump -- <semver>");
-  console.error("  e.g. pnpm run bump -- 0.3.0");
+  console.error("Usage: pnpm run bump <semver>");
+  console.error("  e.g. pnpm run bump 0.3.0");
   process.exit(1);
 }
 

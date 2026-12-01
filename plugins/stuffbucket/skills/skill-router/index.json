@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-01T10:48:57.631Z",
+  "generated": "2026-12-01T11:24:23.438Z",
   "description": "Compact skill index. Use name/description/tags to match tasks. Load full SKILL.md from path only when needed.",
   "count": 116,
   "skills": [
@@ -612,7 +612,7 @@
         "creator"
       ],
       "allowed-tools": [],
-      "lines": 276
+      "lines": 282
     },
     {
       "name": "skill-eval-loop",
