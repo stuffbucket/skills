@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """
-JSON Schema Validator - Validates marketplace.json and .mcp.json files against schemas
+JSON Schema Validator - Validates marketplace, plugin, and MCP manifests against schemas
 
 Auto-discovers:
   - .github/plugin/marketplace.json
   - .claude-plugin/marketplace.json
   - All .mcp.json files under plugins/
+  - Agent Plugins 1.0 manifests: plugins/<plugin>/plugin.json and plugins/<plugin>/mcp.json
 
 Usage:
     validate_schemas.py [repo-root]
 
-If repo-root is not provided, walks up from the script location to find the
-repository root (identified by the presence of a .github or .claude-plugin directory).
+If repo-root is not provided, walks up from the script location to the nearest
+directory containing a .git marker: a directory in a normal clone, or a file in a
+linked git worktree.
 """
 
 import json
@@ -21,10 +23,10 @@ from pathlib import Path
 
 
 def find_repo_root(start=None):
-    """Walk up from start to find the repository root."""
+    """Walk up from start to the nearest directory with a .git directory or file."""
     current = Path(start).resolve() if start else Path(__file__).resolve().parent
     while current != current.parent:
-        if (current / '.git').is_dir():
+        if (current / '.git').exists():
             return current
         current = current.parent
     return None
@@ -123,7 +125,8 @@ def discover_files(repo_root):
       1. Reading the $schema URL from the JSON file
       2. Looking for a matching schema file in the same directory
          (e.g., marketplace.schema.json)
-    For .mcp.json files, the schema is loaded from the skill-creator references.
+    For .mcp.json files and the Agent Plugins 1.0 root plugin.json and mcp.json,
+    the schema is loaded from the skill-creator references.
     """
     targets = []
 
@@ -141,8 +144,13 @@ def discover_files(repo_root):
 
     plugins_dir = repo_root / 'plugins'
     if plugins_dir.is_dir():
-        for mcp_file in plugins_dir.rglob('.mcp.json'):
+        for mcp_file in sorted(plugins_dir.rglob('.mcp.json')):
             targets.append(('mcp', mcp_file, None))
+        for plugin_dir in sorted(p for p in plugins_dir.iterdir() if p.is_dir()):
+            for name, kind in (('plugin.json', 'agent-plugin'), ('mcp.json', 'agent-mcp')):
+                manifest = plugin_dir / name
+                if manifest.is_file():
+                    targets.append((kind, manifest, None))
 
     return targets
 
@@ -168,6 +176,16 @@ def main():
         print(f"Error: MCP schema not found: {mcp_schema_path}")
         sys.exit(1)
     mcp_schema = json.loads(mcp_schema_path.read_text())
+    reference_schemas = {'mcp': mcp_schema}
+    for kind, filename in (
+        ('agent-plugin', 'agent-plugins-plugin.schema.json'),
+        ('agent-mcp', 'agent-plugins-mcp.schema.json'),
+    ):
+        schema_path = references_dir / filename
+        if not schema_path.exists():
+            print(f"Error: Schema not found: {schema_path}")
+            sys.exit(1)
+        reference_schemas[kind] = json.loads(schema_path.read_text())
 
     targets = discover_files(repo_root)
     if not targets:
@@ -182,7 +200,7 @@ def main():
         if schema_type == 'marketplace':
             schema = json.loads(schema_path.read_text())
         else:
-            schema = mcp_schema
+            schema = reference_schemas[schema_type]
         valid, errors = validate_file(file_path, schema)
 
         if valid:

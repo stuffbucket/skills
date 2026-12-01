@@ -3,6 +3,11 @@
 **Date:** 2026-11-23
 **Status:** Phase 1 implemented; later phases proposed
 
+> **Superseded in part (2026-12-01):** this record's npm distribution goals and exit criteria were later superseded by the
+> [mise and pnpm migration design](2026-11-30-mise-pnpm-migration-design.md), which distributes the skill catalog through
+> its Claude and Copilot plugin marketplaces with a bundled MCP server and removes the registry package. The rest of this
+> record is retained unchanged as history.
+
 ## Intent
 
 Repair the evidence-backed correctness, security, retrieval, and protocol problems in

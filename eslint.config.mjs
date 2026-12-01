@@ -24,7 +24,7 @@ export default [
   },
   {
     // ESM command-line runners execute on Node.
-    files: ["tests/runners/**/*.mjs", "**/safe_markdownlint.mjs"],
+    files: ["**/safe_markdownlint.mjs"],
     languageOptions: {
       ecmaVersion: 2024,
       sourceType: "module",
@@ -41,6 +41,7 @@ export default [
     },
   },
   {
-    ignores: ["node_modules/**", "site/**", "**/templates/**"],
+    // Generated, committed bundle (scripts/build-mcp-runtime.js).
+    ignores: ["node_modules/**", "site/**", "**/templates/**", "plugins/stuffbucket/runtime/**"],
   },
 ];

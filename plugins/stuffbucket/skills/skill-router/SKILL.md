@@ -38,12 +38,9 @@ Only the `stuffbucket` MCP server configuration persists between sessions.
 
 This requires installing the MCP onto the host and into the agent's configuration.
 The MCP runs locally as a stdio tool — it does not call any remote service.
-All skill content is bundled in the npm package so everything stays on the host.
+All skill content is bundled in the plugin so everything stays on the host.
 
-Installation can happen via:
-
-- The marketplace.json (if the agent's platform supports MCP installation from manifests)
-- Direct npx invocation (see Setup below)
+Installation happens through the plugin marketplace (see Setup below).
 
 Other MCPs listed in the marketplace (e.g., workiq-proxy) follow the same pattern: the agent reads the manifest from the repo and installs them onto the host separately.
 
@@ -56,25 +53,24 @@ The MCP server exposes two tools:
 
 ### Setup
 
-Add to the agent's MCP configuration:
+Install the `stuffbucket` plugin from the GitHub-hosted marketplace:
 
-```json
-{
-  "mcpServers": {
-    "stuffbucket": {
-      "command": "npx",
-      "args": ["-y", "-p", "@stuffbucket/skills", "stuffbucket-skills"]
-    }
-  }
-}
+```sh
+# Claude Code
+/plugin marketplace add stuffbucket/skills
+/plugin install stuffbucket@stuffbucket-skills
+
+# Copilot CLI
+copilot plugin marketplace add stuffbucket/skills
+copilot plugin install stuffbucket@stuffbucket-skills
 ```
 
-The npm package bundles all skill content, the pre-built index, and the MCP server. After first install, it runs fully offline.
+The plugin bundles all skill content, the pre-built index, and a self-contained MCP server, so it runs fully offline. It needs Node 24 or newer on `PATH`.
 
-For local development, the server can also be run directly:
+For local development, the server can also be run from source, passing the repository root as the required root argument:
 
 ```bash
-node plugins/stuffbucket/skills/skill-router/scripts/mcp-server.js
+mise exec -- node plugins/stuffbucket/skills/skill-router/scripts/mcp-server.js .
 ```
 
 In a terminal, the server starts an interactive REPL. When piped from an MCP client, it uses the standard JSON-RPC stdio transport.

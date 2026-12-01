@@ -7,12 +7,21 @@
 // Usage: node test-mcp-server.js
 // Exit code: 0 = all tests pass, 1 = failures
 
-const { spawn } = require("child_process");
+const { spawn, spawnSync } = require("child_process");
+const os = require("os");
+const fs = require("fs");
 const path = require("path");
 const readline = require("readline");
 
 const SERVER_PATH = path.join(__dirname, "..", "scripts", "mcp-server.js");
 const ROOT = path.join(__dirname, "..", "..", "..", "..", "..");
+
+const EXPECTED_VERSION = JSON.parse(
+  fs.readFileSync(
+    path.join(ROOT, "plugins", "stuffbucket", ".claude-plugin", "plugin.json"),
+    "utf8",
+  ),
+).version;
 
 let requestId = 0;
 let passed = 0;
@@ -89,6 +98,14 @@ async function run() {
       initResp.result.serverInfo &&
       initResp.result.serverInfo.name === "skill-router",
     "serverInfo.name = skill-router",
+  );
+  test(
+    "reports the plugin.json version",
+    !!EXPECTED_VERSION &&
+      initResp.result &&
+      initResp.result.serverInfo &&
+      initResp.result.serverInfo.version === EXPECTED_VERSION,
+    `serverInfo.version = ${EXPECTED_VERSION}`,
   );
   test(
     "has tools capability",
@@ -277,6 +294,69 @@ async function run() {
     "method not found code",
     unknownResp.error && unknownResp.error.code === -32601,
     "-32601",
+  );
+
+  // --- Test 12: update-skills is no longer a catalog skill or virtual skill ---
+  console.log("\n12. Get Skill (update-skills is not a catalog skill)");
+  send(proc, "tools/call", {
+    name: "get_skill",
+    arguments: { name: "update-skills" },
+  });
+  const updateResp = await waitForResponse();
+  const updateText =
+    (updateResp.result &&
+      updateResp.result.content &&
+      updateResp.result.content[0] &&
+      updateResp.result.content[0].text) ||
+    "";
+  test("returns isError", !!updateResp.result.isError, "isError = true");
+  test(
+    "does not load any SKILL.md",
+    !updateText.includes("name: update-skills"),
+    "no skill body",
+  );
+  test(
+    "ordinary not-found or suggestion result",
+    /not found|No exact match/.test(updateText),
+    "standard not-found text",
+  );
+  test(
+    "not offered as a suggestion or search result",
+    !updateText.includes("`update-skills`") &&
+      !/Cannot load skill/.test(updateText),
+    "no stale index entry",
+  );
+
+  // --- Test 13: list_skills carries no update banner ---
+  console.log("\n13. List Skills (no update banner)");
+  send(proc, "tools/call", { name: "list_skills", arguments: {} });
+  const bannerResp = await waitForResponse();
+  test(
+    "no update banner",
+    !/Update available/.test(bannerResp.result.content[0].text),
+    "no banner",
+  );
+
+  // --- Test 14: the root argument is required ---
+  console.log("\n14. Startup requires an explicit, recognizable root");
+  const noArg = spawnSync("node", [SERVER_PATH], {
+    input: "",
+    encoding: "utf8",
+  });
+  test("no root exits non-zero", noArg.status === 1, `status ${noArg.status}`);
+  test(
+    "no root explains why on stderr",
+    /root/i.test(noArg.stderr),
+    "stderr mentions root",
+  );
+  const badRoot = spawnSync("node", [SERVER_PATH, os.tmpdir()], {
+    input: "",
+    encoding: "utf8",
+  });
+  test(
+    "unrecognized root exits non-zero",
+    badRoot.status === 1,
+    `status ${badRoot.status}`,
   );
 
   // --- Done ---

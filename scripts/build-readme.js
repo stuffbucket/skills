@@ -6,8 +6,8 @@
 // Everything between the markers is replaced; everything outside is preserved.
 //
 // Usage:
-//   npm run build:readme           # regenerate
-//   npm run check:readme           # exit 1 if out of date
+//   pnpm run build:readme          # regenerate
+//   pnpm run check:readme          # exit 1 if out of date
 
 const fs = require("fs");
 const path = require("path");
@@ -42,29 +42,31 @@ function buildScriptsSection() {
 
   // Script descriptions — keep in sync with package.json
   const descriptions = {
-    setup: "Install deps + create MCP symlinks + build index",
+    setup: "Build the skill index and the plugin MCP bundle (run after `pnpm install --frozen-lockfile`)",
     "build:index": "Rebuild the skill-router index",
     "build:llms": "Regenerate llms.txt from template",
+    "build:mcp": "Rebuild the committed plugin MCP bundle",
+    "check:mcp": "Verify the committed plugin MCP bundle is up to date",
     "build:readme": "Regenerate README.md auto-generated sections",
-    bump: "Bump version across all manifests",
-    test: "Build index + run MCP server smoke tests",
+    bump: "Bump the version across all plugin and marketplace manifests",
+    test: "Run the full local test graph (validators, MCP server, plugin runtime, active-surface guards)",
     "test:repl": "Build index + launch interactive REPL",
     "test:structure": "Run plugin structure tests only",
     lint: "Lint markdown + JS + JSON schemas",
     validate: "Validate all skills (frontmatter + content)",
     "validate:one": "Validate a single skill",
-    "check:versions": "Verify version consistency across manifests",
+    "check:versions": "Verify version consistency across marketplace and plugin manifests",
     "check:llms": "Verify llms.txt is up to date",
     "check:readme": "Verify README.md auto-generated sections are up to date",
     new: "Scaffold a new skill",
     package: "Package a skill for submission",
-    ci: "Run full CI pipeline (lint + validate + test)",
+    ci: "Run the full CI pipeline locally",
   };
 
   const lines = ["### Scripts", "", "| Command | What it does |", "| --- | --- |"];
   for (const [name, desc] of Object.entries(descriptions)) {
     if (pkg.scripts[name]) {
-      lines.push(`| \`npm run ${name}\` | ${desc} |`);
+      lines.push(`| \`pnpm run ${name}\` | ${desc} |`);
     }
   }
   return lines.join("\n");
@@ -97,7 +99,7 @@ if (checkMode) {
     console.log("README.md is up to date.");
   } else {
     console.log("README.md is out of date — regenerate with:");
-    console.log("  npm run build:readme");
+    console.log("  pnpm run build:readme");
     process.exit(1);
   }
 } else {

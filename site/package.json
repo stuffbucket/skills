@@ -5,8 +5,8 @@
   "scripts": {
     "sync": "node scripts/sync-skills.js",
     "build:semantic": "node scripts/build-semantic-index.js",
-    "dev": "npm run sync && astro dev",
-    "build": "npm run sync && npm run build:semantic && astro build",
+    "dev": "pnpm run sync && astro dev",
+    "build": "pnpm run sync && pnpm run build:semantic && astro build",
     "preview": "astro preview"
   },
   "dependencies": {

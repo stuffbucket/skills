@@ -3,7 +3,8 @@
 // Structural tests for plugin layout and manifest correctness.
 // Catches the class of problems we've hit during marketplace integration:
 //
-//   - plugin.json in wrong location (must be inside .claude-plugin/)
+//   - Claude plugin.json in wrong location (must be inside .claude-plugin/)
+//   - Agent Plugins 1.0 plugin.json / mcp.json missing or malformed at plugin root
 //   - plugin.json containing fields Claude Code doesn't support (skills, mcpServers as strings)
 //   - marketplace source missing ./ prefix
 //   - marketplace missing $schema URL
@@ -130,10 +131,33 @@ for (const dir of pluginDirs) {
     "Claude Code requires .claude-plugin/plugin.json",
   );
 
+  // The Agent Plugins 1.0 (Copilot) manifest legitimately lives at the plugin
+  // root; the Claude manifest must still live only in .claude-plugin/.
+  const rootManifest = readJSON(`${dir}/plugin.json`);
   test(
-    "plugin.json is NOT at plugin root",
-    !exists(`${dir}/plugin.json`),
-    "plugin.json at root is the wrong location",
+    "root plugin.json is the Agent Plugins 1.0 manifest",
+    rootManifest !== null &&
+      rootManifest.$schema ===
+        "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json" &&
+      typeof rootManifest.name === "string",
+    "plugin.json at root must declare the Agent Plugins 1.0 schema",
+  );
+  test(
+    "mcp.json at plugin root is the Agent Plugins 1.0 MCP manifest",
+    (readJSON(`${dir}/mcp.json`) || {}).$schema ===
+      "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  );
+  test(
+    "plugin names agree between Claude and Agent Plugins manifests",
+    rootManifest !== null &&
+      (readJSON(`${dir}/.claude-plugin/plugin.json`) || {}).name ===
+        rootManifest.name,
+  );
+  test(
+    "committed runtime bundle and Fuse.js license are present",
+    exists(`${dir}/runtime/stuffbucket-mcp.cjs`) &&
+      exists(`${dir}/runtime/LICENSE.fusejs.txt`),
+    "run: pnpm run build:mcp",
   );
 
   // skills/ and .mcp.json must be at plugin root, NOT inside .claude-plugin/
@@ -277,6 +301,110 @@ if (skillIndex) {
     "quoted YAML descriptions are decoded",
     quotedDescriptions.length === 0,
     quotedDescriptions.map((skill) => skill.name).join(", "),
+  );
+}
+
+// ──────────────────────────────────────────────
+// 8. Runtime index resources ship with the plugin
+// ──────────────────────────────────────────────
+// The MCP runtime cannot start without these files, so a clean clone or an
+// installed marketplace plugin must contain them: they must be tracked by Git
+// and must not be matched by an ignore rule.
+console.log("\n8. Runtime index resources are tracked and current");
+{
+  const { spawnSync } = require("child_process");
+  const git = (...args) =>
+    spawnSync("git", args, { cwd: ROOT, encoding: "utf8" });
+  const routerDir = "plugins/stuffbucket/skills/skill-router";
+  const files = ["index.json", "semantic-index.json"].map(
+    (f) => `${routerDir}/${f}`,
+  );
+
+  for (const file of files) {
+    test(
+      `${file} is tracked by Git`,
+      git("ls-files", "--error-unmatch", "--", file).status === 0,
+      "not in the Git index",
+    );
+    test(
+      `${file} is not matched by an ignore rule`,
+      git("check-ignore", "--no-index", "-q", "--", file).status === 1,
+      "ignored by .gitignore",
+    );
+    test(
+      `${file} does not mention the removed update-skills skill`,
+      exists(file) &&
+        !fs.readFileSync(path.join(ROOT, file), "utf8").includes("update-skills"),
+      "stale generated output",
+    );
+  }
+
+  const index = readJSON(files[0]);
+  const semantic = readJSON(files[1]);
+  const skillsDir = path.join(ROOT, "plugins/stuffbucket/skills");
+  const dirNames = fs
+    .readdirSync(skillsDir, { withFileTypes: true })
+    .filter(
+      (e) =>
+        e.isDirectory() &&
+        fs.existsSync(path.join(skillsDir, e.name, "SKILL.md")),
+    )
+    .map((e) => e.name)
+    // build-index.js deliberately leaves the router itself out of the catalog.
+    .filter((name) => name !== "skill-router")
+    .sort();
+  const indexNames = index ? index.skills.map((sk) => sk.name).sort() : [];
+  test(
+    "index.json lists exactly the skill directories (minus skill-router)",
+    JSON.stringify(indexNames) === JSON.stringify(dirNames),
+    `index has ${indexNames.length}, directories have ${dirNames.length}`,
+  );
+
+  const known = new Set(indexNames);
+  const dangling = new Set();
+  for (const matches of Object.values(semantic || {})) {
+    for (const [slug] of matches) if (!known.has(slug)) dangling.add(slug);
+  }
+  test(
+    "semantic-index.json references only skills in index.json",
+    semantic !== null && dangling.size === 0,
+    [...dangling].join(", ") || "semantic index missing",
+  );
+}
+
+// ──────────────────────────────────────────────
+// 9. Names are stable across the runtime migration
+// ──────────────────────────────────────────────
+console.log("\n9. Plugin and skill names are unchanged");
+{
+  // Marketplace/plugin names are part of the install contract.
+  test(
+    "Claude marketplace lists exactly the stuffbucket plugin",
+    JSON.stringify(pluginEntries.map((p) => p.name)) ===
+      JSON.stringify(["stuffbucket"]),
+    JSON.stringify(pluginEntries.map((p) => p.name)),
+  );
+  test(
+    "GitHub marketplace lists exactly the stuffbucket plugin",
+    ghMarketplace !== null &&
+      JSON.stringify((ghMarketplace.plugins || []).map((p) => p.name)) ===
+        JSON.stringify(["stuffbucket"]),
+  );
+  test(
+    "Claude plugin manifest is named stuffbucket",
+    (readJSON("plugins/stuffbucket/.claude-plugin/plugin.json") || {}).name ===
+      "stuffbucket",
+  );
+
+  // tests/fixtures/skill-names.json is the pre-migration catalog minus the
+  // single intentional removal of `update-skills`.
+  const fixture = readJSON("tests/fixtures/skill-names.json") || [];
+  const current = skillIndex ? skillIndex.skills.map((s) => s.name).sort() : [];
+  test(
+    "skill names equal the pre-migration fixture (update-skills removed)",
+    JSON.stringify(current) === JSON.stringify(fixture) &&
+      !current.includes("update-skills"),
+    `index has ${current.length}, fixture has ${fixture.length}`,
   );
 }
 

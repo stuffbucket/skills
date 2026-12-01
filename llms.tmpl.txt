@@ -14,10 +14,6 @@ follow the skill's "Use when..." guidance when present.
 
 {{QUICK_START}}
 
-## Repository Health
-
-{{HEALTH}}
-
 ## Skills
 
 {{SKILLS}}

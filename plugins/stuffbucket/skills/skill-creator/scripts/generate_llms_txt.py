@@ -8,6 +8,11 @@ Usage:
 Reads llms.tmpl.txt and fills {{PLACEHOLDER}} markers with data probed
 from SKILL.md frontmatter, script docstrings, .mcp.json, and mcp-server.js.
 
+Generation reads committed files only. It imports nothing outside the
+standard library and spawns no process (no validator, linter, or node), so
+it produces identical output with or without node_modules and is safe to run
+as `python3 -I` in a write-token workflow job.
+
 Options:
     --check   Compare generated output against existing llms.txt, exit 1 if different
     --stdout  Print to stdout instead of writing file
@@ -15,7 +20,6 @@ Options:
 
 import json
 import re
-import subprocess
 import sys
 from difflib import unified_diff
 from pathlib import Path
@@ -237,17 +241,21 @@ def probe_structure(root):
         ('plugins/<plugin>/skills/<skill>/SKILL.md',
          'skill definitions (YAML frontmatter + markdown)'),
         ('plugins/<plugin>/.mcp.json',
-         'canonical MCP server config per plugin'),
+         'Claude plugin MCP server config (launches the bundled runtime)'),
+        ('plugins/<plugin>/mcp.json',
+         'Agent Plugins 1.0 MCP server config (Copilot)'),
+        ('plugins/stuffbucket/runtime/stuffbucket-mcp.cjs',
+         'committed, self-contained MCP server bundle (rebuilt by pnpm run build:mcp)'),
         ('.mcp.json',
-         'symlink \u2192 plugins/stuffbucket/.mcp.json (root-level MCP discovery)'),
+         'local-development MCP config (root-level MCP discovery)'),
         ('.vscode/mcp.json',
-         'symlink \u2192 plugins/stuffbucket/.mcp.json (VS Code MCP discovery)'),
+         'local-development MCP config (VS Code MCP discovery)'),
         ('.claude-plugin/marketplace.json',
          'Claude Code plugin discovery (functional)'),
         ('.github/plugin/marketplace.json',
          'Copilot plugin manifest'),
         ('plugins/stuffbucket/skills/skill-router/index.json',
-         'generated skill index (npm run build:index)'),
+         'generated skill index (pnpm run build:index)'),
         ('template/',
          'starter template for new skills'),
     ]
@@ -270,66 +278,8 @@ def probe_docs(root):
     return docs
 
 
-def probe_health(root):
-    """Run validators to check repo health (deterministic, based on committed files)."""
-    results = {'skills': [], 'schemas': None}
-    validate_script = (
-        root / 'plugins' / 'stuffbucket' / 'skills'
-        / 'skill-creator' / 'scripts' / 'quick_validate.py'
-    )
-    schema_script = (
-        root / 'plugins' / 'stuffbucket' / 'skills'
-        / 'skill-creator' / 'scripts' / 'validate_schemas.py'
-    )
-    # Validate each skill
-    plugins_dir = root / 'plugins'
-    if plugins_dir.is_dir():
-        for plugin_dir in sorted(plugins_dir.iterdir()):
-            if not plugin_dir.is_dir():
-                continue
-            skills_dir = plugin_dir / 'skills'
-            if not skills_dir.is_dir():
-                continue
-            for skill_dir in sorted(skills_dir.iterdir()):
-                if not skill_dir.is_dir():
-                    continue
-                if not (skill_dir / 'SKILL.md').is_file():
-                    continue
-                if validate_script.is_file():
-                    try:
-                        r = subprocess.run(
-                            [sys.executable, str(validate_script), str(skill_dir)],
-                            capture_output=True, text=True, timeout=10,
-                        )
-                        results['skills'].append({
-                            'name': skill_dir.name,
-                            'passed': r.returncode == 0,
-                            'message': r.stdout.strip(),
-                        })
-                    except Exception as e:
-                        results['skills'].append({
-                            'name': skill_dir.name,
-                            'passed': False,
-                            'message': str(e),
-                        })
-    # Validate schemas
-    if schema_script.is_file():
-        try:
-            r = subprocess.run(
-                [sys.executable, str(schema_script), str(root)],
-                capture_output=True, text=True, timeout=10,
-            )
-            results['schemas'] = {
-                'passed': r.returncode == 0,
-                'output': r.stdout.strip(),
-            }
-        except Exception as e:
-            results['schemas'] = {'passed': False, 'output': str(e)}
-    return results
-
-
 def probe_quick_start(root):
-    """Extract npm scripts from package.json."""
+    """Extract package.json scripts."""
     pkg_path = root / 'package.json'
     if pkg_path.is_file():
         return json.loads(pkg_path.read_text()).get('scripts', {})
@@ -341,36 +291,17 @@ def probe_quick_start(root):
 
 def format_quick_start(scripts):
     script_docs = {
-        'setup': 'create MCP symlinks + build skill index',
+        'setup': 'build skill index + plugin MCP bundle',
         'build:index': 'rebuild skill index only',
         'build:llms': 'regenerate llms.txt from template',
         'lint': 'run all linters (markdown, JS, JSON schemas)',
         'validate': 'validate example skill frontmatter',
-        'test': 'lint + validate + build index',
+        'test': 'run the full local test graph',
     }
     lines = []
     for name, desc in script_docs.items():
         if name in scripts:
-            lines.append(f'  npm run {name:<14s} # {desc}')
-    return '\n'.join(lines)
-
-
-def format_health(data):
-    lines = ['Skill validation:']
-    for s in data['skills']:
-        mark = '\u2713' if s['passed'] else '\u2717'
-        lines.append(f'  {mark} {s["name"]}')
-        if not s['passed']:
-            lines.append(f'    {s["message"]}')
-    if data['schemas']:
-        lines.append('')
-        for line in data['schemas']['output'].split('\n'):
-            line = line.strip()
-            if line.startswith('PASS') or line.startswith('FAIL'):
-                lines.append(f'  {line}')
-            elif line.startswith('All ') or line == 'Validation failed.':
-                lines.append('')
-                lines.append(f'Schema validation: {line}')
+            lines.append(f'  pnpm run {name:<14s} # {desc}')
     return '\n'.join(lines)
 
 
@@ -443,7 +374,6 @@ def generate(root):
     template = template_path.read_text()
     placeholders = {
         'QUICK_START': format_quick_start(probe_quick_start(root)),
-        'HEALTH': format_health(probe_health(root)),
         'SKILLS': format_skills(probe_skills(root)),
         'COMMANDS': format_commands(probe_scripts(root)),
         'MCP': format_mcp(probe_mcp(root)),
@@ -480,7 +410,7 @@ def main():
             )
             sys.stdout.writelines(diff)
             print('\nllms.txt is out of date \u2014 regenerate with:')
-            print(f'  python3 {Path(__file__).relative_to(root)}')
+            print('  pnpm run build:llms')
             sys.exit(1)
     elif '--stdout' in sys.argv:
         print(content, end='')

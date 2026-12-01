@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Agent Plugins 1.0 MCP configuration (repository subset)",
+  "description": "Validates plugins/<plugin>/mcp.json. Same server contract as mcp.schema.json, plus the pinned Agent Plugins 1.0.0 schema URL.",
+  "type": "object",
+  "required": ["$schema", "mcpServers"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "enum": ["https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"]
+    },
+    "mcpServers": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "required": ["command"],
+        "properties": {
+          "type": { "type": "string", "enum": ["stdio"] },
+          "command": { "type": "string", "minLength": 1 },
+          "args": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "tools": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "env": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

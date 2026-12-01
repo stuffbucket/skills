@@ -47,7 +47,7 @@ body:
     attributes:
       label: Skill package
       description: |
-        Attach a `.skill` file created by `npm run package -- <path/to/skill>`.
+        Attach a `.skill` file created by `pnpm run package <path/to/skill>`.
         Drag-and-drop the file here or paste a link.
         A workflow will automatically validate and open a PR.
       placeholder: Drag and drop your .skill file here

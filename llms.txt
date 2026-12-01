@@ -12,140 +12,12 @@ follow the skill's "Use when..." guidance when present.
 
 ## Quick Start
 
-  npm run setup          # create MCP symlinks + build skill index
-  npm run build:index    # rebuild skill index only
-  npm run build:llms     # regenerate llms.txt from template
-  npm run lint           # run all linters (markdown, JS, JSON schemas)
-  npm run validate       # validate example skill frontmatter
-  npm run test           # lint + validate + build index
-
-## Repository Health
-
-Skill validation:
-  ✓ azure-cli-setup
-  ✓ boundary
-  ✓ boundary-domain-closure
-  ✓ boundary-drift-detection
-  ✓ boundary-generation-control
-  ✓ boundary-noise-model
-  ✓ boundary-scope-escape
-  ✓ boundary-seed-encoding
-  ✓ code-analysis-skill
-  ✓ code-review-cycle
-  ✓ colima-docker-setup
-  ✓ design
-  ✓ design-adapt
-  ✓ design-animate
-  ✓ design-arrange
-  ✓ design-audit
-  ✓ design-bolder
-  ✓ design-check
-  ✓ design-clarify
-  ✓ design-colorize
-  ✓ design-context
-  ✓ design-critique
-  ✓ design-delight
-  ✓ design-distill
-  ✓ design-extract
-  ✓ design-frontend
-  ✓ design-harden
-  ✓ design-normalize
-  ✓ design-onboard
-  ✓ design-optimize
-  ✓ design-overdrive
-  ✓ design-polish
-  ✓ design-quieter
-  ✓ design-taste
-  ✓ design-typeset
-  ✓ design-typography-rules
-  ✓ example-skill
-  ✓ figma-make-to-vite
-  ✓ file-management-skill
-  ✓ ghostty-config
-  ✓ git-workflow-skill
-  ✓ npm-trusted-publishing
-  ✓ pages
-  ✓ pages-build-vite
-  ✓ pages-commit-vite
-  ✓ pages-prepare-vite
-  ✓ pages-publish-vite
-  ✓ pages-push-vite
-  ✓ react
-  ✓ react-best-practices
-  ✓ react-composition
-  ✓ skill-creator
-  ✓ skill-eval-loop
-  ✓ skill-router
-  ✓ tauri
-  ✓ tauri-architecture
-  ✓ tauri-architecture-ipc-internals
-  ✓ tauri-architecture-isolation-pattern
-  ✓ tauri-architecture-size-optimization
-  ✓ tauri-bundling
-  ✓ tauri-bundling-github-actions
-  ✓ tauri-bundling-linux-packaging
-  ✓ tauri-bundling-macos-signing
-  ✓ tauri-bundling-mobile-stores
-  ✓ tauri-bundling-windows-signing
-  ✓ tauri-commands
-  ✓ tauri-commands-async-patterns
-  ✓ tauri-commands-error-handling
-  ✓ tauri-commands-state-injection
-  ✓ tauri-debug-test
-  ✓ tauri-debug-test-devtools-production
-  ✓ tauri-debug-test-mock-ipc
-  ✓ tauri-debug-test-webdriver-e2e
-  ✓ tauri-events
-  ✓ tauri-events-channels-streaming
-  ✓ tauri-events-targeted-emit
-  ✓ tauri-plugin-dev
-  ✓ tauri-plugin-dev-guest-js
-  ✓ tauri-plugin-dev-mobile-bridges
-  ✓ tauri-plugin-dev-permissions-manifest
-  ✓ tauri-plugins
-  ✓ tauri-plugins-deep-link
-  ✓ tauri-plugins-dialog
-  ✓ tauri-plugins-fs
-  ✓ tauri-plugins-http
-  ✓ tauri-plugins-notification
-  ✓ tauri-plugins-shell
-  ✓ tauri-plugins-sql
-  ✓ tauri-plugins-store
-  ✓ tauri-security
-  ✓ tauri-security-asset-protocol
-  ✓ tauri-security-capabilities-authoring
-  ✓ tauri-security-csp
-  ✓ tauri-security-scopes
-  ✓ tauri-setup
-  ✓ tauri-setup-prerequisites
-  ✓ tauri-setup-scaffolding
-  ✓ tauri-setup-v1v2
-  ✓ tauri-setup-vite
-  ✓ tauri-sidecar
-  ✓ tauri-sidecar-lifecycle
-  ✓ tauri-sidecar-node-sidecar
-  ✓ tauri-sidecar-target-triples
-  ✓ tauri-tray-menu
-  ✓ tauri-tray-menu-bar-app
-  ✓ tauri-tray-menu-context-menus
-  ✓ tauri-tray-menu-dynamic-updates
-  ✓ tauri-updater
-  ✓ tauri-updater-github-releases
-  ✓ tauri-updater-install-flow
-  ✓ tauri-updater-signing-keys
-  ✓ tauri-windows
-  ✓ tauri-windows-custom-titlebar
-  ✓ tauri-windows-multi-window
-  ✓ tauri-windows-splashscreen
-  ✓ tauri-windows-transparency-vibrancy
-  ✓ testing-skill
-  ✓ update-skills
-
-  PASS  .github/plugin/marketplace.json
-  PASS  .claude-plugin/marketplace.json
-  PASS  plugins/stuffbucket/.mcp.json
-
-Schema validation: All 3 file(s) valid.
+  pnpm run setup          # build skill index + plugin MCP bundle
+  pnpm run build:index    # rebuild skill index only
+  pnpm run build:llms     # regenerate llms.txt from template
+  pnpm run lint           # run all linters (markdown, JS, JSON schemas)
+  pnpm run validate       # validate example skill frontmatter
+  pnpm run test           # run the full local test graph
 
 ## Skills
 
@@ -268,7 +140,6 @@ Schema validation: All 3 file(s) valid.
 | tauri-windows-splashscreen | Use when adding a splashscreen to a Tauri v2 app — declaring a visible splash... | — |
 | tauri-windows-transparency-vibrancy | "Use when building a transparent or vibrant Tauri v2 window — setting `transp... | — |
 | testing-skill | Writing and running tests. Use when creating unit tests, integration tests, e... | read_file, write_file, list_directory |
-| update-skills | Check for stuffbucket MCP server updates and apply them. Use when the user as... | Bash |
 
 ## Available Commands
 
@@ -293,38 +164,35 @@ Schema validation: All 3 file(s) valid.
 
 **skill-creator:**
 - `generate_llms_txt.py [--check] [--stdout]` — llms.txt Generator - Assembles llms.txt from repo sources of truth
-- `init_skill.py <skill-name> --path <path>` — Skill Initializer - Creates a new skill from template
+- `init_skill.py <skill-name> [--path <path>]` — Skill Initializer - Creates a new skill from template
 - `package_skill.py <path/to/skill-folder> [output-directory]` — Skill Packager - Creates a distributable .skill file of a skill folder
-- `quick_validate.py` — Quick validation script for skills - minimal version
+- `quick_validate.py <skill_directory> | --all <skills_root>` — Quick validation script for skills - minimal version
 - `safe_extract_skill.py` — Validate and safely extract a packaged skill archive.
-- `validate_schemas.py [repo-root]` — JSON Schema Validator - Validates marketplace.json and .mcp.json files against schemas
+- `validate_schemas.py [repo-root]` — JSON Schema Validator - Validates marketplace, plugin, and MCP manifests against schemas
 
 **skill-router:**
-- `node build-index.js [rootDir]` — Builds a compact skill index from SKILL.md frontmatter across all plugins.
-- `skl                        Show help` — One-shot CLI for skill-router.
-- `npx -y -p @stuffbucket/skills stuffbucket-skills` — Minimal MCP-compatible skill router server.
+- `node build-index.js [rootDir] [--check]` — Builds a compact skill index from SKILL.md frontmatter across all plugins.
+- `mcp-server.js` — Minimal MCP-compatible skill router server.
 - `search.js` — Shared search module — single source of truth for skill search logic.
-- `version-check.js` — Lazy version freshness checker for @stuffbucket/skills.
-
-**update-skills:**
-- `version-check.js` — Check for newer versions using git ls-remote --tags (no registry needed).
 
 ## MCP Server
 
 Server: `stuffbucket`
-Command: `npx -y -p @stuffbucket/skills stuffbucket-skills`
+Command: `node ${CLAUDE_PLUGIN_ROOT}/runtime/stuffbucket-mcp.cjs ${CLAUDE_PLUGIN_ROOT}`
 
 Tools:
 
 ## Structure
 
 - `plugins/<plugin>/skills/<skill>/SKILL.md` — skill definitions (YAML frontmatter + markdown)
-- `plugins/<plugin>/.mcp.json` — canonical MCP server config per plugin
-- `.mcp.json` — symlink → plugins/stuffbucket/.mcp.json (root-level MCP discovery)
-- `.vscode/mcp.json` — symlink → plugins/stuffbucket/.mcp.json (VS Code MCP discovery)
+- `plugins/<plugin>/.mcp.json` — Claude plugin MCP server config (launches the bundled runtime)
+- `plugins/<plugin>/mcp.json` — Agent Plugins 1.0 MCP server config (Copilot)
+- `plugins/stuffbucket/runtime/stuffbucket-mcp.cjs` — committed, self-contained MCP server bundle (rebuilt by pnpm run build:mcp)
+- `.mcp.json` — local-development MCP config (root-level MCP discovery)
+- `.vscode/mcp.json` — local-development MCP config (VS Code MCP discovery)
 - `.claude-plugin/marketplace.json` — Claude Code plugin discovery (functional)
 - `.github/plugin/marketplace.json` — Copilot plugin manifest
-- `plugins/stuffbucket/skills/skill-router/index.json` — generated skill index (npm run build:index)
+- `plugins/stuffbucket/skills/skill-router/index.json` — generated skill index (pnpm run build:index)
 - `template/` — starter template for new skills
 
 ## Conventions

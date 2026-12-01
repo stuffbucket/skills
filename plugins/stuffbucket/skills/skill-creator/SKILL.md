@@ -133,9 +133,9 @@ Skill creation involves these steps:
 
 1. Understand the skill with concrete examples
 2. Plan reusable skill contents (scripts, references, assets)
-3. Initialize the skill (`npm run new -- <name>`)
+3. Initialize the skill (`pnpm run new <name>`)
 4. Edit the skill (implement resources and write SKILL.md)
-5. Validate (`npm run validate`)
+5. Validate (`pnpm run validate`)
 6. Iterate based on real usage
 
 Follow these steps in order, skipping only if there is a clear reason why they are not applicable.
@@ -159,11 +159,16 @@ Analyze each example by:
 
 ### Step 3: Initializing the Skill
 
+Run repository commands from the repository root. Bootstrap the pinned toolchain once with
+`mise install`, `pnpm install --frozen-lockfile`, and `pnpm run setup`.
+
 When creating a new skill from scratch:
 
 ```bash
-npm run new -- <skill-name>
+pnpm run new <skill-name>
 ```
+
+Pass arguments directly after the script name; no `--` separator is needed.
 
 The script creates the skill directory under `plugins/stuffbucket/skills/` with a SKILL.md template and example resource directories.
 
@@ -208,31 +213,32 @@ Do not include any other fields in YAML frontmatter.
 Validate all skills:
 
 ```bash
-npm run validate
+pnpm run validate
 ```
 
 Or validate a single skill:
 
 ```bash
-npm run validate:one -- <path/to/skill-folder>
+pnpm run validate:one <path/to/skill-folder>
 ```
 
 #### Schema Validation
 
-Validate marketplace.json and .mcp.json files against their JSON schemas:
+Validate the marketplace, plugin, and MCP manifests against their JSON schemas:
 
 ```bash
-scripts/validate_schemas.py
+pnpm run lint:json
 ```
 
-This auto-discovers both marketplace.json locations (`.github/plugin/` and `.claude-plugin/`) and all `.mcp.json` files under `plugins/`.
+This auto-discovers both marketplace.json locations (`.github/plugin/` and `.claude-plugin/`), all `.mcp.json` files under `plugins/`,
+and each plugin's Agent Plugins 1.0 `plugin.json` and `mcp.json`.
 
 #### Package for Distribution
 
 Package a skill into a distributable .skill file:
 
 ```bash
-npm run package -- <path/to/skill-folder> [output-directory]
+pnpm run package <path/to/skill-folder> [output-directory]
 ```
 
 The packaging script validates the skill first, then creates a .skill file (zip format).
@@ -241,7 +247,7 @@ The packaging script validates the skill first, then creates a .skill file (zip 
 
 After packaging, submit the skill by opening a GitHub issue:
 
-1. Run `npm run package -- <path/to/skill-folder>` to create the `.skill` file
+1. Run `pnpm run package <path/to/skill-folder>` to create the `.skill` file
 2. Open a new issue using the **New skill** template at the repository
 3. Fill in the skill name, description, and category
 4. Attach the `.skill` file to the issue

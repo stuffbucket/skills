@@ -8,8 +8,6 @@ yarn-error.log*
 # Build outputs
 dist/
 build/
-plugins/stuffbucket/skills/skill-router/index.json
-plugins/stuffbucket/skills/skill-router/semantic-index.json
 site/.astro/
 site/src/content/skills/
 site/src/content/docs/
@@ -30,9 +28,6 @@ site/public/semantic-index.json
 
 # Skill packaging output
 *.skill
-
-# update-skills runtime cache (per-machine)
-.version-cache.json
 
 # OS generated files
 .DS_Store

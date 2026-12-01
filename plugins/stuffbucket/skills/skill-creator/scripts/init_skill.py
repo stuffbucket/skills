@@ -3,7 +3,10 @@
 Skill Initializer - Creates a new skill from template
 
 Usage:
-    init_skill.py <skill-name> --path <path>
+    init_skill.py <skill-name> [--path <path>]
+
+One leading literal `--` is ignored, because pnpm 12 forwards a separator
+written after the script name. Unknown flags, extra arguments, and non-kebab-case names are rejected.
 
 Examples:
     init_skill.py my-new-skill --path plugins/stuffbucket/skills
@@ -11,8 +14,11 @@ Examples:
     init_skill.py custom-skill --path /custom/location
 """
 
+import re
 import sys
 from pathlib import Path
+
+SKILL_NAME = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
 
 
 SKILL_TEMPLATE = """---
@@ -218,8 +224,8 @@ def init_skill(skill_name, path):
     print("\nNext steps:")
     print("1. Edit SKILL.md to complete the TODO items and update the description")
     print("2. Customize or delete the example files in scripts/, references/, and assets/")
-    print("3. Run 'npm run validate' to check the skill structure")
-    print(f"4. Run 'npm run package -- {skill_dir}' to create a .skill file")
+    print("3. Run 'pnpm run validate' to check the skill structure")
+    print(f"4. Run 'pnpm run package {skill_dir}' to create a .skill file")
     print("5. Open a New skill issue and attach the .skill file")
 
     return skill_dir
@@ -238,27 +244,49 @@ def find_default_path():
     return None
 
 
+def print_usage():
+    print("Usage: init_skill.py <skill-name> [--path <path>]")
+    print("\nIf --path is omitted, defaults to plugins/stuffbucket/skills")
+    print("\nSkill name requirements:")
+    print("  - Kebab-case identifier (e.g., 'my-data-analyzer')")
+    print("  - Lowercase letters, digits, and hyphens only")
+    print("  - Max 64 characters")
+    print("  - Must match directory name exactly")
+    print("\nExamples:")
+    print("  pnpm run new my-new-skill")
+    print("  init_skill.py my-new-skill")
+    print("  init_skill.py my-new-skill --path /custom/location")
+
+
+def parse_args(argv):
+    """Return (skill_name, path_or_None), or None when the arguments are invalid."""
+    args = list(argv)
+    if args[:1] == ['--']:
+        args = args[1:]
+    if not args or args[0].startswith('-'):
+        return None
+    skill_name, rest = args[0], args[1:]
+    if rest == []:
+        return skill_name, None
+    if len(rest) == 2 and rest[0] == '--path' and not rest[1].startswith('-'):
+        return skill_name, rest[1]
+    return None
+
+
 def main():
-    # Parse arguments: <skill-name> [--path <path>]
-    if len(sys.argv) < 2 or sys.argv[1] in ('-h', '--help'):
-        print("Usage: init_skill.py <skill-name> [--path <path>]")
-        print("\nIf --path is omitted, defaults to plugins/stuffbucket/skills")
-        print("\nSkill name requirements:")
-        print("  - Kebab-case identifier (e.g., 'my-data-analyzer')")
-        print("  - Lowercase letters, digits, and hyphens only")
-        print("  - Max 64 characters")
-        print("  - Must match directory name exactly")
-        print("\nExamples:")
-        print("  npm run new -- my-new-skill")
-        print("  init_skill.py my-new-skill")
-        print("  init_skill.py my-new-skill --path /custom/location")
+    # Parse arguments: [--] <skill-name> [--path <path>]. -h/--help, unknown
+    # flags, and extra arguments all print the usage text and exit 1.
+    parsed = parse_args(sys.argv[1:])
+    if parsed is None:
+        print_usage()
+        sys.exit(1)
+    skill_name, path = parsed
+
+    if len(skill_name) > 64 or not SKILL_NAME.match(skill_name):
+        print(f"Error: Skill name must be kebab-case (max 64 characters): {skill_name!r}")
         sys.exit(1)
 
-    skill_name = sys.argv[1]
-
-    if len(sys.argv) >= 4 and sys.argv[2] == '--path':
-        path = sys.argv[3]
-    else:
+    if path is None:
         path = find_default_path()
         if path is None:
             print("Error: Could not auto-detect skills directory.")

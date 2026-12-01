@@ -1,6 +1,13 @@
 #!/usr/bin/env python3
 """
 Quick validation script for skills - minimal version
+
+Usage:
+    quick_validate.py <skill_directory> | --all <skills_root>
+
+One leading literal `--` is ignored, because pnpm 12 forwards a separator
+written after the script name. Any other flag-like argument is rejected with
+the usage text.
 """
 
 import sys
@@ -326,7 +333,7 @@ def lint_markdown_files(skill_path):
     wrapper = Path(__file__).with_name("safe_markdownlint.mjs")
     if node is None or not wrapper.is_file():
         print("  Warning: safe Markdown lint runner not found. Markdown lint issues may cause CI failures.")
-        print("  Install project dependencies with: npm install")
+        print("  Install project dependencies with: mise install && pnpm install --frozen-lockfile")
         return []
 
     try:
@@ -388,16 +395,21 @@ def validate_all_skills(skills_root):
     return all_valid
 
 
-if __name__ == "__main__":
-    if len(sys.argv) == 3 and sys.argv[1] == '--all':
-        success = validate_all_skills(sys.argv[2])
-        sys.exit(0 if success else 1)
-    elif len(sys.argv) == 2:
-        valid, message = validate_skill(sys.argv[1])
+def main(argv):
+    args = list(argv)
+    if args[:1] == ['--']:
+        args = args[1:]
+    if len(args) == 2 and args[0] == '--all' and not args[1].startswith('-'):
+        return 0 if validate_all_skills(args[1]) else 1
+    if len(args) == 1 and not args[0].startswith('-'):
+        valid, message = validate_skill(args[0])
         print(message)
-        sys.exit(0 if valid else 1)
-    else:
-        print("Usage:")
-        print("  python quick_validate.py <skill_directory>        # validate one skill")
-        print("  python quick_validate.py --all <skills_root>      # validate all skills")
-        sys.exit(1)
+        return 0 if valid else 1
+    print("Usage:")
+    print("  python quick_validate.py <skill_directory>        # validate one skill")
+    print("  python quick_validate.py --all <skills_root>      # validate all skills")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

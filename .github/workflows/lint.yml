@@ -15,41 +15,38 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: 22
-          cache: npm
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
 
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.x'
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Lint Markdown
-        run: npm run lint:md
+        run: pnpm run lint:md
 
       - name: Lint JavaScript
-        run: npm run lint:js
+        run: pnpm run lint:js
 
       - name: Validate JSON schemas
-        run: npm run lint:json
+        run: pnpm run lint:json
 
       - name: Validate skills
-        run: npm run validate
+        run: pnpm run validate
 
       - name: Check version consistency
-        run: npm run check:versions
+        run: pnpm run check:versions
 
       - name: Test
-        run: npm test
+        run: pnpm run test
 
       - name: Check llms.txt is up to date
-        run: npm run check:llms
+        run: pnpm run check:llms
 
       - name: Check README is up to date
-        run: npm run check:readme
+        run: pnpm run check:readme
 
       - name: Build site
-        run: cd site && npm install --onnxruntime-node-install-cuda=skip && npm run build
+        run: pnpm --filter @stuffbucket/skills-site run build

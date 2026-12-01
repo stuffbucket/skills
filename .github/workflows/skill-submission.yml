@@ -23,17 +23,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: 22
-          cache: npm
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
 
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.x'
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Extract skill info from issue
         id: parse
@@ -93,14 +90,14 @@ jobs:
 
       - name: Validate skill
         if: steps.parse.outputs.has_attachment == 'true'
-        run: npm run validate:one -- "plugins/stuffbucket/skills/${{ steps.parse.outputs.skill_name }}"
+        run: pnpm run validate:one "plugins/stuffbucket/skills/${{ steps.parse.outputs.skill_name }}"
 
       - name: Build index and generated files
         if: steps.parse.outputs.has_attachment == 'true'
         run: |
-          npm run build:index
-          npm run build:llms
-          npm run build:readme
+          pnpm run build:index
+          pnpm run build:llms
+          pnpm run build:readme
 
   publish-result:
     needs: validate-submission
@@ -135,8 +132,8 @@ jobs:
                   `Skill name: \`${skillName}\``,
                   '',
                   'No `.skill` package was attached. To automate PR creation:',
-                  `1. Build your skill locally with \`npm run new -- ${skillName}\``,
-                  `2. Package it with \`npm run package -- plugins/stuffbucket/skills/${skillName}\``,
+                  `1. Build your skill locally with \`pnpm run new ${skillName}\``,
+                  `2. Package it with \`pnpm run package plugins/stuffbucket/skills/${skillName}\``,
                   '3. Edit this issue and attach the `.skill` file',
                 ];
             await github.rest.issues.createComment({
@@ -149,20 +146,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         if: needs.validate-submission.result == 'success' && needs.validate-submission.outputs.has_attachment == 'true'
 
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      # No cache in a write-token job: the post-step save would let code in
+      # this job poison the cache that other workflows restore.
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         if: needs.validate-submission.result == 'success' && needs.validate-submission.outputs.has_attachment == 'true'
         with:
-          node-version: 22
-          cache: npm
+          cache: false
 
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         if: needs.validate-submission.result == 'success' && needs.validate-submission.outputs.has_attachment == 'true'
         with:
           python-version: '3.x'
-
-      - name: Install dependencies
-        if: needs.validate-submission.result == 'success' && needs.validate-submission.outputs.has_attachment == 'true'
-        run: npm ci
 
       - name: Re-download validated skill package
         if: needs.validate-submission.result == 'success' && needs.validate-submission.outputs.has_attachment == 'true'
@@ -191,9 +185,9 @@ jobs:
 
           python3 -I plugins/stuffbucket/skills/skill-creator/scripts/safe_extract_skill.py \
             "$ARCHIVE" "$SKILL_NAME" "$DEST"
-          npm run build:index
-          npm run build:llms
-          npm run build:readme
+          node plugins/stuffbucket/skills/skill-router/scripts/build-index.js
+          python3 -I plugins/stuffbucket/skills/skill-creator/scripts/generate_llms_txt.py
+          node scripts/build-readme.js
 
       - name: Create pull request
         if: needs.validate-submission.result == 'success' && needs.validate-submission.outputs.has_attachment == 'true'

@@ -1,1 +1,15 @@
-plugins/stuffbucket/.mcp.json
+{
+  "mcpServers": {
+    "stuffbucket": {
+      "type": "stdio",
+      "command": "mise",
+      "args": [
+        "exec",
+        "--",
+        "node",
+        "plugins/stuffbucket/runtime/stuffbucket-mcp.cjs",
+        "."
+      ]
+    }
+  }
+}

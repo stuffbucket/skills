@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 
 // Verifies that seed values (version, namespace, repo URL) are consistent
-// across all manifest files. Single source of truth: package.json.
+// across both marketplace manifests and both plugin manifests (Claude and
+// Agent Plugins 1.0). The root package is private and is only the seed: its
+// version and name are the single source of truth, not a published package.
 // Exits with code 1 if any value doesn't match.
 
 const fs = require("fs");
@@ -29,13 +31,17 @@ const checks = [
   { file: ".github/plugin/marketplace.json", field: "metadata.version", seed: "version" },
   { file: ".github/plugin/marketplace.json", field: "plugins.0.version", seed: "version" },
   { file: "plugins/stuffbucket/.claude-plugin/plugin.json", field: "version", seed: "version" },
+  { file: "plugins/stuffbucket/plugin.json", field: "version", seed: "version" },
   // Namespace checks
   { file: ".claude-plugin/marketplace.json", field: "plugins.0.name", seed: "namespace" },
   { file: ".github/plugin/marketplace.json", field: "plugins.0.name", seed: "namespace" },
   { file: "plugins/stuffbucket/.claude-plugin/plugin.json", field: "name", seed: "namespace" },
+  { file: "plugins/stuffbucket/plugin.json", field: "name", seed: "namespace" },
   // Repo URL checks
   { file: "plugins/stuffbucket/.claude-plugin/plugin.json", field: "homepage", seed: "repoUrl", transform: (v) => v.replace(/\.git$/, "") },
   { file: "plugins/stuffbucket/.claude-plugin/plugin.json", field: "repository", seed: "repoUrl" },
+  { file: "plugins/stuffbucket/plugin.json", field: "homepage", seed: "repoUrl", transform: (v) => v.replace(/\.git$/, "") },
+  { file: "plugins/stuffbucket/plugin.json", field: "repository", seed: "repoUrl" },
 ];
 
 let failed = 0;
