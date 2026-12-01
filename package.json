@@ -2,34 +2,10 @@
   "name": "@stuffbucket/skills",
   "version": "0.2.18",
   "description": "Agent skills, MCP skill-router server, and dev tooling for Claude, Copilot, and other AI assistants",
-  "bin": {
-    "skills": "plugins/stuffbucket/skills/skill-router/scripts/mcp-server.js",
-    "stuffbucket-skills": "plugins/stuffbucket/skills/skill-router/scripts/mcp-server.js",
-    "skl": "plugins/stuffbucket/skills/skill-router/scripts/cli.js"
-  },
-  "files": [
-    "plugins/stuffbucket/skills/*/SKILL.md",
-    "plugins/stuffbucket/skills/*/scripts/**",
-    "!**/__pycache__",
-    "!**/*.pyc",
-    "plugins/stuffbucket/skills/*/references/**",
-    "plugins/stuffbucket/skills/*/assets/**",
-    "plugins/stuffbucket/skills/*/templates/**",
-    "plugins/stuffbucket/skills/*/rules/**",
-    "plugins/stuffbucket/skills/*/resources/**",
-    "plugins/stuffbucket/skills/*/AGENTS.md",
-    "plugins/stuffbucket/skills/*/LICENSE*",
-    "plugins/stuffbucket/skills/skill-router/index.json",
-    "plugins/stuffbucket/skills/skill-router/semantic-index.json",
-    "plugins/stuffbucket/.mcp.json",
-    "plugins/stuffbucket/.claude-plugin/",
-    ".claude-plugin/",
-    ".github/plugin/",
-    "LICENSE",
-    "THIRD_PARTY_NOTICES.md"
-  ],
+  "private": true,
+  "packageManager": "pnpm@12.25.1",
   "scripts": {
-    "setup": "npm install && node scripts/setup-links.js && npm run build:index",
+    "setup": "node scripts/setup-links.js && pnpm run build:index",
     "build:index": "node plugins/stuffbucket/skills/skill-router/scripts/build-index.js",
     "build:llms": "python3 plugins/stuffbucket/skills/skill-creator/scripts/generate_llms_txt.py",
     "build:readme": "node scripts/build-readme.js",
@@ -37,7 +13,7 @@
     "check:readme": "node scripts/build-readme.js --check",
     "check:versions": "node scripts/check-versions.js",
     "bump": "node scripts/bump-version.js",
-    "lint": "npm run lint:md && npm run lint:js && npm run lint:json",
+    "lint": "pnpm run lint:md && pnpm run lint:js && pnpm run lint:json",
     "lint:md": "markdownlint-cli2 '**/*.md' '#node_modules' '#.superpowers'",
     "lint:js": "eslint .",
     "lint:json": "python3 plugins/stuffbucket/skills/skill-creator/scripts/validate_schemas.py",
@@ -45,23 +21,21 @@
     "package": "python3 plugins/stuffbucket/skills/skill-creator/scripts/package_skill.py",
     "validate": "python3 plugins/stuffbucket/skills/skill-creator/scripts/quick_validate.py --all plugins/stuffbucket/skills",
     "validate:one": "python3 plugins/stuffbucket/skills/skill-creator/scripts/quick_validate.py",
-    "test": "npm run test:validator && npm run test:extractor && npm run build:index && npm run test:package && node plugins/stuffbucket/skills/skill-router/tests/test-mcp-server.js && node tests/test-plugin-structure.js && node tests/test-mcp-launch-command.js",
+    "test": "pnpm run test:validator && pnpm run test:extractor && pnpm run build:index && pnpm run test:package && node plugins/stuffbucket/skills/skill-router/tests/test-mcp-server.js && node tests/test-plugin-structure.js && node tests/test-mcp-launch-command.js",
     "test:extractor": "python3 -m unittest -v tests/test-safe-extract-skill.py",
     "test:package": "node tests/test-package-contents.js",
     "test:structure": "node tests/test-plugin-structure.js",
     "test:validator": "python3 -m unittest -v tests/test-quick-validate.py",
     "test:runners": "tests/runners/run.sh",
-    "test:repl": "npm run build:index && node plugins/stuffbucket/skills/skill-router/scripts/mcp-server.js",
-    "ci": "npm run lint && npm run validate && npm run check:versions && npm run test && npm run check:llms && npm run check:readme",
-    "prepublishOnly": "npm run build:index"
-  },
-  "dependencies": {
-    "fuse.js": "^7.1.0"
+    "test:repl": "pnpm run build:index && node plugins/stuffbucket/skills/skill-router/scripts/mcp-server.js",
+    "ci": "pnpm run lint && pnpm run validate && pnpm run check:versions && pnpm run test && pnpm run check:llms && pnpm run check:readme"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "ajv": "^8.18.0",
+    "esbuild": "^0.28.2",
     "eslint": "^10.0.1",
+    "fuse.js": "^7.1.0",
     "markdownlint-cli2": "^0.23.0"
   },
   "keywords": [
