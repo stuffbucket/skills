@@ -41,6 +41,7 @@ export default [
     },
   },
   {
-    ignores: ["node_modules/**", "site/**", "**/templates/**"],
+    // Generated, committed bundle (scripts/build-mcp-runtime.js).
+    ignores: ["node_modules/**", "site/**", "**/templates/**", "plugins/stuffbucket/runtime/**"],
   },
 ];

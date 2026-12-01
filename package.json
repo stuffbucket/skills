@@ -5,7 +5,9 @@
   "private": true,
   "packageManager": "pnpm@12.25.1",
   "scripts": {
-    "setup": "node scripts/setup-links.js && pnpm run build:index",
+    "setup": "pnpm run build:index && pnpm run build:mcp",
+    "build:mcp": "node scripts/build-mcp-runtime.js",
+    "check:mcp": "node scripts/build-mcp-runtime.js --check",
     "build:index": "node plugins/stuffbucket/skills/skill-router/scripts/build-index.js",
     "build:llms": "python3 plugins/stuffbucket/skills/skill-creator/scripts/generate_llms_txt.py",
     "build:readme": "node scripts/build-readme.js",
@@ -21,14 +23,15 @@
     "package": "python3 plugins/stuffbucket/skills/skill-creator/scripts/package_skill.py",
     "validate": "python3 plugins/stuffbucket/skills/skill-creator/scripts/quick_validate.py --all plugins/stuffbucket/skills",
     "validate:one": "python3 plugins/stuffbucket/skills/skill-creator/scripts/quick_validate.py",
-    "test": "pnpm run test:validator && pnpm run test:extractor && pnpm run build:index && pnpm run test:package && node tests/test-router-paths.js && node plugins/stuffbucket/skills/skill-router/tests/test-mcp-server.js && node tests/test-plugin-structure.js && node tests/test-mcp-launch-command.js",
+    "test": "pnpm run test:validator && pnpm run test:extractor && pnpm run build:index && pnpm run test:package && node tests/test-router-paths.js && node plugins/stuffbucket/skills/skill-router/tests/test-mcp-server.js && node tests/test-plugin-structure.js && node tests/test-plugin-runtime.js && node tests/test-mcp-launch-command.js",
     "test:extractor": "python3 -m unittest -v tests/test-safe-extract-skill.py",
     "test:package": "node tests/test-package-contents.js",
     "test:structure": "node tests/test-plugin-structure.js",
+    "test:runtime": "node tests/test-plugin-runtime.js",
     "test:validator": "python3 -m unittest -v tests/test-quick-validate.py",
     "test:runners": "tests/runners/run.sh",
     "test:repl": "pnpm run build:index && node plugins/stuffbucket/skills/skill-router/scripts/mcp-server.js .",
-    "ci": "pnpm run lint && pnpm run validate && pnpm run check:versions && pnpm run test && pnpm run check:llms && pnpm run check:readme"
+    "ci": "pnpm run lint && pnpm run validate && pnpm run check:versions && pnpm run test && pnpm run check:mcp && pnpm run check:llms && pnpm run check:readme"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
