@@ -37,8 +37,7 @@ Run a single skill validation: `npm run validate:one -- plugins/stuffbucket/skil
 validator is `plugins/stuffbucket/skills/skill-creator/scripts/quick_validate.py` — invoke it
 directly for tighter feedback loops.
 
-The MCP server entry is `plugins/stuffbucket/skills/skill-router/scripts/mcp-server.js` (also exposed
-as the `stuffbucket-skills` bin). The `skl` bin is `cli.js` in the same directory.
+The MCP server entry is `plugins/stuffbucket/skills/skill-router/scripts/mcp-server.js`.
 
 ## Architecture notes
 

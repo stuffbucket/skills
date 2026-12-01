@@ -23,15 +23,16 @@
     "package": "python3 plugins/stuffbucket/skills/skill-creator/scripts/package_skill.py",
     "validate": "python3 plugins/stuffbucket/skills/skill-creator/scripts/quick_validate.py --all plugins/stuffbucket/skills",
     "validate:one": "python3 plugins/stuffbucket/skills/skill-creator/scripts/quick_validate.py",
-    "test": "pnpm run test:validator && pnpm run test:extractor && pnpm run build:index && pnpm run test:package && node tests/test-router-paths.js && node plugins/stuffbucket/skills/skill-router/tests/test-mcp-server.js && node tests/test-plugin-structure.js && node tests/test-plugin-runtime.js && node tests/test-mcp-launch-command.js",
+    "test": "pnpm run test:validator && pnpm run test:schemas && pnpm run test:extractor && pnpm run build:index && pnpm run test:paths && node plugins/stuffbucket/skills/skill-router/tests/test-mcp-server.js && pnpm run test:structure && pnpm run test:toolchain && pnpm run test:runtime && node tests/test-active-tooling.js && pnpm run check:mcp",
     "test:extractor": "python3 -m unittest -v tests/test-safe-extract-skill.py",
-    "test:package": "node tests/test-package-contents.js",
     "test:structure": "node tests/test-plugin-structure.js",
+    "test:schemas": "python3 -m unittest -v tests/test-validate-schemas.py",
+    "test:toolchain": "node tests/test-toolchain.js",
+    "test:paths": "node tests/test-router-paths.js",
     "test:runtime": "node tests/test-plugin-runtime.js",
     "test:validator": "python3 -m unittest -v tests/test-quick-validate.py",
-    "test:runners": "tests/runners/run.sh",
     "test:repl": "pnpm run build:index && node plugins/stuffbucket/skills/skill-router/scripts/mcp-server.js .",
-    "ci": "pnpm run lint && pnpm run validate && pnpm run check:versions && pnpm run test && pnpm run check:mcp && pnpm run check:llms && pnpm run check:readme"
+    "ci": "pnpm run lint && pnpm run validate && pnpm run check:versions && pnpm run test && pnpm run check:llms && pnpm run check:readme"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

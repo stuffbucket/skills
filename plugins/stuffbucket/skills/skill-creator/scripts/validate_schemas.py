@@ -10,8 +10,9 @@ Auto-discovers:
 Usage:
     validate_schemas.py [repo-root]
 
-If repo-root is not provided, walks up from the script location to find the
-repository root (identified by the presence of a .github or .claude-plugin directory).
+If repo-root is not provided, walks up from the script location to the nearest
+directory containing a .git marker: a directory in a normal clone, or a file in a
+linked git worktree.
 """
 
 import json
@@ -21,10 +22,10 @@ from pathlib import Path
 
 
 def find_repo_root(start=None):
-    """Walk up from start to find the repository root."""
+    """Walk up from start to the nearest directory with a .git directory or file."""
     current = Path(start).resolve() if start else Path(__file__).resolve().parent
     while current != current.parent:
-        if (current / '.git').is_dir():
+        if (current / '.git').exists():
             return current
         current = current.parent
     return None
