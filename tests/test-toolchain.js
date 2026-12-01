@@ -113,5 +113,33 @@ test("package-lock.json is absent", !exists("package-lock.json"));
 test("site/package-lock.json is absent", !exists("site/package-lock.json"));
 test("pnpm-lock.yaml exists", exists("pnpm-lock.yaml"));
 
+console.log("install-time code");
+// pnpm runs a pnpmfile's hooks during install even with ignoreScripts: true,
+// so no pnpmfile (default name, configured path, global, or config
+// dependency) may exist or be configured anywhere pnpm would read it.
+for (const dir of ["", "site/"]) {
+  for (const name of [".pnpmfile.cjs", ".pnpmfile.mjs", ".pnpmfile.js", "pnpmfile.cjs", "pnpmfile.mjs", "pnpmfile.js"]) {
+    test(`${dir}${name} is absent`, !exists(`${dir}${name}`));
+  }
+  const npmrc = readText(`${dir}.npmrc`);
+  test(
+    `${dir || "root "}.npmrc configures no pnpmfile`,
+    npmrc === null || !/pnpmfile|ignore-scripts\s*=\s*false/i.test(npmrc),
+  );
+}
+if (workspace !== null) {
+  test(
+    "pnpm-workspace.yaml configures no pnpmfile or config dependency",
+    !/pnpmfile|configDependencies|ignorePnpmfile:\s*false/i.test(workspace),
+  );
+}
+for (const [label, manifest] of [
+  ["root", root],
+  ["site", readJSON("site/package.json")],
+]) {
+  const settings = JSON.stringify((manifest && manifest.pnpm) || {});
+  test(`${label} package.json pnpm settings configure no pnpmfile`, !/pnpmfile|configDependencies/i.test(settings));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);

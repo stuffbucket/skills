@@ -9,16 +9,59 @@
 // deterministic. `--check` never writes: it exits 0 when the index is current
 // and nonzero when it is stale, missing, or invalid.
 //
+// Arguments are parsed strictly. One leading literal `--` is ignored, because
+// pnpm 12 forwards a separator written after the script name. Any other flag,
+// a second positional, or a root without a plugins/ directory exits 2 without
+// touching the index, so a stray argument can never become the catalog root.
+// Build mode also refuses to write an index with zero skills.
+//
+// Index paths are always forward-slash relative paths, on every platform.
+//
 // Usage: node build-index.js [rootDir] [--check]
 
 const fs = require('fs');
 const path = require('path');
 
-const args = process.argv.slice(2);
-const CHECK = args.includes('--check');
-const positional = args.filter((arg) => arg !== '--check');
-const ROOT = positional[0] || path.join(__dirname, '..', '..', '..', '..', '..');
+const USAGE = 'Usage: node build-index.js [rootDir] [--check]';
+const DEFAULT_ROOT = path.join(__dirname, '..', '..', '..', '..', '..');
 const OUTPUT = path.join(__dirname, '..', 'index.json');
+
+function usageError(message) {
+  console.error(`build-index: ${message}`);
+  console.error(USAGE);
+  process.exit(2);
+}
+
+function parseArgs(argv) {
+  const args = argv[0] === '--' ? argv.slice(1) : argv.slice();
+  let check = false;
+  const positional = [];
+  for (const arg of args) {
+    if (arg === '--check') check = true;
+    else if (arg.startsWith('-')) usageError(`unknown argument: ${arg}`);
+    else positional.push(arg);
+  }
+  if (positional.length > 1) usageError(`expected at most one root, got ${positional.length}`);
+  const root = path.resolve(positional[0] || DEFAULT_ROOT);
+  if (!isDirectory(path.join(root, 'plugins'))) {
+    usageError(`not a catalog root (no plugins/ directory): ${root}`);
+  }
+  return { check, root };
+}
+
+function isDirectory(target) {
+  try {
+    return fs.statSync(target).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+const { check: CHECK, root: ROOT } = parseArgs(process.argv.slice(2));
+
+function toPortablePath(relative) {
+  return relative.split(path.sep).join('/');
+}
 
 function parseScalar(value) {
   if (value.length < 2 || value[0] !== value.at(-1)) return value;
@@ -113,7 +156,7 @@ function discoverSkills(rootDir) {
       skills.push({
         name: fm.name,
         description: fm.description,
-        path: path.relative(rootDir, skillPath),
+        path: toPortablePath(path.relative(rootDir, skillPath)),
         tags: extractTags(fm),
         'allowed-tools': fm['allowed-tools']
           ? (typeof fm['allowed-tools'] === 'string'
@@ -156,7 +199,7 @@ function isCurrent(existing, payload) {
 }
 
 function buildIndex() {
-  const rootDir = path.resolve(ROOT);
+  const rootDir = ROOT;
   const skills = discoverSkills(rootDir);
   const payload = catalogPayload(skills);
   const existing = readExisting();
@@ -175,6 +218,11 @@ function buildIndex() {
   if (current) {
     console.log(`Skill index unchanged: ${skills.length} skills → ${OUTPUT}`);
     return;
+  }
+
+  if (skills.length === 0) {
+    console.error(`build-index: no skills found under ${rootDir}; refusing to write an empty index`);
+    process.exit(1);
   }
 
   const index = { generated: new Date().toISOString(), ...payload };

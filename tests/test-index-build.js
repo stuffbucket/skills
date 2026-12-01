@@ -118,5 +118,44 @@ console.log("isolated catalog");
   }
 }
 
+console.log("portable index paths");
+{
+  // Simulate a Windows host: path.sep is a backslash and path.relative joins
+  // segments with it. The runtime rejects backslashes, so the index must
+  // always record forward-slash paths.
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "index-win-"));
+  try {
+    const scriptDir = path.join(tmp, "router", "scripts");
+    fs.mkdirSync(scriptDir, { recursive: true });
+    const script = path.join(scriptDir, "build-index.js");
+    fs.copyFileSync(SCRIPT, script);
+    const catalog = path.join(tmp, "catalog");
+    const skillDir = path.join(catalog, "plugins", "p", "skills", "demo");
+    fs.mkdirSync(skillDir, { recursive: true });
+    fs.writeFileSync(path.join(skillDir, "SKILL.md"), "---\nname: demo\ndescription: Demo\n---\n");
+    const preload = path.join(tmp, "win32-separators.js");
+    fs.writeFileSync(
+      preload,
+      [
+        "const p = require('path');",
+        "const relative = p.relative;",
+        "p.sep = '\\\\';",
+        "p.relative = (from, to) => relative(from, to).split('/').join('\\\\');",
+        "",
+      ].join("\n"),
+    );
+    const built = spawnSync(process.execPath, ["--require", preload, script, catalog], { encoding: "utf8" });
+    test("build succeeds with Windows separators", built.status === 0, built.stderr);
+    const index = JSON.parse(fs.readFileSync(path.join(tmp, "router", "index.json"), "utf8"));
+    test(
+      "index paths use forward slashes on Windows",
+      index.skills.length === 1 && index.skills[0].path === "plugins/p/skills/demo",
+      JSON.stringify(index.skills.map((s) => s.path)),
+    );
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);

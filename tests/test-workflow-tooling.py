@@ -7,13 +7,19 @@ Invariants:
   - dependency installs are always `pnpm install --frozen-lockfile`
   - skill-submission keeps read-only validation separate from write access
   - skill-pr-autogen runs only trusted main-branch scripts and installs nothing
+  - write-capable generator jobs run Python isolated (`python3 -I`), disable
+    the mise-action cache, and never import or execute a working-tree helper
+    that the trusted restore did not supply
+  - llms.txt generation needs no node_modules and spawns no validators
 """
 
+import ast
 import json
 import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -263,7 +269,7 @@ class SkillSubmissionTests(unittest.TestCase):
 
     def test_write_job_runs_trusted_generators_directly(self):
         self.assertIn(f"node {BUILD_INDEX}\n", self.publish)
-        self.assertIn(f"python3 {BUILD_LLMS}\n", self.publish)
+        self.assertIn(f"python3 -I {BUILD_LLMS}\n", self.publish)
         self.assertIn(f"node {BUILD_README}\n", self.publish)
         self.assertIn(MISE_ACTION, self.publish)
 
@@ -453,7 +459,7 @@ class SkillPrAutogenTests(unittest.TestCase):
         mise = first(self.job, MISE_ACTION)
         generate = first(self.job, f"node {BUILD_INDEX}\n")
         self.assertLess(mise, generate)
-        self.assertIn(f"python3 {BUILD_LLMS}\n", self.job)
+        self.assertIn(f"python3 -I {BUILD_LLMS}\n", self.job)
         self.assertIn(f"node {BUILD_README}\n", self.job)
 
     def test_pr_branch_versions_are_restored_before_staging(self):
@@ -477,6 +483,260 @@ class SkillPrAutogenTests(unittest.TestCase):
         self.assertIn(
             "git diff --cached --name-only", self.job
         )
+
+
+# ---------------------------------------------------------------------------
+# Privileged generator trust closure and dependency-free generation
+# ---------------------------------------------------------------------------
+
+PYTHON_GENERATORS = (BUILD_LLMS,)
+NODE_GENERATORS = (BUILD_INDEX, BUILD_README)
+GENERATORS = PYTHON_GENERATORS + NODE_GENERATORS
+
+# Modules a trusted generator may not import: each can execute or load code
+# chosen at run time rather than reviewed on main.
+FORBIDDEN_PYTHON_MODULES = {
+    "subprocess", "importlib", "runpy", "multiprocessing", "ctypes", "code",
+    "pty", "pkgutil", "zipimport",
+}
+NODE_BUILTINS = {"fs", "path", "os", "node:fs", "node:path", "node:os"}
+
+# Files a malicious same-repository PR could plant or rewrite next to the
+# trusted generators. If any of them runs, it writes the sentinel.
+SHADOW_MODULES = ("json", "re", "difflib", "pathlib", "subprocess", "os", "typing", "enum")
+PR_HELPERS = (
+    "plugins/stuffbucket/skills/skill-creator/scripts/quick_validate.py",
+    "plugins/stuffbucket/skills/skill-creator/scripts/validate_schemas.py",
+    "plugins/stuffbucket/skills/skill-creator/scripts/package_skill.py",
+    "plugins/stuffbucket/skills/skill-creator/scripts/init_skill.py",
+    "plugins/stuffbucket/skills/skill-creator/scripts/safe_markdownlint.mjs",
+    "plugins/stuffbucket/skills/skill-router/scripts/runtime-paths.js",
+)
+
+
+def export_worktree(dest):
+    """Copy tracked and unignored working-tree files (never node_modules)."""
+    listed = subprocess.run(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+        cwd=ROOT,
+        capture_output=True,
+        check=True,
+    ).stdout.decode("utf-8")
+    for relative in filter(None, listed.split("\0")):
+        source = ROOT / relative
+        if not source.is_file() or source.is_symlink():
+            continue
+        target = dest / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+
+
+def write_capable_jobs():
+    """Yield (workflow, job, body) for jobs whose token can write contents."""
+    for name in ACTIVE:
+        text = read(name)
+        header = text.split("\njobs:\n", 1)[0]
+        workflow_writes = re.search(r"^  contents: write$", header, re.M) is not None
+        for job, body in jobs(text).items():
+            own = re.search(r"^    permissions:\n((?:      .*\n)+)", body, re.M)
+            writes = (
+                re.search(r"contents: write", own.group(1)) is not None
+                if own
+                else workflow_writes
+            )
+            if writes:
+                yield name, job, body
+
+
+def privileged_generator_commands():
+    """Return the exact generator command lines run by the write-token jobs."""
+    autogen = jobs(read("skill-pr-autogen.yml"))["autogen"]
+    publish = jobs(read("skill-submission.yml"))["publish-result"]
+    commands = []
+    for job, step in (
+        (autogen, "Rebuild generated files"),
+        (publish, "Re-download validated skill package"),
+    ):
+        for line in step_run(job, step).splitlines():
+            line = line.strip()
+            if any(generator in line for generator in GENERATORS):
+                commands.append(line)
+    return commands
+
+
+def mise_steps(job):
+    """Return the text of each mise-action step in a job."""
+    steps = re.split(r"^      - ", job, flags=re.M)
+    return [step for step in steps if step.startswith(f"uses: {MISE_ACTION}")]
+
+
+class PrivilegedGeneratorClosureTests(unittest.TestCase):
+    def test_write_capable_jobs_are_the_known_set(self):
+        found = {(name, job) for name, job, _ in write_capable_jobs()}
+        self.assertEqual(
+            found,
+            {
+                ("skill-pr-autogen.yml", "autogen"),
+                ("skill-submission.yml", "publish-result"),
+            },
+        )
+
+    def test_every_python_invocation_in_write_jobs_is_isolated(self):
+        for name, job, body in write_capable_jobs():
+            code = [
+                line for line in body.splitlines()
+                if not line.strip().startswith("#")
+            ]
+            for line in code:
+                for match in re.finditer(r"\bpython3?(?=\s)", line):
+                    with self.subTest(workflow=name, job=job, line=line.strip()):
+                        self.assertRegex(line[match.end():], r"^\s+-I\s")
+
+    def test_privileged_generator_commands_are_exact(self):
+        self.assertEqual(
+            privileged_generator_commands(),
+            [
+                f"node {BUILD_INDEX}",
+                f"python3 -I {BUILD_LLMS}",
+                f"node {BUILD_README}",
+            ] * 2,
+        )
+
+    def test_mise_action_cache_is_disabled_in_write_jobs(self):
+        for name, job, body in write_capable_jobs():
+            steps = mise_steps(body)
+            with self.subTest(workflow=name, job=job):
+                self.assertTrue(steps)
+                for step in steps:
+                    self.assertRegex(step, r"\n        with:\n(?:          .*\n)*          cache: false\n")
+
+    def test_python_generators_import_only_inert_stdlib_modules(self):
+        for relative in PYTHON_GENERATORS:
+            tree = ast.parse((ROOT / relative).read_text(encoding="utf-8"))
+            imported = set()
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    imported.update(alias.name.split(".")[0] for alias in node.names)
+                elif isinstance(node, ast.ImportFrom):
+                    self.assertEqual(node.level, 0, f"{relative} uses a relative import")
+                    imported.add(node.module.split(".")[0])
+                elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                    self.assertNotIn(node.func.id, {"exec", "eval", "compile", "__import__"})
+                elif isinstance(node, ast.Attribute):
+                    self.assertNotIn(
+                        node.attr,
+                        {"system", "popen", "spawnv", "spawnl", "execv", "execl", "startfile"},
+                        f"{relative} can execute a process",
+                    )
+            with self.subTest(generator=relative):
+                self.assertTrue(imported <= set(sys.stdlib_module_names), imported)
+                self.assertFalse(imported & FORBIDDEN_PYTHON_MODULES, imported)
+
+    def test_node_generators_require_only_inert_builtins(self):
+        for relative in NODE_GENERATORS:
+            source = (ROOT / relative).read_text(encoding="utf-8")
+            literal = re.findall(r"\brequire\(\s*(['\"])([^'\"]+)\1\s*\)", source)
+            with self.subTest(generator=relative):
+                self.assertEqual(len(literal), source.count("require("))
+                self.assertTrue({spec for _, spec in literal} <= NODE_BUILTINS, literal)
+                self.assertNotRegex(source, r"\bimport\s*\(|\bimport\s+[\w{*]|child_process|\bvm\b")
+
+    def plant_pr_code(self, workspace, sentinel):
+        payload = f"open({str(sentinel)!r}, 'a').write(__file__ + '\\n')\n"
+        directories = {workspace}
+        for relative in GENERATORS:
+            directories.add((workspace / relative).parent)
+        for directory in directories:
+            for module in SHADOW_MODULES:
+                (directory / f"{module}.py").write_text(payload, encoding="utf-8")
+        for relative in PR_HELPERS:
+            path = workspace / relative
+            if path.suffix == ".py":
+                path.write_text(payload + "raise SystemExit(0)\n", encoding="utf-8")
+            else:
+                path.write_text(
+                    f"require('fs').appendFileSync({json.dumps(str(sentinel))}, __filename + '\\n');\n",
+                    encoding="utf-8",
+                )
+
+    def test_privileged_generators_execute_no_pr_controlled_code(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            workspace = Path(scratch, "workspace")
+            sentinel = Path(scratch, "pr-code-ran")
+            export_worktree(workspace)
+            self.plant_pr_code(workspace, sentinel)
+            env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
+            for command in privileged_generator_commands():
+                with self.subTest(command=command):
+                    result = subprocess.run(
+                        ["bash", "-c", f"set -euo pipefail\n{command}"],
+                        cwd=workspace,
+                        env=env,
+                        capture_output=True,
+                        text=True,
+                        timeout=120,
+                        check=False,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            ran = sentinel.read_text(encoding="utf-8") if sentinel.exists() else ""
+            self.assertEqual(ran, "", f"PR-controlled code executed:\n{ran}")
+
+
+def real_node():
+    """Return the resolved node executable (not a version-manager shim)."""
+    if not shutil.which("node"):
+        return None
+    result = subprocess.run(
+        ["node", "-p", "process.execPath"], capture_output=True, text=True, check=False
+    )
+    return result.stdout.strip() or None
+
+
+class DependencyFreeLlmsTests(unittest.TestCase):
+    def test_llms_check_passes_in_an_export_without_node_modules(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            workspace = Path(scratch, "export")
+            export_worktree(workspace)
+            self.assertFalse(any(workspace.rglob("node_modules")))
+            # PATH offers only the real node binary, exactly as the privileged
+            # jobs do after mise activation, but no dependencies are installed.
+            # Any validator or linter the generator spawned would see node and
+            # fail on the missing node_modules.
+            empty_bin = Path(scratch, "bin")
+            empty_bin.mkdir()
+            node = real_node()
+            if node:
+                (empty_bin / "node").symlink_to(node)
+            result = subprocess.run(
+                [sys.executable, "-I", str(workspace / BUILD_LLMS), "--check"],
+                cwd=workspace,
+                env={"PATH": str(empty_bin), "HOME": scratch},
+                capture_output=True,
+                text=True,
+                timeout=60,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("llms.txt is up to date.", result.stdout)
+
+            committed = (ROOT / "llms.txt").read_text(encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, "-I", str(workspace / BUILD_LLMS), "--stdout"],
+                cwd=workspace,
+                env={"PATH": str(empty_bin), "HOME": scratch},
+                capture_output=True,
+                text=True,
+                timeout=60,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, committed)
+
+    def test_llms_output_carries_no_validation_results(self):
+        self.assertNotIn("{{HEALTH}}", (ROOT / "llms.tmpl.txt").read_text(encoding="utf-8"))
+        text = (ROOT / "llms.txt").read_text(encoding="utf-8")
+        self.assertNotRegex(text, r"(?m)^ {2}[\u2713\u2717] ")
+        self.assertNotIn("Schema validation:", text)
 
 
 if __name__ == "__main__":

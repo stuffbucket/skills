@@ -19,133 +19,6 @@ follow the skill's "Use when..." guidance when present.
   pnpm run validate       # validate example skill frontmatter
   pnpm run test           # run the full local test graph
 
-## Repository Health
-
-Skill validation:
-  ✓ azure-cli-setup
-  ✓ boundary
-  ✓ boundary-domain-closure
-  ✓ boundary-drift-detection
-  ✓ boundary-generation-control
-  ✓ boundary-noise-model
-  ✓ boundary-scope-escape
-  ✓ boundary-seed-encoding
-  ✓ code-analysis-skill
-  ✓ code-review-cycle
-  ✓ colima-docker-setup
-  ✓ design
-  ✓ design-adapt
-  ✓ design-animate
-  ✓ design-arrange
-  ✓ design-audit
-  ✓ design-bolder
-  ✓ design-check
-  ✓ design-clarify
-  ✓ design-colorize
-  ✓ design-context
-  ✓ design-critique
-  ✓ design-delight
-  ✓ design-distill
-  ✓ design-extract
-  ✓ design-frontend
-  ✓ design-harden
-  ✓ design-normalize
-  ✓ design-onboard
-  ✓ design-optimize
-  ✓ design-overdrive
-  ✓ design-polish
-  ✓ design-quieter
-  ✓ design-taste
-  ✓ design-typeset
-  ✓ design-typography-rules
-  ✓ example-skill
-  ✓ figma-make-to-vite
-  ✓ file-management-skill
-  ✓ ghostty-config
-  ✓ git-workflow-skill
-  ✓ npm-trusted-publishing
-  ✓ pages
-  ✓ pages-build-vite
-  ✓ pages-commit-vite
-  ✓ pages-prepare-vite
-  ✓ pages-publish-vite
-  ✓ pages-push-vite
-  ✓ react
-  ✓ react-best-practices
-  ✓ react-composition
-  ✓ skill-creator
-  ✓ skill-eval-loop
-  ✓ skill-router
-  ✓ tauri
-  ✓ tauri-architecture
-  ✓ tauri-architecture-ipc-internals
-  ✓ tauri-architecture-isolation-pattern
-  ✓ tauri-architecture-size-optimization
-  ✓ tauri-bundling
-  ✓ tauri-bundling-github-actions
-  ✓ tauri-bundling-linux-packaging
-  ✓ tauri-bundling-macos-signing
-  ✓ tauri-bundling-mobile-stores
-  ✓ tauri-bundling-windows-signing
-  ✓ tauri-commands
-  ✓ tauri-commands-async-patterns
-  ✓ tauri-commands-error-handling
-  ✓ tauri-commands-state-injection
-  ✓ tauri-debug-test
-  ✓ tauri-debug-test-devtools-production
-  ✓ tauri-debug-test-mock-ipc
-  ✓ tauri-debug-test-webdriver-e2e
-  ✓ tauri-events
-  ✓ tauri-events-channels-streaming
-  ✓ tauri-events-targeted-emit
-  ✓ tauri-plugin-dev
-  ✓ tauri-plugin-dev-guest-js
-  ✓ tauri-plugin-dev-mobile-bridges
-  ✓ tauri-plugin-dev-permissions-manifest
-  ✓ tauri-plugins
-  ✓ tauri-plugins-deep-link
-  ✓ tauri-plugins-dialog
-  ✓ tauri-plugins-fs
-  ✓ tauri-plugins-http
-  ✓ tauri-plugins-notification
-  ✓ tauri-plugins-shell
-  ✓ tauri-plugins-sql
-  ✓ tauri-plugins-store
-  ✓ tauri-security
-  ✓ tauri-security-asset-protocol
-  ✓ tauri-security-capabilities-authoring
-  ✓ tauri-security-csp
-  ✓ tauri-security-scopes
-  ✓ tauri-setup
-  ✓ tauri-setup-prerequisites
-  ✓ tauri-setup-scaffolding
-  ✓ tauri-setup-v1v2
-  ✓ tauri-setup-vite
-  ✓ tauri-sidecar
-  ✓ tauri-sidecar-lifecycle
-  ✓ tauri-sidecar-node-sidecar
-  ✓ tauri-sidecar-target-triples
-  ✓ tauri-tray-menu
-  ✓ tauri-tray-menu-bar-app
-  ✓ tauri-tray-menu-context-menus
-  ✓ tauri-tray-menu-dynamic-updates
-  ✓ tauri-updater
-  ✓ tauri-updater-github-releases
-  ✓ tauri-updater-install-flow
-  ✓ tauri-updater-signing-keys
-  ✓ tauri-windows
-  ✓ tauri-windows-custom-titlebar
-  ✓ tauri-windows-multi-window
-  ✓ tauri-windows-splashscreen
-  ✓ tauri-windows-transparency-vibrancy
-  ✓ testing-skill
-
-  PASS  .github/plugin/marketplace.json
-  PASS  .claude-plugin/marketplace.json
-  PASS  plugins/stuffbucket/.mcp.json
-
-Schema validation: All 3 file(s) valid.
-
 ## Skills
 
 | Skill | Description | Allowed Tools |
@@ -291,11 +164,11 @@ Schema validation: All 3 file(s) valid.
 
 **skill-creator:**
 - `generate_llms_txt.py [--check] [--stdout]` — llms.txt Generator - Assembles llms.txt from repo sources of truth
-- `init_skill.py <skill-name> --path <path>` — Skill Initializer - Creates a new skill from template
+- `init_skill.py <skill-name> [--path <path>]` — Skill Initializer - Creates a new skill from template
 - `package_skill.py <path/to/skill-folder> [output-directory]` — Skill Packager - Creates a distributable .skill file of a skill folder
-- `quick_validate.py` — Quick validation script for skills - minimal version
+- `quick_validate.py <skill_directory> | --all <skills_root>` — Quick validation script for skills - minimal version
 - `safe_extract_skill.py` — Validate and safely extract a packaged skill archive.
-- `validate_schemas.py [repo-root]` — JSON Schema Validator - Validates marketplace.json and .mcp.json files against schemas
+- `validate_schemas.py [repo-root]` — JSON Schema Validator - Validates marketplace, plugin, and MCP manifests against schemas
 
 **skill-router:**
 - `node build-index.js [rootDir] [--check]` — Builds a compact skill index from SKILL.md frontmatter across all plugins.

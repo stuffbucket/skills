@@ -94,8 +94,12 @@ jobs:
             plugins/stuffbucket/skills/skill-creator/scripts/generate_llms_txt.py \
             scripts/build-readme.js
 
+      # No cache in a write-token job: the post-step save would let code in
+      # this job poison the cache that other workflows restore.
       - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         if: steps.pr.outputs.should_run == 'true'
+        with:
+          cache: false
 
       # Re-assert the boundary: only the trusted root mise.toml may be active.
       - name: Verify only trusted mise configuration is active
@@ -115,13 +119,17 @@ jobs:
           python-version: '3.x'
 
       # Trusted scripts are invoked directly: no PR-controlled package aliases
-      # and no dependency installation in this privileged job.
+      # and no dependency installation in this privileged job. Each generator
+      # loads only Node builtins or the Python standard library and spawns no
+      # process, and Python runs isolated (-I) so a PR-planted module beside a
+      # generator is never imported. tests/test-workflow-tooling.py enforces
+      # that no working-tree file outside the trusted restore is executed.
       - name: Rebuild generated files
         if: steps.pr.outputs.should_run == 'true'
         run: |
           set -euo pipefail
           node plugins/stuffbucket/skills/skill-router/scripts/build-index.js
-          python3 plugins/stuffbucket/skills/skill-creator/scripts/generate_llms_txt.py
+          python3 -I plugins/stuffbucket/skills/skill-creator/scripts/generate_llms_txt.py
           node scripts/build-readme.js
 
       # Restore tooling to PR branch versions (don't commit main's copies)

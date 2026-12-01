@@ -146,8 +146,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         if: needs.validate-submission.result == 'success' && needs.validate-submission.outputs.has_attachment == 'true'
 
+      # No cache in a write-token job: the post-step save would let code in
+      # this job poison the cache that other workflows restore.
       - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         if: needs.validate-submission.result == 'success' && needs.validate-submission.outputs.has_attachment == 'true'
+        with:
+          cache: false
 
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         if: needs.validate-submission.result == 'success' && needs.validate-submission.outputs.has_attachment == 'true'
@@ -182,7 +186,7 @@ jobs:
           python3 -I plugins/stuffbucket/skills/skill-creator/scripts/safe_extract_skill.py \
             "$ARCHIVE" "$SKILL_NAME" "$DEST"
           node plugins/stuffbucket/skills/skill-router/scripts/build-index.js
-          python3 plugins/stuffbucket/skills/skill-creator/scripts/generate_llms_txt.py
+          python3 -I plugins/stuffbucket/skills/skill-creator/scripts/generate_llms_txt.py
           node scripts/build-readme.js
 
       - name: Create pull request

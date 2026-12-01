@@ -5,6 +5,9 @@ Skill Packager - Creates a distributable .skill file of a skill folder
 Usage:
     package_skill.py <path/to/skill-folder> [output-directory]
 
+One leading literal `--` is ignored, because pnpm 12 forwards a separator
+written after the script name. Any other flag-like argument is rejected.
+
 Examples:
     package_skill.py plugins/stuffbucket/skills/my-skill
     package_skill.py plugins/stuffbucket/skills/my-skill ./dist
@@ -93,15 +96,18 @@ def package_skill(skill_path, output_dir=None):
 
 
 def main():
-    if len(sys.argv) < 2:
+    args = sys.argv[1:]
+    if args[:1] == ['--']:
+        args = args[1:]
+    if not 1 <= len(args) <= 2 or any(arg.startswith('-') for arg in args):
         print("Usage: package_skill.py <path/to/skill-folder> [output-directory]")
         print("\nExamples:")
-        print("  package_skill.py plugins/stuffbucket/skills/my-skill")
+        print("  pnpm run package plugins/stuffbucket/skills/my-skill")
         print("  package_skill.py plugins/stuffbucket/skills/my-skill ./dist")
         sys.exit(1)
 
-    skill_path = sys.argv[1]
-    output_dir = sys.argv[2] if len(sys.argv) > 2 else None
+    skill_path = args[0]
+    output_dir = args[1] if len(args) > 1 else None
 
     print(f"Packaging skill: {skill_path}")
     if output_dir:
