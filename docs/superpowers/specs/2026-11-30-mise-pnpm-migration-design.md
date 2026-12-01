@@ -1,7 +1,7 @@
 # Mise and pnpm Migration Design
 
 **Date:** 2026-11-30
-**Status:** Proposed
+**Status:** Approved 2026-12-01
 
 ## Intent
 
@@ -34,8 +34,8 @@ registry and `node_modules`.
 4. Keep npm publication and automated version-publication workflows absent.
 5. Replace the npm package and npx MCP launch path with a committed,
    self-contained MCP server bundle inside `plugins/stuffbucket/`.
-6. Support both Claude-format and Copilot Agent Plugins 1.0 MCP manifests from
-   the same plugin source.
+6. Support both Claude-format and Copilot Agent Plugins 1.0 plugin and MCP
+   manifests from the same plugin source.
 7. Preserve the existing untrusted-submission security boundaries.
 8. Replace npm-package compatibility tests with plugin artifact, manifest, and
    direct-runtime tests.
@@ -174,8 +174,8 @@ and no runtime dependency on the workspace's `node_modules`.
 
 Add two commands:
 
-- `pnpm build:mcp` regenerates the committed bundle.
-- `pnpm check:mcp` builds into a temporary location and byte-compares the
+- `pnpm run build:mcp` regenerates the committed bundle.
+- `pnpm run check:mcp` builds into a temporary location and byte-compares the
   result with the committed bundle, failing on drift without modifying tracked
   files.
 
@@ -226,18 +226,29 @@ without the host command's result.
 
 ### Host manifests
 
-Keep one runtime bundle and two thin, semantically equivalent manifests:
+Keep one runtime bundle and host-specific thin manifests:
 
-- `plugins/stuffbucket/.mcp.json` is the Claude-format manifest and launches
+- `plugins/stuffbucket/.claude-plugin/plugin.json` remains the Claude plugin
+  manifest.
+- `plugins/stuffbucket/plugin.json` is the Agent Plugins 1.0 manifest for
+  Copilot. It uses
+  `https://agent-plugins.org/schemas/1.0.0/plugin.schema.json` and duplicates
+  the same name, version, description, author, license, homepage, repository,
+  and keywords because Agent Plugins 1.0 requires `plugin.json` at the plugin
+  root.
+- `plugins/stuffbucket/.mcp.json` is the Claude-format MCP manifest and launches
   `node ${CLAUDE_PLUGIN_ROOT}/runtime/stuffbucket-mcp.cjs
   ${CLAUDE_PLUGIN_ROOT}`.
-- `plugins/stuffbucket/mcp.json` is the Agent Plugins 1.0/Copilot manifest and
-  launches `node ${PLUGIN_ROOT}/runtime/stuffbucket-mcp.cjs ${PLUGIN_ROOT}`.
+- `plugins/stuffbucket/mcp.json` is the Agent Plugins 1.0/Copilot MCP manifest.
+  It uses `https://agent-plugins.org/schemas/1.0.0/mcp.schema.json` and launches
+  `node ${PLUGIN_ROOT}/runtime/stuffbucket-mcp.cjs ${PLUGIN_ROOT}`.
 
-Each host consumes the manifest for the plugin format through which it was
-installed; the runtime and server name are identical. Tests parse both files,
-assert only the placeholder differs, and assert each referenced bundle path is
-inside the plugin.
+The Claude and Copilot plugin manifests intentionally coexist. Each host
+consumes the root paths required by its plugin format; the runtime and server
+name are identical. Tests parse both plugin manifests and both MCP manifests,
+assert synchronized identity/version metadata, assert only the MCP root
+placeholder differs, and assert each referenced bundle path is inside the
+plugin.
 
 Repository-local development uses regular tracked `.mcp.json` and
 `.vscode/mcp.json` files rather than symlinks to an installed-plugin manifest.
@@ -258,7 +269,8 @@ Replace them with direct plugin tests that verify:
 2. The bundle starts with an empty temporary `node_modules` environment and
    answers MCP `initialize`, `tools/list`, `list_skills`, and `get_skill`
    requests.
-3. Both host manifests point inside the plugin root and differ only in their
+3. Both plugin manifests coexist with synchronized identity/version metadata;
+   both MCP manifests point inside the plugin root and differ only in their
    documented root placeholder.
 4. Every generated index entry resolves to an existing `SKILL.md` in both the
    repository-root and staged installed-plugin layouts, with traversal and
@@ -358,10 +370,12 @@ workflows no longer carry install-command-specific flags.
 ## Versioning and generated files
 
 `package.json#version` remains the version seed for plugin manifests even
-though the root is private. `scripts/bump-version.js` uses pnpm commands,
-updates plugin manifests, rebuilds indexes, `llms.txt`, README output, and the
-MCP bundle, then runs the existing version check. It does not generate or
-publish a registry package and does not create tags or releases.
+though the root is private. `scripts/bump-version.js` uses pnpm commands and
+updates both marketplace manifests, the Claude plugin manifest, and the
+Agent Plugins 1.0 root plugin manifest. It then rebuilds indexes, `llms.txt`,
+README output, and the MCP bundle before running the existing version check.
+It does not generate or publish a registry package and does not create tags or
+releases.
 
 The old audit remediation design is retained as a historical record, with a
 short note that its npm distribution exit criterion was later superseded by
@@ -441,7 +455,11 @@ corrupting educational catalog content.
 - The root workspace is private and has no npm package `bin`, `files`, or
   publish lifecycle.
 - The npm publication workflows remain absent.
-- Claude and Copilot manifests both launch the committed bundle directly.
+- Claude and Copilot plugin manifests coexist with synchronized identity and
+  version metadata; their MCP manifests both launch the committed bundle
+  directly.
+- The Copilot root `plugin.json` and `mcp.json` use the Agent Plugins 1.0.0
+  schema URLs.
 - Version `0.3.0` retains the existing marketplace/plugin identifiers so
   marketplace installations update in place.
 - Legacy npx users receive a one-time, duplicate-safe marketplace migration
