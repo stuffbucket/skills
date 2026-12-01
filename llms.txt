@@ -139,7 +139,6 @@ Skill validation:
   ✓ tauri-windows-splashscreen
   ✓ tauri-windows-transparency-vibrancy
   ✓ testing-skill
-  ✓ update-skills
 
   PASS  .github/plugin/marketplace.json
   PASS  .claude-plugin/marketplace.json
@@ -268,7 +267,6 @@ Schema validation: All 3 file(s) valid.
 | tauri-windows-splashscreen | Use when adding a splashscreen to a Tauri v2 app — declaring a visible splash... | — |
 | tauri-windows-transparency-vibrancy | "Use when building a transparent or vibrant Tauri v2 window — setting `transp... | — |
 | testing-skill | Writing and running tests. Use when creating unit tests, integration tests, e... | read_file, write_file, list_directory |
-| update-skills | Check for stuffbucket MCP server updates and apply them. Use when the user as... | Bash |
 
 ## Available Commands
 
@@ -302,12 +300,8 @@ Schema validation: All 3 file(s) valid.
 **skill-router:**
 - `node build-index.js [rootDir]` — Builds a compact skill index from SKILL.md frontmatter across all plugins.
 - `skl                        Show help` — One-shot CLI for skill-router.
-- `npx -y -p @stuffbucket/skills stuffbucket-skills` — Minimal MCP-compatible skill router server.
+- `mcp-server.js` — Minimal MCP-compatible skill router server.
 - `search.js` — Shared search module — single source of truth for skill search logic.
-- `version-check.js` — Lazy version freshness checker for @stuffbucket/skills.
-
-**update-skills:**
-- `version-check.js` — Check for newer versions using git ls-remote --tags (no registry needed).
 
 ## MCP Server
 

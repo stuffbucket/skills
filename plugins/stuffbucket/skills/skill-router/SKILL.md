@@ -71,10 +71,10 @@ Add to the agent's MCP configuration:
 
 The npm package bundles all skill content, the pre-built index, and the MCP server. After first install, it runs fully offline.
 
-For local development, the server can also be run directly:
+For local development, the server can also be run directly, passing the repository root as the required root argument:
 
 ```bash
-node plugins/stuffbucket/skills/skill-router/scripts/mcp-server.js
+node plugins/stuffbucket/skills/skill-router/scripts/mcp-server.js .
 ```
 
 In a terminal, the server starts an interactive REPL. When piped from an MCP client, it uses the standard JSON-RPC stdio transport.

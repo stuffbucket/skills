@@ -30,10 +30,13 @@ explicit one-time migration.
 - Preserve trusted-main script execution in `skill-pr-autogen.yml`; never execute PR-controlled package scripts in its write-token job.
 - Keep action references pinned to full commit SHAs. Use `jdx/mise-action@3277a0f272901982804abc53abd93520db809be4` (`v5.4.0`).
 - Installed plugins must run with Node 24+ and without pnpm, npm, a registry request, or `node_modules`.
-- Keep existing marketplace name `stuffbucket-skills`, plugin name `stuffbucket`, and all existing skill names.
+- Keep existing marketplace name `stuffbucket-skills` and plugin name `stuffbucket`.
+- Keep all pre-migration skill names except the single intentional removal of `update-skills`. Plugin updates are
+  owned by the Claude and Copilot marketplaces; this repository ships no update skill, update commands, update
+  checks, caches, or self-mutation logic.
 - Keep Claude's `.claude-plugin/plugin.json` and Copilot's Agent Plugins 1.0 root `plugin.json`; synchronize their identity and version metadata.
 - Release the migration as plugin version `0.3.0`.
-- Do not rewrite npm-related educational content inside catalog skills except the repository-specific `update-skills` skill.
+- Do not rewrite npm-related educational content inside catalog skills.
 - Do not rewrite historical implementation plans; add only a supersession note to the prior audit design.
 - Do not push, merge, publish, or delete the worktree without explicit authorization.
 
@@ -145,9 +148,11 @@ git commit -m "build: migrate workspace to mise and pnpm"
 - Create: `plugins/stuffbucket/skills/skill-router/scripts/runtime-paths.js`
 - Modify: `plugins/stuffbucket/skills/skill-router/scripts/mcp-server.js`
 - Modify: `plugins/stuffbucket/skills/skill-router/tests/test-mcp-server.js`
-- Modify: `plugins/stuffbucket/skills/update-skills/SKILL.md`
 - Delete: `plugins/stuffbucket/skills/skill-router/scripts/version-check.js`
-- Delete: `plugins/stuffbucket/skills/update-skills/scripts/version-check.js`
+- Delete: `plugins/stuffbucket/skills/update-skills/` (entire directory)
+- Modify: `.gitignore` (remove the `update-skills` runtime-cache entry)
+- Modify: `package.json`, `plugins/stuffbucket/skills/skill-router/SKILL.md` (explicit root argument for the local server command)
+- Regenerate: skill index, semantic index, `README.md`, `llms.txt` so no generated artifact lists the deleted skill
 
 **Interfaces:**
 
@@ -194,28 +199,19 @@ selected catalog root.
 Require an explicit root argument, load indexes and plugin version through the returned layout, and
 read only the path returned by `resolveSkillManifestPath`. Remove the package-root/cwd guessing, package
 freshness import, update banner, virtual `update-skills` special case, and all background `git
-ls-remote` behavior. `get_skill("update-skills")` must now load the real catalog skill.
+ls-remote` behavior. `get_skill("update-skills")` must now return the ordinary not-found result.
 
 Update `test-mcp-server.js` to pass the repository root and assert initialize reports the version from `.claude-plugin/plugin.json`.
 
-- [ ] **Step 5: Rewrite the update skill for host-owned updates**
+- [ ] **Step 5: Remove the update skill**
 
-Keep the `update-skills` skill name and trigger description. Replace its npx and Git-tag checker
-with these documented host-owned sequences:
-
-```bash
-claude plugin marketplace update stuffbucket-skills
-claude plugin update stuffbucket@stuffbucket-skills
-
-copilot plugin marketplace update stuffbucket-skills
-copilot plugin update stuffbucket
-```
-
-Explain that third-party marketplace auto-update is off by default in both hosts and can be enabled in
-each host's plugin settings. Keep `allowed-tools: Bash` so an explicitly requested update may invoke
-the matching host sequence, but require reporting each command's actual result and starting a new
-session (or using the host reload/restart control) before claiming the new runtime is active. Remove
-both obsolete version-check scripts.
+Plugin installation and updates are owned by the host marketplaces. This repository carries no update
+skill, no host update commands, no network probes, no caches, no Git-tag checks, and no plugin-file
+mutation. Delete the entire `plugins/stuffbucket/skills/update-skills/` directory (including its
+`version-check.js`), delete `skill-router/scripts/version-check.js`, and remove the `update-skills`
+runtime-cache entry from `.gitignore`. Replace the router test for `get_skill("update-skills")` with
+an assertion that it yields the ordinary not-found result. Regenerate the skill index, semantic
+index, README, and `llms.txt` so none lists the deleted skill.
 
 - [ ] **Step 6: Verify GREEN**
 
@@ -224,7 +220,9 @@ Run:
 ```bash
 mise exec -- node tests/test-router-paths.js
 mise exec -- node plugins/stuffbucket/skills/skill-router/tests/test-mcp-server.js
-mise exec -- pnpm run validate:one -- plugins/stuffbucket/skills/update-skills
+mise exec -- node tests/test-plugin-structure.js
+mise exec -- pnpm run check:readme
+mise exec -- pnpm run check:llms
 ```
 
 Expected: all PASS; no test invokes Git or a registry.
@@ -232,7 +230,7 @@ Expected: all PASS; no test invokes Git or a registry.
 - [ ] **Step 7: Commit**
 
 ```bash
-git add tests/test-router-paths.js plugins/stuffbucket/skills/skill-router/scripts plugins/stuffbucket/skills/skill-router/tests/test-mcp-server.js plugins/stuffbucket/skills/update-skills
+git add tests/test-router-paths.js plugins/stuffbucket/skills/skill-router plugins/stuffbucket/skills/update-skills .gitignore package.json README.md llms.txt
 git commit -m "refactor(mcp): resolve plugin runtime paths safely"
 ```
 
@@ -275,7 +273,7 @@ Create `tests/test-plugin-runtime.js` to assert:
   `https://agent-plugins.org/schemas/1.0.0/mcp.schema.json` and is semantically identical except for
   `${PLUGIN_ROOT}`.
 - each MCP manifest defines exactly one server named `stuffbucket`.
-- the sorted current index names equal `tests/fixtures/skill-names.json`, preserving the migration's public skill names.
+- the sorted current index names equal `tests/fixtures/skill-names.json`, which preserves every pre-migration skill name except the single intentional removal of `update-skills`.
 - root `.mcp.json` and `.vscode/mcp.json` are regular files launching `mise exec -- node`, not symlinks and not registry commands.
 - a staged copy of `plugins/stuffbucket/` with no `node_modules` answers MCP `initialize`, `tools/list`, `list_skills`, and `get_skill` over stdio.
 
@@ -315,9 +313,10 @@ bundle through mise and pass `.` as repository root. Delete `scripts/setup-links
 
 Run: `mise exec -- pnpm run build:mcp`
 
-Create `tests/fixtures/skill-names.json` from the sorted pre-migration index names. Add structure
+Create `tests/fixtures/skill-names.json` from the sorted pre-migration index names minus the single
+intentionally removed `update-skills` (record that exception in the fixture's test comment). Add structure
 assertions for both plugin manifests and both MCP manifests, unchanged marketplace/plugin names,
-unchanged skill names, and bundle presence to `tests/test-plugin-structure.js`.
+unchanged skill names (apart from that one removal), and bundle presence to `tests/test-plugin-structure.js`.
 
 - [ ] **Step 6: Verify GREEN and bundle freshness**
 
@@ -597,7 +596,6 @@ Run:
 ```bash
 mise exec -- node tests/test-active-tooling.js
 mise exec -- node tests/test-plugin-structure.js
-mise exec -- pnpm run validate:one -- plugins/stuffbucket/skills/update-skills
 ```
 
 Expected: all PASS, while catalog skills whose subject is npm remain unchanged.
@@ -609,7 +607,6 @@ git add \
   scripts package.json .claude-plugin/marketplace.json \
   .github/plugin/marketplace.json \
   plugins/stuffbucket/.claude-plugin/plugin.json plugins/stuffbucket/plugin.json \
-  plugins/stuffbucket/skills/update-skills \
   README.md CONTRIBUTING.md CLAUDE.md docs \
   .github/ISSUE_TEMPLATE/new-skill.yml .github/pull_request_template.md \
   site/src/pages/index.astro llms.txt \

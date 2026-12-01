@@ -9,35 +9,47 @@
 //   TTY (interactive):  human-friendly REPL — type "list", "get <name>", etc.
 //   Pipe (MCP client):  JSON-RPC over stdin/stdout per MCP stdio transport spec.
 //
-// Usage:
-//   npx -y -p @stuffbucket/skills stuffbucket-skills   # via published package (offline after first install)
-//   node mcp-server.js              # interactive REPL if run in a terminal
-//   node mcp-server.js [rootDir]    # MCP mode when piped from a client
+// Usage (the root directory argument is required):
+//   node mcp-server.js <rootDir>    # MCP mode when piped from a client,
+//                                   # interactive REPL in a terminal
+//
+// <rootDir> is either the repository root (plugins/stuffbucket/...) or an
+// installed/staged plugin root (skills/..., .claude-plugin/plugin.json). See
+// runtime-paths.js for the layout and containment rules.
 
 const fs = require("fs");
-const path = require("path");
 const readline = require("readline");
 const Fuse = require("fuse.js");
 const { createFuse, blendedSearch } = require("./search");
-const { checkFreshness, getUpdateInstructions } = require("./version-check");
+const {
+  resolveCatalogLayout,
+  resolveSkillManifestPath,
+} = require("./runtime-paths");
 
-// Resolve the package root where skills and index.json live.
-// Priority:
-//   1. Explicit CLI arg (node mcp-server.js /path/to/root)
-//   2. Package root (derived from __dirname) — works via npx
-//   3. cwd — works for local dev when running from repo root
-const PACKAGE_ROOT = path.join(__dirname, "..", "..", "..", "..", "..");
-
-function resolveRoot() {
-  if (process.argv[2]) return path.resolve(process.argv[2]);
-  // If the index exists relative to the package, use that (npx case)
-  if (fs.existsSync(path.join(PACKAGE_ROOT, "plugins"))) return PACKAGE_ROOT;
-  // Fallback to cwd (local dev, repo root)
-  return process.cwd();
+// The catalog root is always explicit; there is no package-root or cwd guessing.
+function startupFail(message) {
+  process.stderr.write(`stuffbucket: ${message}\n`);
+  process.exit(1);
 }
 
-const ROOT = resolveRoot();
-const INDEX_PATH = path.join(__dirname, "..", "index.json");
+let LAYOUT;
+let PLUGIN_VERSION;
+try {
+  LAYOUT = resolveCatalogLayout(process.argv[2]);
+  PLUGIN_VERSION = readPluginVersion(LAYOUT.pluginManifestPath);
+} catch (err) {
+  startupFail(err.message);
+}
+
+function readPluginVersion(manifestPath) {
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  if (typeof manifest.version !== "string" || manifest.version === "") {
+    throw new Error(".claude-plugin/plugin.json has no version");
+  }
+  return manifest.version;
+}
+
+const INDEX_PATH = LAYOUT.indexPath;
 
 // --- Tool definitions (these are what go into the model's context) ---
 // Design principles for model-facing tool descriptions:
@@ -83,14 +95,11 @@ const TOOLS = [
 
 // --- Load index ---
 function loadIndex() {
-  if (!fs.existsSync(INDEX_PATH)) {
-    return { skills: [] };
-  }
   return JSON.parse(fs.readFileSync(INDEX_PATH, "utf8"));
 }
 
 // --- Load semantic index (optional — enhances search when present) ---
-const SEMANTIC_PATH = path.join(__dirname, "..", "semantic-index.json");
+const SEMANTIC_PATH = LAYOUT.semanticPath;
 
 function loadSemanticIndex() {
   if (!fs.existsSync(SEMANTIC_PATH)) return null;
@@ -263,12 +272,6 @@ function handleListSkills(params) {
   const query = params && params.query;
   const skills = searchSkills(query);
 
-  // Check for available updates (lazy, cached, non-blocking)
-  const updateInfo = checkFreshness();
-  const updateBanner = updateInfo
-    ? `Update available: ${updateInfo.localVersion} → ${updateInfo.latestVersion}. Call get_skill('update-skills') for instructions.\n\n`
-    : "";
-
   // Empty-query path: grouped markdown by family.
   if (!query) {
     const grouped = groupByFamily(skills);
@@ -276,7 +279,7 @@ function handleListSkills(params) {
       content: [
         {
           type: "text",
-          text: updateBanner + grouped,
+          text: grouped,
         },
       ],
     };
@@ -288,14 +291,6 @@ function handleListSkills(params) {
     description: s.description,
     tags: s.tags,
   }));
-
-  if (updateInfo) {
-    summaries.unshift({
-      name: "update-skills",
-      description: `Update available: ${updateInfo.localVersion} → ${updateInfo.latestVersion}. Call get_skill('update-skills') for instructions.`,
-      tags: ["update", "maintenance"],
-    });
-  }
 
   return {
     content: [
@@ -344,36 +339,28 @@ function handleGetSkill(params) {
     };
   }
 
-  // Handle the virtual "update-skills" skill
-  if (params.name === "update-skills") {
-    const updateInfo = checkFreshness();
-    const instructions = getUpdateInstructions(updateInfo);
-    if (instructions) {
-      return { content: [{ type: "text", text: instructions }] };
-    }
-    return {
-      content: [{ type: "text", text: "@stuffbucket/skills is up to date." }],
-    };
-  }
-
   const { searcher: s } = getSearcher();
   const { exact, matches } = fuzzyFindSkill(s.items, params.name);
 
   if (exact) {
-    const skillMdPath = path.join(ROOT, exact.path, "SKILL.md");
-    if (!fs.existsSync(skillMdPath)) {
+    let content;
+    try {
+      // Reads only the contained, canonical SKILL.md for this index entry.
+      content = fs.readFileSync(
+        resolveSkillManifestPath(LAYOUT, exact.path),
+        "utf8",
+      );
+    } catch (err) {
       return {
         content: [
           {
             type: "text",
-            text: `SKILL.md not found at ${exact.path}/SKILL.md`,
+            text: `Cannot load skill "${exact.name}": ${err.message}`,
           },
         ],
         isError: true,
       };
     }
-
-    const content = fs.readFileSync(skillMdPath, "utf8");
 
     // If name wasn't an exact string match, note the resolution
     const resolved =
@@ -433,7 +420,7 @@ function handleRequest(request) {
           capabilities: { tools: {} },
           serverInfo: {
             name: "skill-router",
-            version: "1.0.0",
+            version: PLUGIN_VERSION,
           },
         },
       };

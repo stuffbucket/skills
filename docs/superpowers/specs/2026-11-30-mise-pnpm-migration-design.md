@@ -215,14 +215,11 @@ and version come from `plugins/stuffbucket/.claude-plugin/plugin.json`. This
 also prevents a plugin request from accidentally running `git ls-remote`
 against a containing consumer repository.
 
-The `update-skills` catalog entry remains, but becomes a host-update guide
-rather than an autonomous version checker. Rewrite it with the exact documented
-Claude and Copilot marketplace/plugin update commands, explain each host's
-optional auto-update behavior, and promise no more than invoking the host's own
-update mechanism. Remove its `scripts/version-check.js`, npx command, writable
-cache, Git-tag comparison, and package-layout assumptions. It must not probe the
-network, mutate plugin files itself, or claim that a host update succeeded
-without the host command's result.
+The `update-skills` catalog skill is removed entirely (its directory, scripts, and runtime-cache
+ignore entry). Plugin updates are owned by the Claude and Copilot marketplaces, so the repository
+carries no update skill, host update commands, network probes, caches, Git-tag checks, or logic that
+mutates plugin files. `get_skill("update-skills")` returns the ordinary not-found result. This is the
+migration's only intentional change to the public skill names.
 
 ### Host manifests
 
@@ -298,11 +295,11 @@ The plugin and marketplace identifiers remain unchanged. Claude and Copilot
 therefore update an existing marketplace installation in place: the host
 replaces the cached plugin copy, discovers the new direct MCP manifest, and
 starts the bundled server on the next session. Users with auto-update disabled
-use the host's normal plugin update command documented by `update-skills`.
+use the host's own mechanism for refreshing installed plugins; the repository documents no host commands for it.
 
 Migration tests assert that marketplace and plugin identifiers are unchanged,
 that each host-format manifest exposes exactly one `stuffbucket` MCP server,
-and that skill names remain unchanged. The repository never deletes
+and that the skill-name fixture preserves every pre-migration skill name except the single intentional removal of `update-skills`. The repository never deletes
 user-authored skill data or settings.
 
 ### Legacy npx configurations
