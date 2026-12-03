@@ -54,13 +54,12 @@ function write(file, content) {
   fs.writeFileSync(file, content);
 }
 
-// Populate a plugin directory (the directory holding `skills/` and
-// `.claude-plugin/`) with a minimal catalog.
+// Populate a plugin directory (the directory holding `skills/` and both
+// host manifest families) with a minimal catalog.
 function populatePlugin(pluginRoot) {
-  write(
-    path.join(pluginRoot, ".claude-plugin", "plugin.json"),
-    JSON.stringify({ name: "stuffbucket", version: "9.9.9" }),
-  );
+  const manifest = JSON.stringify({ name: "stuffbucket", version: "9.9.9" });
+  write(path.join(pluginRoot, "plugin.json"), manifest);
+  write(path.join(pluginRoot, ".claude-plugin", "plugin.json"), manifest);
   const router = path.join(pluginRoot, "skills", "skill-router");
   write(path.join(router, "index.json"), JSON.stringify({ skills: [] }));
   write(path.join(router, "semantic-index.json"), JSON.stringify({}));
@@ -117,9 +116,8 @@ function main() {
       layout.semanticPath,
     );
     test(
-      "repo layout pluginManifestPath",
-      layout.pluginManifestPath ===
-        path.join(pluginRoot, ".claude-plugin", "plugin.json"),
+      "repo layout prefers the Agent Plugins manifest",
+      layout.pluginManifestPath === path.join(pluginRoot, "plugin.json"),
       layout.pluginManifestPath,
     );
     test(
@@ -143,10 +141,19 @@ function main() {
         path.join(plugin, "skills", "skill-router", "semantic-index.json"),
     );
     test(
-      "plugin layout pluginManifestPath",
-      pl.pluginManifestPath ===
-        path.join(plugin, ".claude-plugin", "plugin.json"),
+      "plugin layout prefers the Agent Plugins manifest",
+      pl.pluginManifestPath === path.join(plugin, "plugin.json"),
       pl.pluginManifestPath,
+    );
+
+    const claudeOnly = makePlugin();
+    fs.rmSync(path.join(claudeOnly, "plugin.json"));
+    const claudeLayout = resolveCatalogLayout(claudeOnly);
+    test(
+      "plugin layout falls back to the Claude manifest",
+      claudeLayout.pluginManifestPath ===
+        path.join(claudeOnly, ".claude-plugin", "plugin.json"),
+      claudeLayout.pluginManifestPath,
     );
   }
 
@@ -180,9 +187,10 @@ function main() {
     );
 
     const missingManifest = makePlugin();
+    fs.rmSync(path.join(missingManifest, "plugin.json"));
     fs.rmSync(path.join(missingManifest, ".claude-plugin", "plugin.json"));
     throwsError(
-      "missing plugin manifest",
+      "missing both plugin manifests",
       () => resolveCatalogLayout(missingManifest),
       /plugin\.json/,
     );
@@ -225,24 +233,34 @@ function main() {
     }
 
     const man = makePlugin();
-    const manPath = path.join(man, ".claude-plugin", "plugin.json");
+    const manPath = path.join(man, "plugin.json");
     fs.rmSync(manPath);
     if (symlinkOrSkip(path.join(outside, "elsewhere.json"), manPath)) {
       throwsError(
-        "plugin.json symlinked outside root",
+        "Agent Plugins manifest symlinked outside root",
         () => resolveCatalogLayout(man),
         /outside/i,
       );
     }
 
-    const repo = makeRepo();
-    const repoManifest = path.join(
-      repo,
-      "plugins",
-      "stuffbucket",
+    const claudeMan = makePlugin();
+    fs.rmSync(path.join(claudeMan, "plugin.json"));
+    const claudeManPath = path.join(
+      claudeMan,
       ".claude-plugin",
       "plugin.json",
     );
+    fs.rmSync(claudeManPath);
+    if (symlinkOrSkip(path.join(outside, "elsewhere.json"), claudeManPath)) {
+      throwsError(
+        "Claude fallback manifest symlinked outside root",
+        () => resolveCatalogLayout(claudeMan),
+        /outside/i,
+      );
+    }
+
+    const repo = makeRepo();
+    const repoManifest = path.join(repo, "plugins", "stuffbucket", "plugin.json");
     fs.rmSync(repoManifest);
     // Inside the repo root but outside the plugin directory is still rejected.
     write(path.join(repo, "other.json"), "{}");

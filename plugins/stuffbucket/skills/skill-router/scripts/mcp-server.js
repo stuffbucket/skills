@@ -14,8 +14,9 @@
 //                                   # interactive REPL in a terminal
 //
 // <rootDir> is either the repository root (plugins/stuffbucket/...) or an
-// installed/staged plugin root (skills/..., .claude-plugin/plugin.json). See
-// runtime-paths.js for the layout and containment rules.
+// installed/staged plugin root (skills/..., plugin.json or
+// .claude-plugin/plugin.json). See runtime-paths.js for the layout and
+// containment rules.
 
 const fs = require("fs");
 const readline = require("readline");
@@ -44,7 +45,7 @@ try {
 function readPluginVersion(manifestPath) {
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   if (typeof manifest.version !== "string" || manifest.version === "") {
-    throw new Error(".claude-plugin/plugin.json has no version");
+    throw new Error("Plugin manifest has no version");
   }
   return manifest.version;
 }
