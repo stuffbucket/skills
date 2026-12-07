@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8">
+    <title>Theme-only tokens</title>
+    <style>
+      :root { --color-bg: #ffffff; }
+      [data-theme="dark"] {
+        --color-bg: #111111;
+        --color-glow: #333333;
+        --color-glow-alias: var(--color-glow);
+        --color-extra: var(--color-glow);
+      }
+    </style>
+  </head>
+  <body>
+    <p>Theme-only</p>
+  </body>
+</html>

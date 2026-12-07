@@ -1,0 +1,7 @@
+:root {
+  --color-fg: #111111;
+}
+
+body {
+  color: var(--color-fg);
+}

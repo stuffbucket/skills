@@ -151,6 +151,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full guide, or read the [Best Pra
 | `design-check` | Run technical quality checks across accessibility, performance, theming, responsive design, and anti-patterns |
 | `design-clarify` | Improve unclear UX copy, error messages, microcopy, labels, and instructions to make interfaces easier to understand |
 | `design-colorize` | Add strategic color to features that are too monochromatic or lack visual interest, making interfaces more engaging and expressive |
+| `design-conform` | Use when checking built HTML or a URL for malformed markup, semantic or accessibility issues, color-token or typography drift, or design-system component misuse without launching or downloading a browser; when asked which colors or fonts are off-design, with or without a design contract; when guessing which design-system component a DOM subtree represents; or when design findings must be improved and the fix proven with before/after evidence. |
 | `design-context` | One-time setup that gathers design context for your project and saves it to a config file |
 | `design-critique` | Evaluate design from a UX perspective, assessing visual hierarchy, information architecture, emotional resonance, cognitive load, and overall quality with quantitative scoring, persona-based testing, and actionable feedback |
 | `design-delight` | Add moments of joy, personality, and unexpected touches that make interfaces memorable and enjoyable to use |
@@ -309,11 +310,13 @@ Use `pnpm run <script>` for repository scripts; the explicit form avoids collisi
 
 | Command | What it does |
 | --- | --- |
-| `pnpm run setup` | Build the skill index and the plugin MCP bundle (run after `pnpm install --frozen-lockfile`) |
+| `pnpm run setup` | Build the skill index and committed plugin runtimes (run after `pnpm install --frozen-lockfile`) |
 | `pnpm run build:index` | Rebuild the skill-router index |
 | `pnpm run build:llms` | Regenerate llms.txt from template |
 | `pnpm run build:mcp` | Rebuild the committed plugin MCP bundle |
+| `pnpm run build:design-conform` | Rebuild the standalone design-conform bundle and license notices |
 | `pnpm run check:mcp` | Verify the committed plugin MCP bundle is up to date |
+| `pnpm run check:design-conform` | Verify the committed design-conform bundle and license notices are up to date |
 | `pnpm run build:readme` | Regenerate README.md auto-generated sections |
 | `pnpm run bump` | Bump the version across all plugin and marketplace manifests |
 | `pnpm run test` | Run the full local test graph (validators, MCP server, plugin runtime, active-surface guards) |

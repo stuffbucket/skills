@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "name": "Semantics Fixture",
+  "sources": [
+    {
+      "id": "core-colors",
+      "role": "canonical",
+      "type": "inline",
+      "domains": ["color"],
+      "tokens": { "--color-action": "#0b5fff" }
+    }
+  ],
+  "components": [
+    {
+      "name": "button",
+      "selector": "[data-ui=\"button\"]",
+      "allowedElements": ["button"],
+      "requires": ["accessible-name"]
+    },
+    {
+      "name": "promo-panel",
+      "selector": ".promo-panel",
+      "requires": ["accessible-name"]
+    },
+    {
+      "name": "breadcrumbs",
+      "selector": "nav.breadcrumbs",
+      "allowedElements": ["nav"]
+    },
+    {
+      "name": "legacy-widget",
+      "selector": "div:has-text(\"x\")"
+    }
+  ]
+}

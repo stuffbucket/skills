@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang=" ">
+<head>
+  <title>Names</title>
+</head>
+<body>
+  <main>
+    <h1>Account</h1>
+    <h3>Skipped level</h3>
+    <form action="/save">
+      <input id="email" type="email" autocomplete="nonsense">
+      <select id="plan"><option>Basic</option></select>
+      <textarea id="bio"></textarea>
+      <label for="missing-input">Nickname</label><input id="nickname" type="text">
+      <label for="first">First name</label><input id="first" type="text">
+      <label>Last name <input type="text"></label>
+      <input type="text" aria-label="Search">
+      <span id="phone-label">Phone</span><input type="tel" aria-labelledby="phone-label">
+      <input type="text" title="Postcode">
+      <input type="hidden" name="token" value="x">
+      <input type="submit" value="Save">
+    </form>
+    <button type="button"></button>
+    <button type="button"><my-icon></my-icon></button>
+    <a href="/help"></a>
+    <div role="checkbox" tabindex="0" aria-checked="false"></div>
+    <div role="switch" tabindex="0" aria-checked="true" aria-label="Notifications"></div>
+    <input type="text" id="broken-ref" aria-labelledby="nope">
+    <div role="button" tabindex="0" id="broken-button" aria-labelledby="gone"></div>
+    <span id="empty-ref"></span><input type="text" id="empty-ref-input" aria-labelledby="empty-ref">
+    <img src="logo.png">
+    <svg role="img" class="titled"><title>Company logo</title></svg>
+    <svg role="img" class="untitled"></svg>
+    <h2>Valid heading</h2>
+  </main>
+</body>
+</html>

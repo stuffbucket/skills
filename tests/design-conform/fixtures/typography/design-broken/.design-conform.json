@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "name": "Typography Fixture (broken canonical CSS)",
+  "themes": ["light", "dark"],
+  "sources": [
+    {
+      "id": "broken-type",
+      "role": "canonical",
+      "type": "css",
+      "path": "broken.css",
+      "domains": ["typography"]
+    }
+  ],
+  "tokenPatterns": {
+    "color": ["--color-*"],
+    "typography": ["--font-*", "--text-*", "--leading-*", "--tracking-*"]
+  },
+  "typography": {
+    "families": ["Brand Sans, system-ui, sans-serif", "Brand Mono"]
+  }
+}

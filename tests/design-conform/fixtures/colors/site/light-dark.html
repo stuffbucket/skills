@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>light-dark()</title>
+    <link rel="stylesheet" href="../design/tokens.css">
+    <style>
+      :root { --color-bg: light-dark(#ffffff, #111111); }
+      :root { --color-fg: light-dark(#111111, #000000); }
+      .ld1 { color: light-dark(#111111, #f5f5f5); }
+      .ld2 { color: light-dark(#ff0000, #111111); }
+      .ld3 { color: light-dark(currentColor, #ff3366); }
+      .ld4 { border-color: light-dark(#ggg, #ffffff); }
+    </style>
+  </head>
+  <body>
+    <p class="ld1">light-dark</p>
+  </body>
+</html>

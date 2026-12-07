@@ -41,7 +41,13 @@ export default [
     },
   },
   {
-    // Generated, committed bundle (scripts/build-mcp-runtime.js).
-    ignores: ["node_modules/**", "site/**", "**/templates/**", "plugins/stuffbucket/runtime/**"],
+    // Generated, committed bundles are checked by their deterministic builders.
+    ignores: [
+      "node_modules/**",
+      "site/**",
+      "**/templates/**",
+      "plugins/stuffbucket/runtime/**",
+      "plugins/stuffbucket/catalog/design-conform/scripts/lib/conform.bundle.mjs",
+    ],
   },
 ];

@@ -45,6 +45,7 @@ skill's "Use when..." guidance when present.
 | design-check | Run technical quality checks across accessibility, performance, theming, resp... | — |
 | design-clarify | Improve unclear UX copy, error messages, microcopy, labels, and instructions ... | — |
 | design-colorize | Add strategic color to features that are too monochromatic or lack visual int... | — |
+| design-conform | Use when checking built HTML or a URL for malformed markup, semantic or acces... | — |
 | design-context | One-time setup that gathers design context for your project and saves it to a... | — |
 | design-critique | Evaluate design from a UX perspective, assessing visual hierarchy, informatio... | — |
 | design-delight | Add moments of joy, personality, and unexpected touches that make interfaces ... | — |

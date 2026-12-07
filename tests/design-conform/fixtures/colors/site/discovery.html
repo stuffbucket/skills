@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Discovery</title>
+    <style>
+      :root {
+        --color-brand: #ff3366;
+        --color-text: rgb(17 17 17);
+        --color-alias: var(--color-brand);
+        --spacing: 4px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root { --color-text: #f5f5f5; }
+      }
+      .a { color: #123456; background: var(--color-alias); }
+      .b { color: var(--missing-color); }
+      .c { color: #ggg; }
+      .d { border-color: rgb(1 2); }
+      .e { color: var(); }
+    </style>
+  </head>
+  <body>
+    <p class="a">Discovery</p>
+  </body>
+</html>

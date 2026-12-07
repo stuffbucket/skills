@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Conditional faces</title>
+    <link rel="stylesheet" href="css/faces.css">
+    <style>
+      @media (min-width: 40em) {
+        @font-face { font-family: "Brand Sans"; src: url("x.woff2"); font-weight: 600; }
+      }
+      @supports (font-variation-settings: normal) {
+        @font-face { font-family: "Brand Sans"; src: url("y.woff2"); font-style: italic; }
+      }
+      @media print {
+        @font-face { font-family: "Brand Sans"; src: url("p.woff2"); font-weight: 300; }
+      }
+      h1 { font-family: "Brand Sans"; font-weight: 600; }
+      em { font-family: "Brand Sans"; font-style: italic; }
+      h4 { font-family: "Brand Sans"; font-weight: 300; font-style: normal; }
+    </style>
+  </head>
+  <body></body>
+</html>

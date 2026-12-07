@@ -1,0 +1,22 @@
+/* The button now uses the action token. */
+
+:root {
+  --color-fg: #111111;
+  --color-action: #0b5fff;
+}
+
+body {
+  color: var(--color-fg);
+}
+
+.button {
+  background: var(--color-action);
+}
+
+.card {
+  color: #ff9900;
+}
+
+.badge {
+  color: #123456;
+}

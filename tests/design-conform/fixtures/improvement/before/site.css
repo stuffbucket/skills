@@ -1,0 +1,16 @@
+:root {
+  --color-fg: #111111;
+  --color-action: #0b5fff;
+}
+
+body {
+  color: var(--color-fg);
+}
+
+.button {
+  background: #0b5fff;
+}
+
+.card {
+  color: #ff9900;
+}

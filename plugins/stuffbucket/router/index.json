@@ -1,7 +1,7 @@
 {
-  "generated": "2026-12-07T12:24:29.722Z",
+  "generated": "2026-12-07T12:44:02.330Z",
   "description": "Compact skill index. Filter by namespace, then use name/description/tags to match tasks. Load instructions and bundled resources only when needed.",
-  "count": 159,
+  "count": 160,
   "namespaces": [
     {
       "id": "tauri",
@@ -11,7 +11,7 @@
     {
       "id": "design",
       "description": "Interface design, frontend implementation, typography, review, and polish",
-      "count": 26
+      "count": 27
     },
     {
       "id": "boundary",
@@ -315,6 +315,19 @@
       ],
       "allowed-tools": [],
       "lines": 256
+    },
+    {
+      "name": "design-conform",
+      "namespace": "design",
+      "id": "design/design-conform",
+      "description": "Use when checking built HTML or a URL for malformed markup, semantic or accessibility issues, color-token or typography drift, or design-system component misuse without launching or downloading a browser; when asked which colors or fonts are off-design, with or without a design contract; when guessing which design-system component a DOM subtree represents; or when design findings must be improved and the fix proven with before/after evidence.",
+      "path": "plugins/stuffbucket/catalog/design-conform",
+      "tags": [
+        "design",
+        "conform"
+      ],
+      "allowed-tools": [],
+      "lines": 261
     },
     {
       "name": "design-context",

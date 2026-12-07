@@ -5,10 +5,12 @@
   "private": true,
   "packageManager": "pnpm@12.25.1",
   "scripts": {
-    "setup": "pnpm run build:index && pnpm run build:mcp",
+    "setup": "pnpm run build:index && pnpm run build:mcp && pnpm run build:design-conform",
     "build:mcp": "node scripts/build-mcp-runtime.js",
+    "build:design-conform": "node scripts/build-design-conform.js",
     "check:index": "node plugins/stuffbucket/router/scripts/build-index.js --check",
     "check:mcp": "node scripts/build-mcp-runtime.js --check",
+    "check:design-conform": "node scripts/build-design-conform.js --check",
     "build:index": "node plugins/stuffbucket/router/scripts/build-index.js",
     "build:llms": "python3 plugins/stuffbucket/catalog/skill-creator/scripts/generate_llms_txt.py",
     "build:readme": "node scripts/build-readme.js",
@@ -26,7 +28,8 @@
     "validate:one": "python3 plugins/stuffbucket/catalog/skill-creator/scripts/quick_validate.py",
     "verify:pi": "node scripts/verify-pi-agent.js",
     "verify:pi:live": "node scripts/verify-pi-agent.js --live",
-    "test": "pnpm run test:validator && pnpm run test:schemas && pnpm run test:extractor && pnpm run test:workflows && pnpm run test:args && pnpm run test:index && pnpm run check:index && pnpm run test:paths && node plugins/stuffbucket/router/tests/test-mcp-server.js && pnpm run test:structure && pnpm run test:toolchain && pnpm run test:runtime && pnpm run test:bootstrap && pnpm run test:pi-contract && node tests/test-active-tooling.js && pnpm run check:mcp",
+    "test": "pnpm run test:design-conform && pnpm run test:validator && pnpm run test:schemas && pnpm run test:extractor && pnpm run test:workflows && pnpm run test:args && pnpm run test:index && pnpm run check:index && pnpm run test:paths && node plugins/stuffbucket/router/tests/test-mcp-server.js && pnpm run test:structure && pnpm run test:toolchain && pnpm run test:runtime && pnpm run test:bootstrap && pnpm run test:pi-contract && node tests/test-active-tooling.js && pnpm run check:mcp && pnpm run check:design-conform",
+    "test:design-conform": "node tests/design-conform/run-tests.mjs",
     "test:index": "node tests/test-index-build.js",
     "test:pi-contract": "node tests/test-pi-compat.js",
     "test:extractor": "python3 -m unittest -v tests/test-safe-extract-skill.py",
@@ -42,13 +45,27 @@
     "test:repl": "pnpm run build:index && node plugins/stuffbucket/router/scripts/mcp-server.js .",
     "ci": "pnpm run lint && pnpm run validate && pnpm run check:versions && pnpm run test && pnpm run check:llms && pnpm run check:readme"
   },
+  "dependencies": {
+    "@csstools/css-color-parser": "3.1.0",
+    "@csstools/css-parser-algorithms": "3.0.5",
+    "@csstools/css-tokenizer": "3.0.4",
+    "ajv": "8.18.0",
+    "css-select": "5.2.2",
+    "css-what": "6.2.2",
+    "fuse.js": "^7.1.0",
+    "html-validate": "9.7.1",
+    "parse5": "7.3.0",
+    "parse5-htmlparser2-tree-adapter": "7.1.0",
+    "postcss": "8.5.32"
+  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "ajv": "^8.18.0",
     "esbuild": "^0.28.2",
     "eslint": "^10.0.1",
-    "fuse.js": "^7.1.0",
     "markdownlint-cli2": "^0.23.0"
+  },
+  "engines": {
+    "node": ">=18.19.0"
   },
   "keywords": [
     "mcp",
