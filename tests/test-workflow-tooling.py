@@ -321,6 +321,16 @@ class SkillPrAutogenTests(unittest.TestCase):
         )
         self.assertIn("actions/setup-python@", self.job)
 
+    def test_prs_that_change_a_generator_are_skipped(self):
+        # Main's generators would rebuild such a PR's files with the old version and push them back.
+        script = self.job.split("Get PR info", 1)[1].split("- name:", 1)[0]
+        skip = first(script, "if (changed.length > 0)")
+        self.assertLess(skip, first(script, "core.setOutput('should_run', 'true')"))
+        self.assertIn("github.rest.pulls.listFiles", script)
+        self.assertIn("previous_filename", script)
+        for path in (BUILD_INDEX, BUILD_LLMS, BUILD_README):
+            self.assertIn(f"'{path}'", script)
+
     def test_trusted_files_are_restored_from_main_before_mise_activation(self):
         trusted = first(self.job, "Checkout trusted tooling from main")
         mise = first(self.job, MISE_ACTION)
