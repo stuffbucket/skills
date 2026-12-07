@@ -1,0 +1,5 @@
+# Committed plugin runtime binaries: never normalize, never diff.
+plugins/stuffbucket/runtime/** binary
+# Launchers run on every host, so their line endings are fixed.
+plugins/stuffbucket/runtime/stuffbucket-mcp text eol=lf diff merge
+plugins/stuffbucket/runtime/stuffbucket-mcp.ps1 text eol=lf diff merge

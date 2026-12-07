@@ -154,9 +154,10 @@ for (const dir of pluginDirs) {
         rootManifest.name,
   );
   test(
-    "committed runtime bundle and Fuse.js license are present",
-    exists(`${dir}/runtime/stuffbucket-mcp.cjs`) &&
-      exists(`${dir}/runtime/LICENSE.fusejs.txt`),
+    "committed runtime launchers, binaries, and license notices are present",
+    ["stuffbucket-mcp", "stuffbucket-mcp.ps1", "stuffbucket-mcp.exe", "THIRD_PARTY_NOTICES.txt", "LICENSE.fusejs.txt"].every(
+      (name) => exists(`${dir}/runtime/${name}`),
+    ),
     "run: pnpm run build:mcp",
   );
 

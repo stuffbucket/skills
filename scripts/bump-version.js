@@ -78,7 +78,6 @@ if (!ciMode) {
     ["pnpm run build:index", "skill index", "plugins/stuffbucket/router/index.json"],
     ["pnpm run build:llms", "llms.txt", "llms.txt"],
     ["pnpm run build:readme", "README.md", "README.md"],
-    ["pnpm run build:mcp", "MCP runtime bundle", "plugins/stuffbucket/runtime/stuffbucket-mcp.cjs"],
   ];
   for (const [command, label, file] of rebuilds) {
     execSync(command, { cwd: ROOT, stdio: "ignore" });

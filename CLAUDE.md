@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-A monorepo that distributes the `stuffbucket` plugin — an MCP server (`stuffbucket`) plus a collection of
+A monorepo that distributes the `stuffbucket` plugin — a native MCP server (`stuffbucket`, written in Go) plus a collection of
 agent **skills** — through its GitHub-hosted Claude and Copilot plugin marketplaces. The `stuffbucket` MCP
 server exposes only two MCP tools (`list_skills`, `get_skill`) so agents can search by intent and load skill
 content on demand instead of registering every skill as its own tool. This keeps context-window cost constant
@@ -13,23 +13,25 @@ as the skill catalog grows.
 Each configurable catalog skill is a self-contained directory under
 `plugins/stuffbucket/catalog/<skill-name>/` containing a `SKILL.md` (required, with YAML frontmatter
 `name` + `description`) and optional `scripts/`, `references/`, `assets/`. The plugin exposes no native
-skills; `plugins/stuffbucket/router/` contains the non-native MCP implementation and generated indexes.
+skills; `plugins/stuffbucket/router/` holds the generated indexes and their builder, and `server/` holds the Go MCP server.
 
 ## Common commands
 
-Node and pnpm come from mise (`mise.toml` pins both). Use `pnpm run <script>` for repository scripts so
+Node, pnpm, and Go come from mise (`mise.toml` pins all three). Use `pnpm run <script>` for repository scripts so
 names like `setup` and `ci` never collide with pnpm built-ins.
 
 ```sh
-mise install                # install the pinned Node and pnpm
+mise install                # install the pinned Node, pnpm, and Go
 pnpm install --frozen-lockfile   # install dependencies (no lifecycle scripts run)
-pnpm run setup              # build the skill index and the plugin MCP bundle (run once after clone)
+pnpm run setup              # build the skill index and the plugin MCP binaries (run once after clone)
 pnpm run build:index        # rebuild plugins/stuffbucket/router/{index,semantic-index}.json
-pnpm run build:mcp          # rebuild plugins/stuffbucket/runtime/stuffbucket-mcp.cjs
-pnpm run check:mcp          # fail if the committed MCP bundle is stale
+pnpm run build:mcp          # cross-compile plugins/stuffbucket/runtime/<os>-<arch>/stuffbucket-mcp (+ stuffbucket-mcp.exe)
+pnpm run check:mcp          # fail unless the committed binaries are byte-identical to a fresh build
 pnpm test                   # full local test graph (validators, MCP server, runtime, toolchain, active-surface guards)
+pnpm run test:server        # Go unit tests (go -C server test ./...)
+pnpm run test:golden        # replay the 985-case golden MCP conformance corpus (tests/golden/)
+pnpm run test:launchers     # launch the plugin exactly as each host's shipped MCP/hook config does
 pnpm run test:structure     # just the plugin-structure tests (tests/test-plugin-structure.js)
-pnpm run test:repl          # interactive REPL against the MCP server
 pnpm run lint               # markdown + JS (eslint) + JSON schema validation
 pnpm run validate           # validate all skills (frontmatter + content) via Python
 pnpm run validate:one -- plugins/stuffbucket/catalog/<name>
@@ -46,24 +48,31 @@ Run a single skill validation: `pnpm run validate:one -- plugins/stuffbucket/cat
 validator is `plugins/stuffbucket/catalog/skill-creator/scripts/quick_validate.py` — invoke it
 directly for tighter feedback loops.
 
-The MCP server source is `plugins/stuffbucket/router/scripts/mcp-server.js`. Installed plugins run
-the committed bundle `plugins/stuffbucket/runtime/stuffbucket-mcp.cjs` with plain `node` (Node 24+ on `PATH`).
+The MCP server source is the Go module in `server/` (official `modelcontextprotocol/go-sdk`; routing policy in
+`server/internal/policy/routing-policy.txt`, static tool definitions in `server/internal/router/tools.json`). Installed
+plugins run `plugins/stuffbucket/runtime/stuffbucket-mcp` — a POSIX launcher that execs the committed binary for the host's
+OS and CPU; Windows hosts resolve the same path to `stuffbucket-mcp.exe`, and Copilot's PowerShell hook uses
+`stuffbucket-mcp.ps1`. The plugin needs no Node.js on the host. Behaviour changes to the server must keep
+`tests/golden/expected.jsonl` passing, or re-record it deliberately with `node tests/golden/freeze.js --expected`.
 
 ## Architecture notes
 
-**Index and bundle builds are required before tests/REPL.** `build-index.js` walks every skill directory, reads
+**Index and binary builds are required before tests.** `build-index.js` walks every skill directory, reads
 SKILL.md frontmatter, and emits `index.json` + `semantic-index.json` in
-`plugins/stuffbucket/router/`. `build-mcp-runtime.js` bundles the router server into
-`plugins/stuffbucket/runtime/stuffbucket-mcp.cjs`. Both outputs are committed and shipped inside the plugin —
-regenerate them whenever a skill's frontmatter or description, or the router source, changes
-(`pnpm run build:index && pnpm run build:mcp`; `pnpm run check:mcp` verifies the bundle).
+`plugins/stuffbucket/router/`. `build-mcp-runtime.js` cross-compiles `server/` into the per-platform binaries under
+`plugins/stuffbucket/runtime/` (target list is the `TARGETS` constant) plus `THIRD_PARTY_NOTICES.txt`. Both outputs are
+committed and shipped inside the plugin — rebuild the index whenever a skill's frontmatter or description changes
+(`pnpm run build:index`) and the binaries whenever `server/` changes (`pnpm run build:mcp`; `pnpm run check:mcp`
+verifies them byte-for-byte, so build with the mise-pinned Go).
 
 **Two parallel plugin manifests.** `.claude-plugin/marketplace.json` (Claude Code) and
 `.github/plugin/marketplace.json` (Copilot) describe the same plugin to different hosts; the plugin itself has
 a Claude manifest (`plugins/stuffbucket/.claude-plugin/plugin.json`) and an Agent Plugins 1.0 manifest
 (`plugins/stuffbucket/plugin.json`). Their MCP configs are `plugins/stuffbucket/.mcp.json` and
-`plugins/stuffbucket/mcp.json`, and both launch the bundle with `node`. The root `.mcp.json` and
-`.vscode/mcp.json` are regular local-development configs that run the same bundle through mise. All version-bearing
+`plugins/stuffbucket/mcp.json`, and both launch `runtime/stuffbucket-mcp`. Session hooks are
+`plugins/stuffbucket/hooks/hooks.json` (Claude, exec form) and `plugins/stuffbucket/com.github.copilot/hooks/hooks.json`
+(Copilot's `bash`/`powershell` pair). The root `.mcp.json` and `.vscode/mcp.json` are regular local-development configs
+that run the same launcher. All version-bearing
 manifests (`package.json`, both marketplaces, both plugin manifests) must stay in sync — `pnpm run bump` edits
 them and `pnpm run check:versions` verifies them.
 

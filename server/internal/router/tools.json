@@ -1,0 +1,63 @@
+[
+  {
+    "name": "list_skills",
+    "description": "Search enabled packaged skills by namespace and intent.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "Keyword to filter skills by name, description, or tags. Omit to return all in the selected namespaces."
+        },
+        "namespaces": {
+          "type": "array",
+          "description": "Enabled namespace IDs to include as a union. Omit to search all enabled namespaces.",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_skill",
+    "description": "Load skill instructions, retrieve a bundled text or binary resource, or explicitly run a bundled script by globally unique name or namespace/name. Binary resources use an MCP embedded resource block with a base64 blob and MIME type when known.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Skill name or qualified namespace/name, e.g. git-workflow-skill or general/git-workflow-skill."
+        },
+        "namespace": {
+          "type": "string",
+          "description": "Optional namespace used to disambiguate a skill name."
+        },
+        "resource": {
+          "type": "string",
+          "description": "Optional relative file under references/, scripts/, assets/, or templates/. Omit to load SKILL.md."
+        },
+        "execute": {
+          "type": "boolean",
+          "description": "Set true to execute the selected scripts/ resource. This is explicit and never implied by retrieval.",
+          "default": false
+        },
+        "scriptArgs": {
+          "type": "array",
+          "description": "Arguments passed verbatim to an explicitly executed script without shell interpolation.",
+          "items": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "maxItems": 32
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    }
+  }
+]

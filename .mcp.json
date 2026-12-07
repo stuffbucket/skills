@@ -2,12 +2,8 @@
   "mcpServers": {
     "stuffbucket": {
       "type": "stdio",
-      "command": "mise",
+      "command": "plugins/stuffbucket/runtime/stuffbucket-mcp",
       "args": [
-        "exec",
-        "--",
-        "node",
-        "plugins/stuffbucket/runtime/stuffbucket-mcp.cjs",
         "."
       ]
     }

@@ -24,8 +24,9 @@ copilot plugin install stuffbucket@stuffbucket-skills
 
 That's it. Your agent can now discover and load skills on demand.
 
-**Requirement:** the plugin's bundled MCP server runs with plain `node`, so Node 24 or newer must be on your `PATH`. Nothing else is installed
-at the consumer site: the server is a single committed JavaScript file inside the plugin.
+**Requirement:** none. The plugin ships its MCP server as native binaries for macOS, Linux, and Windows (x64 and arm64), so it needs no Node.js,
+Python, or other runtime on your `PATH`. A few catalog skills bundle scripts that need their own interpreter only when explicitly executed
+(`python3` for `.py`, Node.js for `.mjs`).
 
 Upgrading from a hand-written MCP entry that used the old package launcher? That path is frozen at its last published version — see the
 [migration steps](docs/integration-status.md#legacy-explicit-launcher-configurations).
@@ -295,12 +296,12 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full guide, or read the [Best Pra
 
 ## Development Setup
 
-Contributors get Node and pnpm from [mise](https://mise.jdx.dev) (pins are in `mise.toml`). Dependency installation runs no lifecycle scripts.
+Contributors get Node, pnpm, and Go from [mise](https://mise.jdx.dev) (pins are in `mise.toml`). Dependency installation runs no lifecycle scripts.
 
 ```sh
 mise install
 pnpm install --frozen-lockfile
-pnpm run setup    # build the skill index and the plugin MCP bundle
+pnpm run setup    # build the skill index and the plugin MCP binaries
 ```
 
 Use `pnpm run <script>` for repository scripts; the explicit form avoids collisions with pnpm's built-in `setup` and `ci` commands.
@@ -313,14 +314,16 @@ Use `pnpm run <script>` for repository scripts; the explicit form avoids collisi
 | `pnpm run setup` | Build the skill index and committed plugin runtimes (run after `pnpm install --frozen-lockfile`) |
 | `pnpm run build:index` | Rebuild the skill-router index |
 | `pnpm run build:llms` | Regenerate llms.txt from template |
-| `pnpm run build:mcp` | Rebuild the committed plugin MCP bundle |
+| `pnpm run build:mcp` | Cross-compile the committed MCP server binaries (Go) |
 | `pnpm run build:design-conform` | Rebuild the standalone design-conform bundle and license notices |
-| `pnpm run check:mcp` | Verify the committed plugin MCP bundle is up to date |
+| `pnpm run check:mcp` | Verify the committed MCP server binaries are reproducible and up to date |
 | `pnpm run check:design-conform` | Verify the committed design-conform bundle and license notices are up to date |
 | `pnpm run build:readme` | Regenerate README.md auto-generated sections |
 | `pnpm run bump` | Bump the version across all plugin and marketplace manifests |
 | `pnpm run test` | Run the full local test graph (validators, MCP server, plugin runtime, active-surface guards) |
-| `pnpm run test:repl` | Build index + launch interactive REPL |
+| `pnpm run test:server` | Run the Go MCP server unit tests |
+| `pnpm run test:golden` | Replay the golden MCP conformance corpus against the server |
+| `pnpm run test:launchers` | Launch the plugin exactly as each host's shipped config does |
 | `pnpm run test:structure` | Run plugin structure tests only |
 | `pnpm run lint` | Lint markdown + JS + JSON schemas |
 | `pnpm run validate` | Validate all skills (frontmatter + content) |
@@ -339,17 +342,20 @@ Use `pnpm run <script>` for repository scripts; the explicit form avoids collisi
 plugins/stuffbucket/
 ├── .claude-plugin/plugin.json         # Claude plugin manifest
 ├── plugin.json                        # Agent Plugins 1.0 manifest (Copilot)
-├── .mcp.json                          # Claude MCP server config (runs the bundle)
+├── .mcp.json                          # Claude MCP server config (runs the launcher)
 ├── mcp.json                           # Agent Plugins 1.0 MCP server config
-├── runtime/stuffbucket-mcp.cjs        # Committed, self-contained MCP server
-├── router/                            # Non-native MCP implementation + indexes
+├── runtime/                           # Committed MCP server binaries + sh/PowerShell launchers
+├── hooks/hooks.json                   # Claude SessionStart hook
+├── com.github.copilot/hooks/hooks.json # Copilot sessionStart hook (bash + powershell)
+├── router/                            # Generated skill indexes + index builder
 └── catalog/
     └── <skill-name>/                  # Configurable, MCP-routed skill
         ├── SKILL.md                   # Skill definition (required)
         ├── scripts/                   # Executable scripts (optional)
         ├── references/                # Reference documents (optional)
         └── assets/                    # Static resources (optional)
-.mcp.json                              # Local-development MCP config (runs the bundle via mise)
+server/                                # Go source of the MCP server (official MCP Go SDK)
+.mcp.json                              # Local-development MCP config (runs the launcher)
 .vscode/mcp.json                       # Local-development MCP config (VS Code discovery)
 .claude-plugin/marketplace.json        # Claude Code plugin manifest
 .github/plugin/marketplace.json        # Copilot plugin manifest

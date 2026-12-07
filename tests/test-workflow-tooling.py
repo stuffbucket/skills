@@ -15,6 +15,7 @@ Invariants:
 
 import ast
 import json
+import shlex
 import os
 import re
 import shutil
@@ -147,6 +148,7 @@ class ActiveWorkflowTests(unittest.TestCase):
             ("deploy-pages.yml", "build"),
             ("deploy-pages.yml", "deploy"),
             ("lint.yml", "lint"),
+            ("lint.yml", "launch"),
             ("skill-pr.yml", "detect-and-label"),
             ("skill-submission.yml", "validate-submission"),
             ("skill-submission.yml", "publish-result"),
@@ -510,7 +512,7 @@ PR_HELPERS = (
     "plugins/stuffbucket/catalog/skill-creator/scripts/package_skill.py",
     "plugins/stuffbucket/catalog/skill-creator/scripts/init_skill.py",
     "plugins/stuffbucket/catalog/skill-creator/scripts/safe_markdownlint.mjs",
-    "plugins/stuffbucket/router/scripts/runtime-paths.js",
+    "plugins/stuffbucket/runtime/stuffbucket-mcp",
 )
 
 
@@ -653,6 +655,9 @@ class PrivilegedGeneratorClosureTests(unittest.TestCase):
             path = workspace / relative
             if path.suffix == ".py":
                 path.write_text(payload + "raise SystemExit(0)\n", encoding="utf-8")
+            elif path.suffix == "":
+                path.write_text(f"#!/bin/sh\necho \"$0\" >> {shlex.quote(str(sentinel))}\n", encoding="utf-8")
+                path.chmod(0o755)
             else:
                 path.write_text(
                     f"require('fs').appendFileSync({json.dumps(str(sentinel))}, __filename + '\\n');\n",

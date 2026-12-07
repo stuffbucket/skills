@@ -88,6 +88,10 @@ for (const rel of [
 
 console.log("root package.json");
 const root = readJSON("package.json");
+// The plugin runtime is a native binary: documents must say so and must not claim a Node floor for it.
+function statesNoRuntimeRequirement(text) {
+  return text.includes("needs no Node.js") && !/Node(?:\.js)? \d+(?:\.\d+)*(?:\+| or newer)/.test(text);
+}
 test("package.json parses", root !== null);
 const scripts = (root && root.scripts) || {};
 const rootText = readText("package.json") || "";
@@ -97,7 +101,10 @@ for (const token of REMOVED_REFERENCES) {
   test(`has no reference to ${token}`, !rootText.includes(token));
 }
 test("declares test:toolchain", scripts["test:toolchain"] === "node tests/test-toolchain.js");
-test("declares test:paths", scripts["test:paths"] === "node tests/test-router-paths.js");
+test("declares test:server", scripts["test:server"] === "go -C server test ./...");
+test("declares test:golden", scripts["test:golden"] === "node tests/test-router-golden.js");
+test("declares test:launchers", scripts["test:launchers"] === "node tests/test-launchers.js");
+test("has no JS router scripts", !("test:paths" in scripts) && !("test:repl" in scripts));
 test("declares test:runtime", scripts["test:runtime"] === "node tests/test-plugin-runtime.js");
 test(
   "declares test:workflows",
@@ -122,8 +129,10 @@ for (const step of [
   "pnpm run test:args",
   "pnpm run test:index",
   "pnpm run check:index",
-  "pnpm run test:paths",
+  "pnpm run test:server",
   "node plugins/stuffbucket/router/tests/test-mcp-server.js",
+  "pnpm run test:golden",
+  "pnpm run test:launchers",
   "pnpm run test:structure",
   "pnpm run test:toolchain",
   "pnpm run test:runtime",
@@ -274,9 +283,11 @@ test(
   /pnpm run build:index/.test(bumpSrc) && /pnpm run check:versions/.test(bumpSrc),
 );
 test(
-  "bump-version rebuilds llms.txt, README, and the MCP bundle",
-  /pnpm run build:llms/.test(bumpSrc) && /pnpm run build:readme/.test(bumpSrc) && /pnpm run build:mcp/.test(bumpSrc),
+  "bump-version rebuilds llms.txt and README",
+  /pnpm run build:llms/.test(bumpSrc) && /pnpm run build:readme/.test(bumpSrc),
 );
+// The server reads its version from the plugin manifest at startup, so a bump never changes the binaries.
+test("bump-version does not rebuild the MCP binaries", !/pnpm run build:mcp/.test(bumpSrc));
 test(
   "bump-version creates no tag, release, push, or publication",
   !/\bgit\s+(tag|push|commit)\b|\bgh\s+release\b|\bpublish\b/.test(bumpSrc.replace(/\/\/.*$/gm, "")),
@@ -306,7 +317,7 @@ const readmeProse = readme.replace(/<!-- BEGIN:SKILLS -->[\s\S]*?<!-- END:SKILLS
 for (const cmd of [CLAUDE_INSTALL, CLAUDE_PLUGIN_INSTALL, COPILOT_INSTALL, COPILOT_PLUGIN_INSTALL]) {
   test(`README documents ${cmd}`, readme.includes(cmd));
 }
-test("README states the Node 24 runtime requirement", /Node(\.js)? 24/.test(readme));
+test("README states the plugin needs no Node.js", statesNoRuntimeRequirement(readme));
 test("README has no registry version badge", !new RegExp(`img\\.shields\\.io/${NPM}/`).test(readme));
 test("README does not advertise a registry package", !new RegExp(`${NPM}js\\.com`).test(readmeProse) && !REGISTRY_RUN.test(readmeProse));
 for (const cmd of BOOTSTRAP) {
@@ -329,7 +340,10 @@ test(
 const claudeMd = readText("CLAUDE.md") || "";
 test("CLAUDE.md commands use pnpm run", /pnpm run (setup|test|build:index)/.test(claudeMd));
 test("CLAUDE.md documents mise", /\bmise\b/.test(claudeMd));
-test("CLAUDE.md describes the plugin bundle", /plugin/i.test(claudeMd) && claudeMd.includes("stuffbucket-mcp.cjs"));
+test(
+  "CLAUDE.md describes the native plugin runtime",
+  claudeMd.includes("plugins/stuffbucket/runtime/stuffbucket-mcp") && !claudeMd.includes("stuffbucket-mcp.cjs"),
+);
 test(
   "CLAUDE.md claims no published package, package files list, or package bin",
   !claudeMd.includes(`publishes \`${PACKAGE_SCOPE}\``) &&
@@ -372,7 +386,7 @@ test(
 );
 test("integration status mentions no removed setup-links script", !/setup-links/.test(status));
 test("integration status uses pnpm run for scripts", /pnpm run build:index/.test(status) && /pnpm run setup/.test(status));
-test("integration status states the Node 24 requirement", /Node(\.js)? 24/.test(status));
+test("integration status states the plugin needs no Node.js", statesNoRuntimeRequirement(status));
 
 console.log("site install copy");
 const indexPage = readText("site/src/pages/index.astro") || "";
@@ -456,10 +470,15 @@ const activeFiles = [
     ".vscode/mcp.json",
     "site/package.json",
     "site/astro.config.mjs",
-    "plugins/stuffbucket/hooks/session-start.cjs",
-    `${ROUTER}/routing-policy.js`,
+    "plugins/stuffbucket/hooks/hooks.json",
+    "plugins/stuffbucket/com.github.copilot/hooks/hooks.json",
+    "plugins/stuffbucket/runtime/stuffbucket-mcp",
+    "plugins/stuffbucket/runtime/stuffbucket-mcp.ps1",
+    "server/internal/policy/routing-policy.txt",
     `${CREATOR}/SKILL.md`,
   ],
+  // Recorded test data copies catalog descriptions, whose subject may be a package manager.
+  ...listFiles("server", (n) => /\.(go|json|txt|mod)$/.test(n), { skipDirs: ["testdata"] }),
   ...listFiles("template", CODE_OR_DOC),
   ...listFiles(".claude-plugin", CODE_OR_DOC),
   ...listFiles("scripts", CODE_OR_DOC),
@@ -478,6 +497,10 @@ const activeFiles = [
 const NPM_WORD = new RegExp(`\\b(${NPM}|${NPX})\\b`);
 const PACKAGE_REF = new RegExp(`${PACKAGE_SCOPE}(?!-site)`);
 const DEPENDABOT_ECOSYSTEM = new RegExp(`^\\s*-\\s*package-ecosystem:\\s*${NPM}\\s*$`);
+// Dependabot's registry schema names the type, and the package feed proxy's URL path names the protocol.
+const DEPENDABOT_REGISTRY = new RegExp(
+  `^\\s*(?:type:\\s*${NPM}-registry|url:\\s*https://packagefeedproxy\\.microsoft\\.io/${NPM}/)\\s*$`,
+);
 
 const SEARCH_VOCABULARY = new RegExp(`^\\s*'${NPM}', 'pnpm',`);
 
@@ -499,7 +522,7 @@ function stripExclusions(rel, text) {
     .map((line) => {
       // Generated catalog rows copy skill names and descriptions.
       if (rel === "llms.txt" && line.startsWith("| ")) return "";
-      if (rel === ".github/dependabot.yml" && DEPENDABOT_ECOSYSTEM.test(line)) return "";
+      if (rel === ".github/dependabot.yml" && (DEPENDABOT_ECOSYSTEM.test(line) || DEPENDABOT_REGISTRY.test(line))) return "";
       // Search vocabulary for the docs site, not an invocation.
       if (rel === "site/scripts/build-semantic-index.js" && SEARCH_VOCABULARY.test(line)) return "";
       return line;
@@ -515,8 +538,9 @@ for (const rel of [
   "scripts/bump-version.js",
   ".github/workflows/lint.yml",
   "site/src/pages/index.astro",
-  "plugins/stuffbucket/hooks/session-start.cjs",
-  `${ROUTER}/routing-policy.js`,
+  "plugins/stuffbucket/com.github.copilot/hooks/hooks.json",
+  "server/internal/policy/routing-policy.txt",
+  "server/internal/router/tools.json",
   `${CREATOR}/SKILL.md`,
   `${CREATOR}/scripts/generate_llms_txt.py`,
   `${CREATOR}/scripts/init_skill.py`,

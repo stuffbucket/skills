@@ -10,33 +10,45 @@ Current state of each integration surface as of December 2026.
 | `.github/plugin/marketplace.json` | Copilot CLI | Marketplace manifest — discovery location for `copilot plugin marketplace` commands. |
 | `plugins/stuffbucket/.claude-plugin/plugin.json` | Claude Code | Claude per-plugin manifest — metadata for the plugin. |
 | `plugins/stuffbucket/plugin.json` | Copilot CLI, Codex CLI | Agent Plugins 1.0 per-plugin manifest — the same identity and version as the Claude manifest. |
-| `plugins/stuffbucket/.mcp.json` | Claude Code | Claude MCP server config — launches the bundled server with `node`. |
-| `plugins/stuffbucket/mcp.json` | Copilot CLI, Codex CLI | Agent Plugins 1.0 MCP server config — launches the same bundled server with `node`. |
-| `plugins/stuffbucket/router/routing-policy.js` | MCP clients, Claude Code | Shared direct-load, discovery, and explicit-trigger policy published by MCP initialization and the Claude hook. |
-| `plugins/stuffbucket/hooks/hooks.json` | Claude Code | Session-start bootstrap hook — injects the shared MCP skill-routing policy at startup, clear, and compaction. |
-| `plugins/stuffbucket/runtime/stuffbucket-mcp.cjs` | Plugin hosts | Committed, self-contained MCP server bundle. Needs only `node` (Node 24+) on `PATH`. |
-| `.mcp.json` (root) | Claude Code, Cursor, other MCP clients | Local-development config for this checkout — runs the bundle through mise. |
-| `.vscode/mcp.json` | VS Code built-in MCP support | Local-development config for this checkout — runs the bundle through mise. |
+| `plugins/stuffbucket/.mcp.json` | Claude Code | Claude MCP server config — runs `${CLAUDE_PLUGIN_ROOT}/runtime/stuffbucket-mcp`. |
+| `plugins/stuffbucket/mcp.json` | Copilot CLI, Codex CLI | Agent Plugins 1.0 MCP server config — runs `./runtime/stuffbucket-mcp` from the plugin root. |
+| `server/internal/policy/routing-policy.txt` | MCP clients, Claude Code, Copilot CLI | Shared direct-load, discovery, and explicit-trigger policy, embedded in the server binary and published by MCP initialization and both session hooks. |
+| `plugins/stuffbucket/hooks/hooks.json` | Claude Code | SessionStart hook (exec form, no shell) — runs `stuffbucket-mcp session-start` at startup, clear, and compaction. |
+| `plugins/stuffbucket/com.github.copilot/hooks/hooks.json` | Copilot CLI | sessionStart hook — Copilot's `bash`/`powershell` pair: the sh launcher on macOS/Linux, `stuffbucket-mcp.ps1` on Windows. |
+| `plugins/stuffbucket/runtime/` | Plugin hosts | Committed native MCP server (Go, official MCP Go SDK) for darwin, linux, and windows on x64 and arm64, plus a POSIX launcher and a PowerShell launcher. The plugin needs no Node.js or other runtime on `PATH`. |
+| `.mcp.json` (root) | Claude Code, Cursor, other MCP clients | Local-development config for this checkout — runs the committed launcher. |
+| `.vscode/mcp.json` | VS Code built-in MCP support | Local-development config for this checkout — runs the committed launcher. |
 | `plugins/stuffbucket/catalog/*/SKILL.md` | Pi, MCP, any agent with explicit context injection | Canonical configurable skills live outside the host-scanned native directory; Pi can load an explicit catalog path through `--skill`. |
 | Pi user `mcp.json` | Pi built-in MCP client | Manual config with absolute plugin paths and `"exposure": "direct"`; the C2 probe confirms Pi leaves `${PLUGIN_ROOT}` unexpanded in MCP arguments. |
 | `llms.txt` | LLM-based tools | Repo orientation for AI assistants |
 
 ## MCP Discovery
 
-Installed plugins launch the committed bundle directly: `plugins/stuffbucket/.mcp.json` (Claude) and
-`plugins/stuffbucket/mcp.json` (Agent Plugins 1.0, Copilot and Codex) both run `node` on
-`runtime/stuffbucket-mcp.cjs`. The bundle has no dependencies, so the consumer needs Node 24 or newer on `PATH` and nothing else.
+Installed plugins launch the committed native server directly: `plugins/stuffbucket/.mcp.json` (Claude) and
+`plugins/stuffbucket/mcp.json` (Agent Plugins 1.0, Copilot and Codex) both run `runtime/stuffbucket-mcp`. The plugin
+needs no Node.js or other runtime on `PATH`. MCP configs cannot choose a command per OS, so one extensionless path serves every platform:
 
-Two regular files in this checkout provide discovery for editors that look in standard locations. Both run the same bundle through mise so
-contributors use the pinned Node:
+| Platform | What the host runs |
+| --- | --- |
+| macOS, Linux | `runtime/stuffbucket-mcp`, a POSIX `#!/bin/sh` launcher that execs `runtime/<os>-<arch>/stuffbucket-mcp` (`darwin`/`linux`, `x64`/`arm64`) |
+| Windows | The host resolves the extensionless path to the sibling `runtime/stuffbucket-mcp.exe` (x64; Windows on Arm runs it emulated) |
+
+Session hooks follow Copilot CLI's cross-platform convention: a `bash` command for macOS/Linux and a `powershell` command for
+Windows, which runs `runtime/stuffbucket-mcp.ps1` to pick `stuffbucket-mcp.exe` or `windows-arm64/stuffbucket-mcp.exe`. Claude
+Code's hook uses exec form (`command` plus `args`, no shell) on the same extensionless path as the MCP server.
+`pnpm run test:launchers` runs every shipped config the way its host does, and CI runs it on Windows, macOS, and Linux arm64 under
+both Node (Copilot CLI's process spawning) and Bun (Claude Code's).
+
+Two regular files in this checkout provide discovery for editors that look in standard locations. Both run the same committed launcher:
 
 ```text
 .mcp.json                  (root — Claude Code, Cursor)
 .vscode/mcp.json           (VS Code built-in MCP)
 ```
 
-In a fresh checkout, `pnpm run setup` builds the skill index and the bundle.
-Rebuild the bundle after changing router source with `pnpm run build:mcp`; `pnpm run check:mcp` fails if the committed bundle is stale.
+In a fresh checkout, `pnpm run setup` builds the skill index and the binaries.
+Rebuild the binaries after changing `server/` with `pnpm run build:mcp` (Go from mise; reproducible `-trimpath` builds);
+`pnpm run check:mcp` rebuilds into a temporary directory and fails unless every committed binary is byte-identical.
 
 ## Skill Router (Context Window Optimization)
 
@@ -45,7 +57,7 @@ The MCP server (`stuffbucket`) exposes a skill-router instead of registering eac
 **Without router:** N skills × ~100 token description each = N×100 tokens in context on every turn.
 **With router:** 2 tool descriptions (~80 tokens total) + on-demand skill loading only when needed.
 
-The MCP server (`router/scripts/mcp-server.js`) exposes two tools:
+The MCP server (`server/`, built on the official MCP Go SDK) exposes two tools:
 
 | Tool | Description | Context cost |
 | --- | --- | --- |
@@ -77,7 +89,8 @@ explicit phrase `use stuffbucket` makes catalog consultation unconditional. The 
 metadata rather than a native bootstrap skill.
 
 Claude Code also runs a thin hook at `startup`, `clear`, and `compact`, which injects the same shared policy and restores it
-after context replacement. Copilot CLI includes initialization instructions from allowlisted MCP servers up front and can
+after context replacement. Copilot CLI runs the equivalent `sessionStart` hook from `com.github.copilot/hooks/hooks.json`,
+and also includes initialization instructions from allowlisted MCP servers up front and can
 fetch other server instructions when needed; `--allow-all-mcp-server-instructions` includes every configured server's
 instructions up front. The plugin exposes no host-native skills or native per-skill commands. Hosts that consume neither
 mechanism can use the documented priming snippet. Bootstrap behavior should be acceptance-tested on each target harness
@@ -99,25 +112,26 @@ The index is generated by `pnpm run build:index` and stored at `router/index.jso
    under `references/`, `scripts/`, `assets/`, or `templates/`.
 5. The server validates every path segment, rejects symlinks and traversal, and returns UTF-8 text resources up to 1 MiB.
 6. To run a helper, the agent sets `execute: true` for a `scripts/` resource and supplies `scriptArgs`; the server
-   invokes a known interpreter without shell interpolation, with a 30-second timeout and 1 MiB output limit.
+   invokes a known interpreter without shell interpolation, with a 30-second timeout and 1 MiB output limit. `.sh` runs with `sh`,
+   `.py` with `python3`, and `.js`/`.mjs`/`.cjs` with `node` from `PATH`; when that interpreter is missing the call returns an error
+   naming it. The server itself needs none of them.
 7. The agent follows the returned instructions subject to host permissions and user or repository rules.
 
 ### How MCP connects tools to editors
 
 1. Editor reads `.mcp.json` (or `.vscode/mcp.json`)
-2. Editor launches the `stuffbucket` MCP server with `node` on the plugin's bundled `runtime/stuffbucket-mcp.cjs`
+2. Editor launches the `stuffbucket` MCP server from the plugin's committed `runtime/stuffbucket-mcp` launcher
 3. Server exposes `list_skills` and `get_skill` — two small tool descriptions
 4. The model queries the index and loads skills dynamically, keeping context lean
 
-The plugin physically packages the complete catalog, the non-native router implementation, the pre-built index, and the MCP server, so it
+The plugin physically packages the complete catalog, the pre-built index, and the native MCP server, so it
 runs entirely from the installed plugin with no registry access. Catalog enablement is routing policy, not a security
 boundary or physical omission mechanism.
-It requires Node 24 or newer on `PATH`.
 
 For local development, you can also run the server from source, passing the repository root:
 
 ```sh
-mise exec -- node plugins/stuffbucket/router/scripts/mcp-server.js .
+mise exec -- go -C server run ./cmd/stuffbucket-mcp ..
 ```
 
 ### Claude Code plugin installation
@@ -169,11 +183,8 @@ A minimal Pi MCP entry for a local checkout is:
   "$schema": "https://pi.dev/schemas/mcp.schema.json",
   "mcpServers": {
     "stuffbucket": {
-      "command": "node",
-      "args": [
-        "/absolute/path/to/plugins/stuffbucket/runtime/stuffbucket-mcp.cjs",
-        "/absolute/path/to/plugins/stuffbucket"
-      ],
+      "command": "/absolute/path/to/plugins/stuffbucket/runtime/stuffbucket-mcp",
+      "args": ["/absolute/path/to/plugins/stuffbucket"],
       "exposure": "direct"
     }
   }
@@ -183,7 +194,7 @@ A minimal Pi MCP entry for a local checkout is:
 The C2 probe confirms that Pi leaves the Agent Plugins `${PLUGIN_ROOT}` variable unexpanded in MCP arguments
 and that its default MCP exposure is `codemode`. Use absolute paths (or a future Pi-specific adapter)
 and explicit direct exposure when the two Stuffbucket tools must be declared directly.
-The Stuffbucket runtime requires Node 24 or newer.
+The 2026-12-03 evidence predates the native server and used the earlier Node launch command; rerun `verify:pi` to refresh it.
 
 Run the offline probe with `mise exec -- pnpm run verify:pi` and the optional host-inference probe with
 `mise exec -- pnpm run verify:pi:live`. The dated environment, exact commands, limitations, and results are in the

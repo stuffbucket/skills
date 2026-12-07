@@ -6,7 +6,10 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.cjs\"",
+            "command": "${CLAUDE_PLUGIN_ROOT}/runtime/stuffbucket-mcp",
+            "args": [
+              "session-start"
+            ],
             "async": false
           }
         ]

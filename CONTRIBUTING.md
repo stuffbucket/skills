@@ -4,7 +4,7 @@ Thank you for your interest in contributing to this project.
 
 ## Development Setup
 
-Node and pnpm come from [mise](https://mise.jdx.dev); the pins live in `mise.toml`. Installation runs no dependency lifecycle scripts.
+Node, pnpm, and Go come from [mise](https://mise.jdx.dev); the pins live in `mise.toml`. Installation runs no dependency lifecycle scripts.
 
 ```bash
 mise install

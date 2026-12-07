@@ -6,7 +6,7 @@ const { spawnSync } = require("child_process");
 
 const ROOT = path.join(__dirname, "..");
 const PLUGIN = path.join(ROOT, "plugins", "stuffbucket");
-const HOOK_SCRIPT = path.join(PLUGIN, "hooks", "session-start.cjs");
+const LAUNCHER = path.join(PLUGIN, "runtime", process.platform === "win32" ? "stuffbucket-mcp.exe" : "stuffbucket-mcp");
 const CLAUDE_HOOKS = path.join(PLUGIN, "hooks", "hooks.json");
 const COPILOT_HOOKS = path.join(
   PLUGIN,
@@ -14,11 +14,9 @@ const COPILOT_HOOKS = path.join(
   "hooks",
   "hooks.json",
 );
-const { ROUTING_POLICY } = require(path.join(
-  PLUGIN,
-  "router",
-  "routing-policy",
-));
+const ROUTING_POLICY = fs
+  .readFileSync(path.join(ROOT, "server", "internal", "policy", "routing-policy.txt"), "utf8")
+  .trim();
 
 let passed = 0;
 let failed = 0;
@@ -37,8 +35,8 @@ function readJson(file) {
   return JSON.parse(fs.readFileSync(file, "utf8"));
 }
 
-function runHook() {
-  const result = spawnSync(process.execPath, [HOOK_SCRIPT], {
+function runHook(...args) {
+  const result = spawnSync(LAUNCHER, ["session-start", ...args], {
     encoding: "utf8",
   });
   let output;
@@ -60,18 +58,39 @@ test(
   claudeSession?.matcher === "startup|clear|compact",
 );
 test(
-  "Claude hook synchronously runs the bundled bootstrap",
+  "Claude hook synchronously execs the runtime's session-start without a shell",
   claudeSession?.hooks?.length === 1 &&
     claudeSession.hooks[0].type === "command" &&
     claudeSession.hooks[0].async === false &&
-    claudeSession.hooks[0].command.includes(
-      "${CLAUDE_PLUGIN_ROOT}/hooks/session-start.cjs",
-    ),
+    claudeSession.hooks[0].command === "${CLAUDE_PLUGIN_ROOT}/runtime/stuffbucket-mcp" &&
+    JSON.stringify(claudeSession.hooks[0].args) === JSON.stringify(["session-start"]),
 );
+
+// Copilot CLI's cross-platform form: `bash` on macOS/Linux, `powershell` on Windows,
+// with the plugin root passed through env as Copilot's own bundled plugins do.
+const copilotSession = readJson(COPILOT_HOOKS).hooks?.sessionStart;
+const copilotHook = copilotSession?.[0];
+test("Copilot hooks file declares version 1", readJson(COPILOT_HOOKS).version === 1);
 test(
-  "Copilot bootstrap does not depend on an unconsumed plugin hook",
-  !fs.existsSync(COPILOT_HOOKS),
+  "Copilot sessionStart hook pairs bash and powershell commands",
+  copilotSession?.length === 1 &&
+    copilotHook.type === "command" &&
+    !("command" in copilotHook) &&
+    copilotHook.bash.includes("$STUFFBUCKET_PLUGIN_ROOT/runtime/stuffbucket-mcp\" session-start --host copilot") &&
+    copilotHook.powershell.includes("'runtime/stuffbucket-mcp.ps1') session-start --host copilot") &&
+    copilotHook.env?.STUFFBUCKET_PLUGIN_ROOT === "${PLUGIN_ROOT}",
 );
+
+const copilot = runHook("--host", "copilot");
+test("Copilot bootstrap exits successfully", copilot.status === 0, copilot.stderr);
+test(
+  "Copilot bootstrap emits top-level additionalContext with the routing policy",
+  typeof copilot.output?.additionalContext === "string" &&
+    copilot.output.additionalContext.includes(ROUTING_POLICY) &&
+    !("hookSpecificOutput" in copilot.output),
+  copilot.stdout,
+);
+test("unknown --host is rejected", runHook("--host", "bogus").status !== 0);
 
 const claude = runHook();
 const claudeContext =
