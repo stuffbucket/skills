@@ -6,6 +6,8 @@ metadata:
   source: "https://github.com/poteto/noodle/tree/82d2921c52370f23f29086de81ccfb600939c037/.agents/skills/noodle"
   source-commit: "82d2921c52370f23f29086de81ccfb600939c037"
   adaptation: "Host-neutral Stuffbucket Agent Skill"
+  mode: "noodle"
+  mode-contract: "Stage contract"
 ---
 
 # Noodle skill family

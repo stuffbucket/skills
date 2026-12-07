@@ -1,11 +1,28 @@
 version: 2
 
+# Dependabot reaches only the hosts declared here. Local installs resolve through the
+# package feed proxy that ~/.npmrc names, and pnpm-lock.yaml records no tarball URLs, so
+# the stable proxy URL is the only registry host Dependabot needs. The proxy needs no
+# credential, but Dependabot's schema requires one for registry entries, so the
+# Dependabot secret NPM_FEED_TOKEN holds a placeholder ("public-feed"), not a credential.
+registries:
+  package-feed:
+    type: npm-registry
+    url: https://packagefeedproxy.microsoft.io/npm/
+    token: ${{secrets.NPM_FEED_TOKEN}}
+    replaces-base: true
+
 updates:
   - package-ecosystem: npm
     directory: /
+    registries:
+      - package-feed
     schedule:
       interval: weekly
       day: monday
+    # Give the proxy time to mirror a new release before proposing it.
+    cooldown:
+      default-days: 3
     open-pull-requests-limit: 10
     labels:
       - dependencies
@@ -20,6 +37,19 @@ updates:
         update-types:
           - minor
           - patch
+
+  # The MCP server's Go modules come from proxy.golang.org, pinned by go.sum. A bump changes
+  # the committed binaries, so its pull request fails check:mcp until `pnpm run build:mcp`
+  # is run and committed with it.
+  - package-ecosystem: gomod
+    directory: /server
+    schedule:
+      interval: weekly
+      day: monday
+    labels:
+      - dependencies
+    commit-message:
+      prefix: "deps"
 
   - package-ecosystem: github-actions
     directory: /

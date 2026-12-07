@@ -42,6 +42,7 @@ jobs:
       - name: Test
         run: pnpm run test
 
+
       - name: Check llms.txt is up to date
         run: pnpm run check:llms
 
@@ -50,3 +51,24 @@ jobs:
 
       - name: Build site
         run: pnpm --filter @stuffbucket/skills-site run build
+
+  # Launches the committed plugin runtime exactly as each host's shipped config does,
+  # on the platforms the main job cannot reach. Node follows Copilot CLI's spawn rules
+  # and Bun follows Claude Code's; on Windows that covers resolving the extensionless
+  # command to stuffbucket-mcp.exe and the Copilot hook's PowerShell form.
+  launch:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+
+      - name: Launch under Node
+        run: node tests/test-launchers.js
+
+      - name: Launch under Bun
+        run: mise exec bun@1.4.5 -- bun tests/test-launchers.js

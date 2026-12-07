@@ -2,6 +2,8 @@
 
 "use strict";
 
+const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
@@ -10,6 +12,11 @@ const PI_VERSION = "1.7.0";
 const NODE_VERSION = "24.22.3";
 const NODE_IMAGE_DIGEST =
   "sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530";
+const PNPM_VERSION = /^\s*pnpm\s*=\s*"([^"]+)"/m.exec(
+  fs.readFileSync(path.join(__dirname, "..", "mise.toml"), "utf8"),
+)[1];
+// The host's registry config: the image installs Pi through the same registry as the repository's pnpm.
+const NPMRC = process.env.NPM_CONFIG_USERCONFIG || path.join(os.homedir(), ".npmrc");
 const IMAGE = `stuffbucket-pi-verification:${PI_VERSION}-node-${NODE_VERSION}`;
 const CONTEXT = path.join(ROOT, "tests", "compat", "pi-agent");
 const PLUGIN = path.join(ROOT, "plugins", "stuffbucket");
@@ -32,6 +39,10 @@ const contract = {
     version: NODE_VERSION,
     image: `node:${NODE_VERSION}-bookworm-slim`,
     imageDigest: NODE_IMAGE_DIGEST,
+  },
+  installer: {
+    packageManager: `pnpm@${PNPM_VERSION}`,
+    npmrcSecret: "npmrc",
   },
   docker: {
     pluginMount: {
@@ -59,17 +70,14 @@ const contract = {
     configPath: "/tmp/pi-home/.pi/agent/mcp.json",
     serverName: "stuffbucket",
     server: {
-      command: "node",
-      args: ["/plugin/runtime/stuffbucket-mcp.cjs", "/plugin"],
+      command: "/plugin/runtime/stuffbucket-mcp",
+      args: ["/plugin"],
       exposure: "direct",
     },
     defaultExposure: "codemode",
     unexpandedPluginRootServer: {
-      command: "node",
-      args: [
-        "${PLUGIN_ROOT}/runtime/stuffbucket-mcp.cjs",
-        "${PLUGIN_ROOT}",
-      ],
+      command: "/plugin/runtime/stuffbucket-mcp",
+      args: ["${PLUGIN_ROOT}"],
       exposure: "direct",
     },
     expectedTools: ["get_skill", "list_skills"],
@@ -216,6 +224,9 @@ function buildImage() {
     `NODE_VERSION=${NODE_VERSION}`,
     "--build-arg",
     `NODE_IMAGE_DIGEST=${NODE_IMAGE_DIGEST}`,
+    "--build-arg",
+    `PNPM_VERSION=${PNPM_VERSION}`,
+    ...(fs.existsSync(NPMRC) ? ["--secret", `id=${contract.installer.npmrcSecret},src=${NPMRC}`] : []),
     "--tag",
     IMAGE,
     CONTEXT,

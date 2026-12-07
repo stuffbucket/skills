@@ -1,0 +1,8 @@
+# Committed plugin runtime binaries: never normalize, never diff.
+plugins/stuffbucket/runtime/** binary
+# Launchers run on every host, so their line endings are fixed.
+plugins/stuffbucket/runtime/stuffbucket-mcp text eol=lf diff merge
+plugins/stuffbucket/runtime/stuffbucket-mcp.ps1 text eol=lf diff merge
+# The server embeds text files (routing policy, tool definitions) with go:embed, so a CRLF checkout
+# would change the built binary and break check:mcp. Keep the module's text LF everywhere.
+server/** text=auto eol=lf

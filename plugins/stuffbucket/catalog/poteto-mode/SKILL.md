@@ -7,6 +7,8 @@ metadata:
   source-commit: "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb"
   adaptation: "Host-neutral Stuffbucket Agent Skill"
   routing: "explicit"
+  mode: "poteto"
+  mode-contract: "Delegate contract"
 ---
 
 # Poteto mode

@@ -2,11 +2,87 @@
   "hooks": {
     "SessionStart": [
       {
-        "matcher": "startup|clear|compact",
+        "matcher": "startup|resume|clear|compact",
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.cjs\"",
+            "command": "${CLAUDE_PLUGIN_ROOT}/runtime/stuffbucket-mcp",
+            "args": [
+              "hook",
+              "session-start",
+              "--root",
+              "${CLAUDE_PLUGIN_ROOT}"
+            ],
+            "async": false
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/runtime/stuffbucket-mcp",
+            "args": [
+              "hook",
+              "prompt",
+              "--root",
+              "${CLAUDE_PLUGIN_ROOT}"
+            ],
+            "async": false
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell|Edit|Write|MultiEdit|NotebookEdit|mcp__.*stuffbucket.*get_skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/runtime/stuffbucket-mcp",
+            "args": [
+              "hook",
+              "pre-tool",
+              "--root",
+              "${CLAUDE_PLUGIN_ROOT}"
+            ],
+            "async": false
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/runtime/stuffbucket-mcp",
+            "args": [
+              "hook",
+              "subagent-start",
+              "--root",
+              "${CLAUDE_PLUGIN_ROOT}"
+            ],
+            "async": false
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "matcher": "clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/runtime/stuffbucket-mcp",
+            "args": [
+              "hook",
+              "session-end",
+              "--root",
+              "${CLAUDE_PLUGIN_ROOT}"
+            ],
             "async": false
           }
         ]

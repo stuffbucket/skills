@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "stuffbucket",
+  "description": "Agent skills and stuffbucket MCP server for Claude, Copilot, and other AI assistants",
+  "version": "0.3.0",
+  "author": {
+    "name": "Stuffbucket",
+    "email": "contact@stuffbucket.co"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/stuffbucket/skills",
+  "repository": "https://github.com/stuffbucket/skills.git",
+  "keywords": [
+    "mcp",
+    "skills",
+    "agent",
+    "copilot",
+    "claude"
+  ]
+}

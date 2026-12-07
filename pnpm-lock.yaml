@@ -203,9 +203,6 @@ importers:
       css-what:
         specifier: 6.2.2
         version: 6.2.2
-      fuse.js:
-        specifier: ^7.1.0
-        version: 7.5.0
       html-validate:
         specifier: 9.7.1
         version: 9.7.1

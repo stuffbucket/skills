@@ -18,7 +18,7 @@ export default defineConfig({
     plugins: [codeInspectorPlugin({ bundler: 'vite' })],
     resolve: {
       alias: {
-        '@skill-search': resolve('../plugins/stuffbucket/router/scripts/search.js'),
+        '@skill-search': resolve('./src/lib/skill-search.cjs'),
       },
     },
     build: {

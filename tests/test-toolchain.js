@@ -60,6 +60,7 @@ if (mise !== null) {
   const lines = configLines(mise);
   test('pins node = "24.22.3"', lines.includes('node = "24.22.3"'));
   test('pins pnpm = "12.25.1"', lines.includes('pnpm = "12.25.1"'));
+  test('pins go = "1.27.4"', lines.includes('go = "1.27.4"'));
 }
 
 console.log("pnpm-workspace.yaml");
@@ -112,6 +113,21 @@ console.log("lockfiles");
 test("package-lock.json is absent", !exists("package-lock.json"));
 test("site/package-lock.json is absent", !exists("site/package-lock.json"));
 test("pnpm-lock.yaml exists", exists("pnpm-lock.yaml"));
+// Installs resolve through whatever registry ~/.npmrc names (the package feed proxy locally,
+// the public registry on CI runners). A registry-neutral lockfile records no tarball URLs, so
+// neither the proxy's rotating shard hosts nor any other host can leak into it.
+const lock = readText("pnpm-lock.yaml") || "";
+test("pnpm-lock.yaml records no tarball URLs", !/^\s+tarball:/m.test(lock));
+
+console.log("dependabot");
+// Dependabot reaches only declared registries, and its npm-registry entries require a token;
+// the proxy is anonymous, so the NPM_FEED_TOKEN Dependabot secret holds a placeholder.
+const dependabot = readText(".github/dependabot.yml") || "";
+test("declares the package feed proxy as package-feed", /package-feed:\s*\n\s+type: npm-registry\s*\n\s+url: https:\/\/packagefeedproxy\.microsoft\.io\/npm\//.test(dependabot));
+test("package-feed uses the NPM_FEED_TOKEN Dependabot secret", /token: \$\{\{\s*secrets\.NPM_FEED_TOKEN\s*\}\}/.test(dependabot));
+test("package-feed replaces the default registry", /replaces-base: true/.test(dependabot));
+test("npm updates use package-feed", /package-ecosystem: npm\s*\n\s+directory: \/\s*\n\s+registries:\s*\n\s+- package-feed/.test(dependabot));
+test("updates the server's Go modules", /package-ecosystem: gomod\s*\n\s+directory: \/server/.test(dependabot));
 
 console.log("install-time code");
 // pnpm runs a pnpmfile's hooks during install even with ignoreScripts: true,

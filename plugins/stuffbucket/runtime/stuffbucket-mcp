@@ -1,0 +1,23 @@
+#!/bin/sh
+# Runs the stuffbucket-mcp binary built for this OS and CPU.
+# Windows hosts resolve this extensionless path to the sibling stuffbucket-mcp.exe
+# and never read this file; PowerShell callers use stuffbucket-mcp.ps1, and a
+# Git Bash caller that does read it is handed to the .exe.
+set -eu
+
+here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd -P)
+
+case "$(uname -s)" in
+  Darwin) os=darwin ;;
+  Linux) os=linux ;;
+  MINGW* | MSYS* | CYGWIN*) exec "$here/stuffbucket-mcp.exe" "$@" ;;
+  *) echo "stuffbucket-mcp: unsupported OS: $(uname -s)" >&2; exit 1 ;;
+esac
+
+case "$(uname -m)" in
+  arm64 | aarch64) arch=arm64 ;;
+  x86_64 | amd64) arch=x64 ;;
+  *) echo "stuffbucket-mcp: unsupported CPU: $(uname -m)" >&2; exit 1 ;;
+esac
+
+exec "$here/$os-$arch/stuffbucket-mcp" "$@"

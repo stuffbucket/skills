@@ -6,6 +6,11 @@
 //
 // Usage: node test-mcp-server.js
 // Exit code: 0 = all tests pass, 1 = failures
+//
+// STUFFBUCKET_MCP_CMD (optional) is a JSON array naming the server command,
+// e.g. '["plugins/stuffbucket/runtime/stuffbucket-mcp"]'; the catalog root is
+// appended as the last argument and the command runs from the repository
+// root. Unset, the committed plugin launcher runs.
 
 const { spawn, spawnSync } = require("child_process");
 const { Buffer } = require("buffer");
@@ -13,9 +18,16 @@ const os = require("os");
 const fs = require("fs");
 const path = require("path");
 const readline = require("readline");
+const { setTimeout, clearTimeout } = require("timers");
 
-const SERVER_PATH = path.join(__dirname, "..", "scripts", "mcp-server.js");
 const ROOT = path.join(__dirname, "..", "..", "..", "..");
+const LAUNCHER = path.join(
+  ROOT,
+  "plugins",
+  "stuffbucket",
+  "runtime",
+  process.platform === "win32" ? "stuffbucket-mcp.exe" : "stuffbucket-mcp",
+);
 
 const EXPECTED_VERSION = JSON.parse(
   fs.readFileSync(
@@ -24,7 +36,29 @@ const EXPECTED_VERSION = JSON.parse(
   ),
 ).version;
 const NAMESPACE_CONFIG_ENV = "STUFFBUCKET_NAMESPACES";
-const { ROUTING_POLICY } = require("../routing-policy");
+const ROUTING_POLICY = fs
+  .readFileSync(path.join(ROOT, "server", "internal", "policy", "routing-policy.txt"), "utf8")
+  .trim();
+
+function serverCommand() {
+  const raw = process.env.STUFFBUCKET_MCP_CMD;
+  if (raw === undefined || raw.trim() === "") return [LAUNCHER];
+  const cmd = JSON.parse(raw);
+  if (!Array.isArray(cmd) || cmd.length === 0 || cmd.some((part) => typeof part !== "string")) {
+    throw new Error("STUFFBUCKET_MCP_CMD must be a non-empty JSON array of strings");
+  }
+  return cmd;
+}
+
+const SERVER_CMD = serverCommand();
+
+function spawnServer(args, options) {
+  return spawn(SERVER_CMD[0], [...SERVER_CMD.slice(1), ...args], { cwd: ROOT, ...options });
+}
+
+function spawnServerSync(args, options) {
+  return spawnSync(SERVER_CMD[0], [...SERVER_CMD.slice(1), ...args], { cwd: ROOT, ...options });
+}
 
 function serverEnv(namespaceConfiguration) {
   const env = { ...process.env };
@@ -36,25 +70,71 @@ function serverEnv(namespaceConfiguration) {
   return env;
 }
 
+// Run a short-lived server: initialize (id 0), then `calls` as ids 1..n.
+// stdin stays open until every call is answered, because SDK-based servers
+// may drop in-flight replies once stdin closes. responses[i] answers calls[i].
 function runConfiguredServer(namespaceConfiguration, calls, root = ROOT) {
-  const input = calls
-    .map((call, index) =>
-      JSON.stringify({ jsonrpc: "2.0", id: index + 1, ...call }),
-    )
-    .join("\n");
-  const result = spawnSync("node", [SERVER_PATH, root], {
-    input: `${input}\n`,
-    encoding: "utf8",
-    env: serverEnv(namespaceConfiguration),
+  return new Promise((resolve) => {
+    const proc = spawnServer([root], {
+      stdio: ["pipe", "pipe", "pipe"],
+      env: serverEnv(namespaceConfiguration),
+    });
+    const responses = [];
+    let stdout = "";
+    let stderr = "";
+    let answered = 0;
+    let settled = false;
+    const finish = (status, error) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve({ status, stdout, stderr, responses, error });
+    };
+    const timer = setTimeout(() => proc.kill("SIGKILL"), 30000);
+    const send = (message) =>
+      proc.stdin.write(JSON.stringify({ jsonrpc: "2.0", ...message }) + "\n");
+
+    proc.stdin.on("error", () => {});
+    proc.stderr.on("data", (chunk) => {
+      stderr += chunk;
+    });
+    readline.createInterface({ input: proc.stdout }).on("line", (line) => {
+      stdout += `${line}\n`;
+      let message;
+      try {
+        message = JSON.parse(line);
+      } catch (_) {
+        return;
+      }
+      if (message.id === 0) {
+        send({ method: "notifications/initialized" });
+        calls.forEach((call, index) => send({ id: index + 1, ...call }));
+      } else if (
+        Number.isInteger(message.id) &&
+        message.id >= 1 &&
+        message.id <= calls.length &&
+        !("method" in message)
+      ) {
+        responses[message.id - 1] = message;
+        answered++;
+      } else {
+        return;
+      }
+      if (answered === calls.length) proc.stdin.end();
+    });
+    proc.on("error", (err) => finish(null, err));
+    proc.on("close", (code) => finish(code));
+
+    send({
+      id: 0,
+      method: "initialize",
+      params: {
+        protocolVersion: "2024-11-05",
+        capabilities: {},
+        clientInfo: { name: "test", version: "1.0.0" },
+      },
+    });
   });
-  return {
-    ...result,
-    responses: result.stdout
-      .trim()
-      .split("\n")
-      .filter(Boolean)
-      .map((line) => JSON.parse(line)),
-  };
 }
 
 function createResourceFixture() {
@@ -140,7 +220,7 @@ async function run() {
   console.log("MCP Server Smoke Tests");
   console.log("======================\n");
 
-  const proc = spawn("node", [SERVER_PATH, ROOT], {
+  const proc = spawnServer([ROOT], {
     stdio: ["pipe", "pipe", "pipe"],
     env: serverEnv(),
   });
@@ -547,7 +627,7 @@ async function run() {
 
   const resourceFixture = createResourceFixture();
   try {
-    const fixtureResponses = runConfiguredServer(undefined, [
+    const fixtureResponses = await runConfiguredServer(undefined, [
       {
         method: "tools/call",
         params: {
@@ -776,7 +856,7 @@ async function run() {
 
   // --- Test 14: the root argument is required ---
   console.log("\n14. Startup requires an explicit, recognizable root");
-  const noArg = spawnSync("node", [SERVER_PATH], {
+  const noArg = spawnServerSync([], {
     input: "",
     encoding: "utf8",
   });
@@ -786,7 +866,7 @@ async function run() {
     /root/i.test(noArg.stderr),
     "stderr mentions root",
   );
-  const badRoot = spawnSync("node", [SERVER_PATH, os.tmpdir()], {
+  const badRoot = spawnServerSync([os.tmpdir()], {
     input: "",
     encoding: "utf8",
   });
@@ -798,7 +878,7 @@ async function run() {
 
   // --- Test 15: persistent namespace configuration ---
   console.log("\n15. Persistent namespace configuration");
-  const reactOnly = runConfiguredServer("react", [
+  const reactOnly = await runConfiguredServer("react", [
     { method: "tools/list", params: {} },
     {
       method: "tools/call",
@@ -869,7 +949,7 @@ async function run() {
     "disabled namespace error",
   );
 
-  const unknownConfiguration = runConfiguredServer("not-a-namespace", []);
+  const unknownConfiguration = await runConfiguredServer("not-a-namespace", []);
   test(
     "unknown configured namespace fails at startup",
     unknownConfiguration.status === 1 &&
@@ -880,7 +960,7 @@ async function run() {
     unknownConfiguration.stderr,
   );
 
-  const noneEnabled = runConfiguredServer("none", [
+  const noneEnabled = await runConfiguredServer("none", [
     { method: "tools/list", params: {} },
     {
       method: "tools/call",

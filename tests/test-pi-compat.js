@@ -102,6 +102,22 @@ test("contract pins Pi, Node, and the Node base image", () => {
   );
 });
 
+test("Pi installs with mise-provided pnpm through the host npmrc, never npm", () => {
+  const misePnpm = /^\s*pnpm\s*=\s*"([^"]+)"/m.exec(
+    readFileSync(path.join(ROOT, "mise.toml"), "utf8"),
+  )[1];
+  assert.deepEqual(contract.installer, {
+    packageManager: `pnpm@${misePnpm}`,
+    npmrcSecret: "npmrc",
+  });
+  assert.match(DOCKERFILE, /^FROM jdxcode\/mise:\$\{MISE_VERSION\}@\$\{MISE_IMAGE_DIGEST\} AS mise$/m);
+  assert.match(DOCKERFILE, /ARG MISE_IMAGE_DIGEST=sha256:[0-9a-f]{64}/);
+  assert.match(DOCKERFILE, /--mount=type=secret,id=npmrc,target=\/root\/\.npmrc,required=false/);
+  assert.match(DOCKERFILE, /mise use --global "pnpm@\$\{PNPM_VERSION\}"/);
+  assert.match(DOCKERFILE, /pnpm add --global "@earendil-works\/pi-coding-agent@\$\{PI_VERSION\}"/);
+  assert.doesNotMatch(DOCKERFILE, /(^|[\s;&|])(npm|npx)\s/m);
+});
+
 test("contract isolates Pi and drives the real Docker invocation", () => {
   assert.deepEqual(contract.docker.pluginMount, {
     source: "plugins/stuffbucket",
@@ -255,20 +271,14 @@ test("contract configures Pi MCP with absolute paths and direct exposure", () =>
   assert.equal(contract.mcp.configPath, "/tmp/pi-home/.pi/agent/mcp.json");
   assert.equal(contract.mcp.serverName, "stuffbucket");
   assert.deepEqual(contract.mcp.server, {
-    command: "node",
-    args: [
-      "/plugin/runtime/stuffbucket-mcp.cjs",
-      "/plugin",
-    ],
+    command: "/plugin/runtime/stuffbucket-mcp",
+    args: ["/plugin"],
     exposure: "direct",
   });
   assert.equal(contract.mcp.defaultExposure, "codemode");
   assert.deepEqual(contract.mcp.unexpandedPluginRootServer, {
-    command: "node",
-    args: [
-      "${PLUGIN_ROOT}/runtime/stuffbucket-mcp.cjs",
-      "${PLUGIN_ROOT}",
-    ],
+    command: "/plugin/runtime/stuffbucket-mcp",
+    args: ["${PLUGIN_ROOT}"],
     exposure: "direct",
   });
   assert.deepEqual(contract.mcp.expectedTools, ["get_skill", "list_skills"]);

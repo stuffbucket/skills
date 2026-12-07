@@ -169,11 +169,6 @@ assert.match(
   /\$\{PLUGIN_ROOT\}/,
   JSON.stringify(pluginRootStatus),
 );
-assert.match(
-  pluginRootStatus.error,
-  /\$\{PLUGIN_ROOT\}/,
-  JSON.stringify(pluginRootStatus),
-);
 
 const mcpServer = readMcpStatus(verification.mcp.server, 0);
 assert.equal(mcpServer.state, "connected", JSON.stringify(mcpServer));

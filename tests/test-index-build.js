@@ -335,5 +335,73 @@ console.log("portable index paths");
   }
 }
 
+console.log("modes");
+{
+  const committed = JSON.parse(fs.readFileSync(TRACKED_INDEX, "utf8"));
+  const byId = new Map((committed.modes || []).map((mode) => [mode.id, mode]));
+  test("committed index declares the poteto and noodle modes", [...byId.keys()].join(",") === "noodle,poteto");
+  test(
+    "poteto mode routes through poteto-mode and its playbooks",
+    byId.get("poteto")?.skill === "general/poteto-mode" &&
+      byId.get("poteto").contract === "Delegate contract" &&
+      byId.get("poteto").playbooks.includes("poteto-feature") &&
+      !byId.get("poteto").playbooks.includes("poteto-mode"),
+  );
+  test(
+    "noodle mode routes through noodle and its stages",
+    byId.get("noodle")?.skill === "general/noodle" &&
+      byId.get("noodle").contract === "Stage contract" &&
+      byId.get("noodle").playbooks.includes("noodle-execute"),
+  );
+
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "index-modes-"));
+  try {
+    const scriptDir = path.join(tmp, "router", "scripts");
+    fs.mkdirSync(scriptDir, { recursive: true });
+    const script = path.join(scriptDir, "build-index.js");
+    fs.copyFileSync(SCRIPT, script);
+    const catalog = path.join(tmp, "catalog");
+    const write = (name, frontmatterExtra, body) => {
+      const dir = path.join(catalog, "plugins", "p", "catalog", name);
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(
+        path.join(dir, "SKILL.md"),
+        `---\nname: ${name}\ndescription: ${name} skill\n${frontmatterExtra}---\n\n${body}\n`,
+      );
+    };
+    write("demo", 'metadata:\n  mode: "demo"\n  mode-contract: "Worker rules"\n', "# Demo\n\n## Worker rules\n\n- Stay in scope.");
+    write("demo-fix", "", "# Fix");
+    write("demo-plan", "", "# Plan");
+    const built = run(script, [catalog]);
+    const index = JSON.parse(fs.readFileSync(path.join(tmp, "router", "index.json"), "utf8"));
+    test("build derives a mode from metadata", built.status === 0, built.stderr);
+    test(
+      "a mode lists its prefixed playbooks, not itself",
+      JSON.stringify(index.modes) ===
+        JSON.stringify([
+          { id: "demo", skill: "general/demo", path: "plugins/p/catalog/demo", contract: "Worker rules", playbooks: ["demo-fix", "demo-plan"] },
+        ]),
+      JSON.stringify(index.modes),
+    );
+    test("mode metadata stays out of skill entries", index.skills.every((skill) => !("mode" in skill) && !("body" in skill)));
+
+    write("demo", 'metadata:\n  mode: "demo"\n  mode-contract: "Missing section"\n', "# Demo");
+    const noSection = run(script, [catalog]);
+    test("a mode-contract without its section is rejected", noSection.status !== 0 && /no "## Missing section" section/.test(noSection.stderr), noSection.stderr);
+
+    write("demo", 'metadata:\n  mode: "Demo Mode"\n  mode-contract: "Worker rules"\n', "## Worker rules");
+    const badId = run(script, [catalog]);
+    test("a mode id must be a lowercase word", badId.status !== 0 && /lowercase word/.test(badId.stderr), badId.stderr);
+
+    fs.rmSync(path.join(catalog, "plugins", "p", "catalog", "demo-fix"), { recursive: true });
+    fs.rmSync(path.join(catalog, "plugins", "p", "catalog", "demo-plan"), { recursive: true });
+    write("demo", 'metadata:\n  mode: "demo"\n  mode-contract: "Worker rules"\n', "## Worker rules");
+    const noPlaybooks = run(script, [catalog]);
+    test("a mode without playbooks is rejected", noPlaybooks.status !== 0 && /no playbook skills/.test(noPlaybooks.stderr), noPlaybooks.stderr);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);

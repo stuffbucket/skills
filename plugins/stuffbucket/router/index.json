@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-07T12:44:02.330Z",
+  "generated": "2026-12-07T21:14:34.391Z",
   "description": "Compact skill index. Filter by namespace, then use name/description/tags to match tasks. Load instructions and bundled resources only when needed.",
   "count": 160,
   "namespaces": [
@@ -37,6 +37,66 @@
       "id": "general",
       "description": "Git, code review, testing, developer setup, and other workflows",
       "count": 53
+    }
+  ],
+  "modes": [
+    {
+      "id": "noodle",
+      "skill": "general/noodle",
+      "path": "plugins/stuffbucket/catalog/noodle",
+      "contract": "Stage contract",
+      "playbooks": [
+        "noodle-adversarial-review",
+        "noodle-brain",
+        "noodle-codex",
+        "noodle-commit",
+        "noodle-debugging",
+        "noodle-execute",
+        "noodle-find-skills",
+        "noodle-meditate",
+        "noodle-oops",
+        "noodle-plan",
+        "noodle-quality",
+        "noodle-refine",
+        "noodle-reflect",
+        "noodle-review",
+        "noodle-ruminate",
+        "noodle-schedule",
+        "noodle-testing",
+        "noodle-todo",
+        "noodle-unslop",
+        "noodle-worktree"
+      ]
+    },
+    {
+      "id": "poteto",
+      "skill": "general/poteto-mode",
+      "path": "plugins/stuffbucket/catalog/poteto-mode",
+      "contract": "Delegate contract",
+      "playbooks": [
+        "poteto-authoring-a-skill",
+        "poteto-autonomous-run",
+        "poteto-autopilot-full",
+        "poteto-autopilot-stack",
+        "poteto-babysit",
+        "poteto-bug-fix",
+        "poteto-eval",
+        "poteto-feature",
+        "poteto-hillclimb",
+        "poteto-investigation",
+        "poteto-multi-phase-plan",
+        "poteto-opening-a-pr",
+        "poteto-pause-safely",
+        "poteto-perf-issue",
+        "poteto-prototype",
+        "poteto-refactoring",
+        "poteto-runtime-forensics",
+        "poteto-session-pickup",
+        "poteto-shipping",
+        "poteto-trace-forensics",
+        "poteto-visual-parity",
+        "poteto-worktree-cleanup"
+      ]
     }
   ],
   "skills": [
@@ -618,7 +678,7 @@
         "noodle"
       ],
       "allowed-tools": [],
-      "lines": 64
+      "lines": 66
     },
     {
       "name": "noodle-adversarial-review",
@@ -1135,7 +1195,7 @@
       ],
       "routing": "explicit",
       "allowed-tools": [],
-      "lines": 143
+      "lines": 145
     },
     {
       "name": "poteto-multi-phase-plan",

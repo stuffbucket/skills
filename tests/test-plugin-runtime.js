@@ -2,12 +2,12 @@
 
 // Tests for the self-contained plugin runtime.
 //
-//   - the committed CommonJS bundle and its Fuse.js license notice exist
+//   - the committed per-platform binaries, launchers, and license notices exist
 //   - the Claude and Agent Plugins 1.0 plugin manifests agree with each other
 //   - the Claude and Agent Plugins 1.0 MCP manifests share one portable launch contract
-//   - repository-local MCP configs are regular files launched through mise
+//   - repository-local MCP configs are regular files that run the committed launcher
 //   - the skill catalog still contains every pre-migration skill
-//   - staged Claude and Agent Plugins layouts with NO node_modules answer MCP over stdio
+//   - staged Claude and Agent Plugins layouts answer MCP over stdio through the launcher
 //
 // Usage: node tests/test-plugin-runtime.js
 // Exit code: 0 = all pass, 1 = failures
@@ -15,13 +15,22 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { spawn } = require("child_process");
+const { spawn, spawnSync } = require("child_process");
 const { setTimeout, clearTimeout } = require("timers");
 
 const ROOT = path.join(__dirname, "..");
 const PLUGIN = path.join(ROOT, "plugins", "stuffbucket");
-const BUNDLE = path.join(PLUGIN, "runtime", "stuffbucket-mcp.cjs");
-const { ROUTING_POLICY } = require(path.join(PLUGIN, "router", "routing-policy"));
+const RUNTIME = path.join(PLUGIN, "runtime");
+const LAUNCHER = path.join(RUNTIME, process.platform === "win32" ? "stuffbucket-mcp.exe" : "stuffbucket-mcp");
+const BINARIES = [
+  "darwin-arm64/stuffbucket-mcp",
+  "darwin-x64/stuffbucket-mcp",
+  "linux-arm64/stuffbucket-mcp",
+  "linux-x64/stuffbucket-mcp",
+  "windows-arm64/stuffbucket-mcp.exe",
+  "stuffbucket-mcp.exe",
+];
+const ROUTING_POLICY = fs.readFileSync(path.join(ROOT, "server", "internal", "policy", "routing-policy.txt"), "utf8").trim();
 
 let passed = 0;
 let failed = 0;
@@ -66,15 +75,11 @@ function same(a, b) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-// Replace a placeholder token everywhere in a JSON value.
-function substitute(value, from, to) {
-  return JSON.parse(JSON.stringify(value).split(from).join(to));
-}
-
 async function stdioSession(root) {
-  const child = spawn(process.execPath, [path.join(root, "runtime", "stuffbucket-mcp.cjs"), root], {
+  const launcher = path.join(root, "runtime", path.basename(LAUNCHER));
+  const child = spawn(launcher, [root], {
     stdio: ["pipe", "pipe", "pipe"],
-    env: { ...process.env, NODE_PATH: "" },
+    env: process.env,
   });
   let stderr = "";
   child.stderr.on("data", (d) => (stderr += d));
@@ -134,32 +139,32 @@ async function main() {
   console.log("Plugin Runtime Tests");
   console.log("====================\n");
 
-  // ── 1. Bundle and license ───────────────────────────────────────────────
-  console.log("1. Committed runtime bundle");
-  const bundle = readText(BUNDLE);
-  test("runtime/stuffbucket-mcp.cjs exists", bundle !== null);
-  test(
-    "bundle retains the Fuse.js legal comment",
-    bundle !== null && /Fuse\.js v\d/.test(bundle) && /Apache Software License 2\.0/.test(bundle) && /Copyright \(c\) \d{4} Kiro Risk/.test(bundle),
-  );
-  test(
-    "bundle does not require fuse.js at run time",
-    bundle !== null && !/require\(["']fuse\.js["']\)/.test(bundle),
-  );
+  // ── 1. Committed runtime ────────────────────────────────────────────
+  console.log("1. Committed runtime binaries and launchers");
+  for (const rel of BINARIES) {
+    test(`runtime/${rel} exists`, isRegularFile(path.join(RUNTIME, rel)));
+  }
+  test("runtime/stuffbucket-mcp.ps1 exists", isRegularFile(path.join(RUNTIME, "stuffbucket-mcp.ps1")));
+  const modes = spawnSync("git", ["ls-files", "-s", "--", "plugins/stuffbucket/runtime"], { cwd: ROOT, encoding: "utf8" }).stdout;
+  const modeOf = (rel) => (modes.split("\n").find((line) => line.endsWith(`\tplugins/stuffbucket/runtime/${rel}`)) || "").split(" ")[0];
+  for (const rel of ["stuffbucket-mcp", ...BINARIES.filter((rel) => !rel.endsWith(".exe"))]) {
+    const mode = modeOf(rel);
+    test(`runtime/${rel} is executable when tracked`, mode === "" || mode === "100755", `git mode ${mode}`);
+  }
+  test("no Node runtime bundle remains", !fs.existsSync(path.join(RUNTIME, "stuffbucket-mcp.cjs")));
 
-  const license = readText(path.join(PLUGIN, "runtime", "LICENSE.fusejs.txt"));
-  const fuseLicense = readText(path.join(ROOT, "node_modules", "fuse.js", "LICENSE"));
-  test("runtime/LICENSE.fusejs.txt exists", license !== null);
+  const notices = readText(path.join(RUNTIME, "THIRD_PARTY_NOTICES.txt"));
   test(
-    "license file is the full Apache-2.0 text",
+    "third-party notices cover the MCP SDK and Go",
+    notices !== null && notices.includes("github.com/modelcontextprotocol/go-sdk") && /The Go Authors/.test(notices),
+  );
+  const license = readText(path.join(RUNTIME, "LICENSE.fusejs.txt"));
+  test(
+    "runtime/LICENSE.fusejs.txt is the full Apache-2.0 text for the ported Fuse.js scoring",
     license !== null &&
       /Apache License\s+Version 2\.0, January 2004/.test(license) &&
       /END OF TERMS AND CONDITIONS/.test(license) &&
-      /APPENDIX: How to apply the Apache License/.test(license),
-  );
-  test(
-    "license file matches the installed fuse.js LICENSE",
-    license !== null && fuseLicense !== null && license === fuseLicense,
+      license === readText(path.join(ROOT, "server", "internal", "fuse", "LICENSE.fusejs.txt")),
   );
 
   // ── 2. Plugin manifests ─────────────────────────────────────────────────
@@ -201,63 +206,38 @@ async function main() {
     agentMcp && agentMcp.$schema === "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
     `got: ${agentMcp && agentMcp.$schema}`,
   );
-  for (const [label, manifest] of [
-    [".mcp.json", claudeMcp],
-    ["mcp.json", agentMcp],
+  // Claude Code labels a plugin server `plugin:<plugin>:<server>`, so its server is named for what it
+  // serves (`plugin:stuffbucket:skills`). Copilot CLI shows the bare server name, so its server keeps the
+  // plugin's name.
+  for (const [label, manifest, name] of [
+    [".mcp.json", claudeMcp, "skills"],
+    ["mcp.json", agentMcp, "stuffbucket"],
   ]) {
     const servers = manifest && manifest.mcpServers;
-    test(
-      `${label} defines exactly one server named stuffbucket`,
-      servers && same(Object.keys(servers), ["stuffbucket"]),
-    );
+    test(`${label} defines exactly one server named ${name}`, servers && same(Object.keys(servers), [name]));
   }
-  const claudeServer = claudeMcp && claudeMcp.mcpServers && claudeMcp.mcpServers.stuffbucket;
+  const claudeServer = claudeMcp && claudeMcp.mcpServers && claudeMcp.mcpServers.skills;
   const agentServer = agentMcp && agentMcp.mcpServers && agentMcp.mcpServers.stuffbucket;
   test(
-    ".mcp.json launches node with ${CLAUDE_PLUGIN_ROOT}",
+    ".mcp.json runs the committed launcher with the plugin root",
     claudeServer &&
-      claudeServer.command === "node" &&
-      Array.isArray(claudeServer.args) &&
-      claudeServer.args.length > 0 &&
-      claudeServer.args.every((a) => typeof a === "string") &&
-      claudeServer.args.some((a) => a.includes("${CLAUDE_PLUGIN_ROOT}")),
+      claudeServer.command === "${CLAUDE_PLUGIN_ROOT}/runtime/stuffbucket-mcp" &&
+      same(claudeServer.args, ["${CLAUDE_PLUGIN_ROOT}"]),
+    claudeServer && JSON.stringify(claudeServer),
   );
   test(
-    ".mcp.json stays below the plugin root and runs the committed bundle",
-    claudeServer &&
-      Array.isArray(claudeServer.args) &&
-      claudeServer.args[0] === "${CLAUDE_PLUGIN_ROOT}/runtime/stuffbucket-mcp.cjs" &&
-      claudeServer.args.every((a) => !a.split("/").includes("..")),
-    claudeServer && JSON.stringify(claudeServer.args),
-  );
-  test(
-    "mcp.json launches node with ${PLUGIN_ROOT}",
+    "mcp.json runs the committed launcher by ./ path with the plugin root",
     agentServer &&
-      agentServer.command === "node" &&
-      Array.isArray(agentServer.args) &&
-      agentServer.args.some((a) => a.includes("${PLUGIN_ROOT}")) &&
+      agentServer.command === "./runtime/stuffbucket-mcp" &&
+      same(agentServer.args, ["${PLUGIN_ROOT}"]) &&
+      !("cwd" in agentServer) &&
       !JSON.stringify(agentServer).includes("CLAUDE_PLUGIN_ROOT"),
+    agentServer && JSON.stringify(agentServer),
   );
   test(
     ".mcp.json maps Claude plugin configuration into the runtime environment",
     claudeServer?.env?.STUFFBUCKET_NAMESPACES ===
       "${user_config.namespaces}",
-  );
-  const { env: claudeOnlyEnvironment, ...portableClaudeServer } =
-    claudeServer || {};
-  test(
-    "MCP launch contracts match apart from host-specific configuration",
-    claudeMcp !== null &&
-      agentMcp !== null &&
-      claudeOnlyEnvironment !== undefined &&
-      same(
-        substitute(
-          { stuffbucket: portableClaudeServer },
-          "${CLAUDE_PLUGIN_ROOT}",
-          "${PLUGIN_ROOT}",
-        ),
-        agentMcp.mcpServers,
-      ),
   );
 
   // ── 4. Catalog preserved ────────────────────────────────────────────────
@@ -289,13 +269,8 @@ async function main() {
     const server = servers && servers.stuffbucket;
     test(`${rel} defines exactly one server named stuffbucket`, servers && same(Object.keys(servers), ["stuffbucket"]));
     test(
-      `${rel} launches the bundle through mise exec -- node`,
-      server &&
-        server.command === "mise" &&
-        same((server.args || []).slice(0, 3), ["exec", "--", "node"]) &&
-        server.args[3] === "plugins/stuffbucket/runtime/stuffbucket-mcp.cjs" &&
-        server.args[4] === "." &&
-        server.args.length === 5,
+      `${rel} runs the committed launcher on this checkout`,
+      server && server.command === "plugins/stuffbucket/runtime/stuffbucket-mcp" && same(server.args, ["."]),
       server && JSON.stringify(server),
     );
     test(
@@ -305,13 +280,13 @@ async function main() {
   }
 
   // ── 6. Staged Claude plugin over stdio ──────────────────────────────────
-  console.log("\n6. Staged Claude plugin without node_modules over stdio");
+  console.log("\n6. Staged Claude plugin over stdio");
   const stage = fs.mkdtempSync(path.join(os.tmpdir(), "stuffbucket-plugin-"));
   const staged = path.join(stage, "stuffbucket");
   let session = null;
   try {
-    if (!fs.existsSync(BUNDLE)) {
-      test("staged runtime can start", false, "bundle is missing");
+    if (!fs.existsSync(LAUNCHER)) {
+      test("staged runtime can start", false, "launcher is missing");
     } else {
       fs.cpSync(PLUGIN, staged, { recursive: true });
       fs.rmSync(path.join(staged, "plugin.json"));
@@ -319,11 +294,6 @@ async function main() {
         "staged Claude plugin has only its host manifest",
         !fs.existsSync(path.join(staged, "plugin.json")) &&
           fs.existsSync(path.join(staged, ".claude-plugin", "plugin.json")),
-      );
-      test("staged plugin has no node_modules", !fs.existsSync(path.join(staged, "node_modules")));
-      test(
-        "no node_modules is resolvable above the staged plugin",
-        !fs.existsSync(path.join(stage, "node_modules")),
       );
 
       session = await stdioSession(staged);
@@ -432,8 +402,8 @@ async function main() {
   const stagedAgent = path.join(agentStage, "stuffbucket");
   let agentSession = null;
   try {
-    if (!fs.existsSync(BUNDLE)) {
-      test("staged Agent Plugins runtime can start", false, "bundle is missing");
+    if (!fs.existsSync(LAUNCHER)) {
+      test("staged Agent Plugins runtime can start", false, "launcher is missing");
     } else {
       fs.cpSync(PLUGIN, stagedAgent, { recursive: true });
       fs.rmSync(path.join(stagedAgent, ".claude-plugin"), {

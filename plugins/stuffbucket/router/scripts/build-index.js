@@ -344,6 +344,9 @@ function discoverSkills(rootDir) {
         path: toPortablePath(path.relative(rootDir, skillPath)),
         tags: extractTags(fm),
         routing: extractMetadataValue(content, 'routing'),
+        mode: extractMetadataValue(content, 'mode'),
+        modeContract: extractMetadataValue(content, 'mode-contract'),
+        body: content,
         'allowed-tools': fm['allowed-tools']
           ? (typeof fm['allowed-tools'] === 'string'
               ? fm['allowed-tools'].split(/\s+/)
@@ -359,11 +362,46 @@ function discoverSkills(rootDir) {
 
 const REGENERATE = 'Run `pnpm run build:index` and commit the result.';
 
-function catalogPayload(skills, namespaces) {
+function modeError(message) {
+  console.error(`build-index: invalid mode: ${message}`);
+  process.exit(1);
+}
+
+// A mode skill declares `metadata.mode: <id>` and `metadata.mode-contract: <heading>`, naming the
+// `## <heading>` section that delegates receive while the mode is on. Its playbooks are the other
+// catalog skills named `<id>-*`. The session hooks read this list; nothing else is hard-coded.
+function collectModes(discovered, indexed) {
+  const ids = new Map(indexed.map((skill) => [skill.name, skill.id]));
+  const modes = [];
+  for (const skill of discovered) {
+    if (skill.mode === undefined && skill.modeContract === undefined) continue;
+    const id = skill.mode;
+    if (typeof id !== 'string' || !/^[a-z][a-z0-9]*$/.test(id)) {
+      modeError(`${skill.name}: metadata.mode must be a lowercase word, got ${JSON.stringify(id)}`);
+    }
+    if (modes.some((mode) => mode.id === id)) modeError(`mode "${id}" is declared by more than one skill`);
+    const contract = skill.modeContract;
+    if (typeof contract !== 'string' || contract === '') {
+      modeError(`${skill.name}: metadata.mode-contract must name a section heading`);
+    }
+    const headings = skill.body.split('\n').filter((line) => line.startsWith('## ')).map((line) => line.slice(3).trim());
+    if (!headings.includes(contract)) modeError(`${skill.name}: no "## ${contract}" section for metadata.mode-contract`);
+    const playbooks = discovered
+      .filter((other) => other.name !== skill.name && other.name.startsWith(`${id}-`))
+      .map((other) => other.name)
+      .sort();
+    if (playbooks.length === 0) modeError(`mode "${id}" has no playbook skills named ${id}-*`);
+    modes.push({ id, skill: ids.get(skill.name), path: skill.path, contract, playbooks });
+  }
+  return modes.sort((a, b) => a.id.localeCompare(b.id));
+}
+
+function catalogPayload(skills, namespaces, modes) {
   return {
     description: 'Compact skill index. Filter by namespace, then use name/description/tags to match tasks. Load instructions and bundled resources only when needed.',
     count: skills.length,
     namespaces,
+    modes,
     skills,
   };
 }
@@ -389,7 +427,7 @@ function buildIndex() {
   const rootDir = ROOT;
   const discoveredSkills = discoverSkills(rootDir);
   const { skills, namespaces } = applyNamespaces(discoveredSkills);
-  const payload = catalogPayload(skills, namespaces);
+  const payload = catalogPayload(skills, namespaces, collectModes(discoveredSkills, skills));
   const existing = readExisting();
   const current = isCurrent(existing, payload);
 

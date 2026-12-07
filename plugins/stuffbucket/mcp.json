@@ -3,9 +3,8 @@
   "mcpServers": {
     "stuffbucket": {
       "type": "stdio",
-      "command": "node",
+      "command": "./runtime/stuffbucket-mcp",
       "args": [
-        "${PLUGIN_ROOT}/runtime/stuffbucket-mcp.cjs",
         "${PLUGIN_ROOT}"
       ]
     }

@@ -154,9 +154,10 @@ for (const dir of pluginDirs) {
         rootManifest.name,
   );
   test(
-    "committed runtime bundle and Fuse.js license are present",
-    exists(`${dir}/runtime/stuffbucket-mcp.cjs`) &&
-      exists(`${dir}/runtime/LICENSE.fusejs.txt`),
+    "committed runtime launchers, binaries, and license notices are present",
+    ["stuffbucket-mcp", "stuffbucket-mcp.ps1", "stuffbucket-mcp.exe", "THIRD_PARTY_NOTICES.txt", "LICENSE.fusejs.txt"].every(
+      (name) => exists(`${dir}/runtime/${name}`),
+    ),
     "run: pnpm run build:mcp",
   );
 
@@ -227,7 +228,7 @@ for (const dir of pluginDirs) {
     const claudeMcp = readJSON(`${dir}/.mcp.json`);
     test(
       "Claude MCP maps namespace configuration into the runtime environment",
-      claudeMcp?.mcpServers?.stuffbucket?.env?.STUFFBUCKET_NAMESPACES ===
+      claudeMcp?.mcpServers?.skills?.env?.STUFFBUCKET_NAMESPACES ===
         "${user_config.namespaces}",
       "STUFFBUCKET_NAMESPACES must reference user_config.namespaces",
     );
@@ -488,6 +489,31 @@ console.log("\n9. Plugin and catalog names match the expected contract");
       !current.includes("example-skill"),
     `index has ${current.length}, fixture has ${fixture.length}`,
   );
+}
+
+// ──────────────────────────────────────────────
+// 10. Mode command
+// ──────────────────────────────────────────────
+console.log("\n10. The mode command ships for both hosts");
+{
+  // Claude Code reads commands/ and Copilot CLI reads com.github.copilot/commands/. The session
+  // hook applies the switch from the raw prompt text on both hosts; the command file only gives
+  // the agent its acknowledgement and the user a discoverable entry.
+  const claudeCommand = path.join(ROOT, "plugins", "stuffbucket", "commands", "mode.md");
+  const copilotCommand = path.join(ROOT, "plugins", "stuffbucket", "com.github.copilot", "commands", "mode.md");
+  test("Claude ships commands/mode.md", fs.existsSync(claudeCommand));
+  test("Copilot ships com.github.copilot/commands/mode.md", fs.existsSync(copilotCommand));
+  if (fs.existsSync(claudeCommand) && fs.existsSync(copilotCommand)) {
+    const text = fs.readFileSync(claudeCommand, "utf8");
+    test("both hosts ship the same mode command", text === fs.readFileSync(copilotCommand, "utf8"));
+    const modes = ((readJSON("plugins/stuffbucket/router/index.json") || {}).modes || []).map((mode) => mode.id);
+    const hint = /^argument-hint:\s*"\[([^\]]*)\]"\s*$/m.exec(text)?.[1] || "";
+    test(
+      "the command's argument hint lists every indexed mode and off",
+      modes.length > 0 && JSON.stringify(hint.split("|")) === JSON.stringify([...modes.slice().sort(), "off"]),
+      `hint ${hint}; modes ${modes.join(",")}`,
+    );
+  }
 }
 
 // ──────────────────────────────────────────────

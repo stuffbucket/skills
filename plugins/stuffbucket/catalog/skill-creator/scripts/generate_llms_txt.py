@@ -6,7 +6,8 @@ Usage:
     generate_llms_txt.py [--check] [--stdout]
 
 Reads llms.tmpl.txt and fills {{PLACEHOLDER}} markers with data probed
-from SKILL.md frontmatter, script docstrings, .mcp.json, and mcp-server.js.
+from SKILL.md frontmatter, script docstrings, .mcp.json, and the MCP server's
+tool definitions (server/internal/router/tools.json).
 
 Generation reads committed files only. It imports nothing outside the
 standard library and spawns no process (no validator, linter, or node), so
@@ -142,96 +143,36 @@ def probe_scripts(root):
     return scripts
 
 
-def _extract_quoted(prefix, text):
-    """Search for prefix followed by a quoted string, return the content."""
-    for q, end_q in [('"', '"'), ("'", "'")]:
-        m = re.search(prefix + r'\s*\n?\s*' + q + r'([^' + end_q + r']*)' + q, text)
-        if m:
-            return m.group(1)
-    return ''
-
-
 def probe_mcp(root):
-    """Parse MCP server config and tool definitions from mcp-server.js."""
+    """Read the MCP server config and the server's static tool definitions."""
     mcp_path = root / 'plugins' / 'stuffbucket' / '.mcp.json'
     if not mcp_path.is_file():
         return []
-    config = json.loads(mcp_path.read_text())
-    servers = config.get('mcpServers', {})
+    tools_path = root / 'server' / 'internal' / 'router' / 'tools.json'
+    definitions = json.loads(tools_path.read_text()) if tools_path.is_file() else []
     results = []
-    for server_name, server_config in servers.items():
-        command = server_config.get('command', '')
-        args = server_config.get('args', [])
-        cmd_line = ' '.join([command] + args)
+    for server_name, server_config in json.loads(mcp_path.read_text()).get('mcpServers', {}).items():
         tools = []
-        # Resolve the JS file that defines the tools.
-        # Try args as a local path first; fall back to Stuffbucket's
-        # non-native router implementation.
-        js_path = None
-        if args:
-            candidate = root / args[0]
-            if candidate.is_file() and candidate.suffix == '.js':
-                js_path = candidate
-        if js_path is None and server_name == 'stuffbucket':
-            candidate = mcp_path.parent / 'router' / 'scripts' / 'mcp-server.js'
-            if candidate.is_file():
-                js_path = candidate
-        if js_path is not None:
-            js_content = js_path.read_text()
-            tools_match = re.search(
-                r'const TOOLS\s*=\s*\[(.*?)\];', js_content, re.DOTALL
-            )
-            if tools_match:
-                block = tools_match.group(1)
-                # Find tool-level names (followed by quoted value, not {)
-                name_pat = r'name:\s*(?:"([^"]+)"|\'([^\']+)\')'
-                name_positions = []
-                for m in re.finditer(name_pat, block):
-                    name = m.group(1) if m.group(1) is not None else m.group(2)
-                    name_positions.append((m.start(), name))
-                for i, (pos, tname) in enumerate(name_positions):
-                    end = (
-                        name_positions[i + 1][0]
-                        if i + 1 < len(name_positions)
-                        else len(block)
-                    )
-                    section = block[pos:end]
-                    tdesc = _extract_quoted('description:', section)
-                    inputs = []
-                    props_m = re.search(
-                        r'properties:\s*\{(.*)\}', section, re.DOTALL
-                    )
-                    if props_m:
-                        prop_pat = (
-                            r'(\w+):\s*\{[^}]*?'
-                            r'type:\s*(?:"(\w+)"|\'(\w+)\')[^}]*?'
-                            r'description:\s*\n?\s*'
-                            r'(?:"([^"]*)"|\'([^\']*)\')'
-                        )
-                        for pm in re.finditer(prop_pat, props_m.group(1)):
-                            inputs.append({
-                                'name': pm.group(1),
-                                'type': pm.group(2) or pm.group(3),
-                                'description': pm.group(4) if pm.group(4) is not None else pm.group(5),
-                            })
-                    req_m = re.search(r"required:\s*\[([^\]]*)\]", section)
-                    required = []
-                    if req_m:
-                        required = [
-                            r.strip().strip("'\"")
-                            for r in req_m.group(1).split(',')
-                            if r.strip()
-                        ]
-                    for inp in inputs:
-                        inp['required'] = inp['name'] in required
-                    tools.append({
-                        'name': tname,
-                        'description': tdesc,
-                        'inputs': inputs,
-                    })
+        if server_name == 'skills':
+            for definition in definitions:
+                schema = definition.get('inputSchema', {})
+                required = set(schema.get('required', []))
+                tools.append({
+                    'name': definition['name'],
+                    'description': definition.get('description', ''),
+                    'inputs': [
+                        {
+                            'name': name,
+                            'type': prop.get('type', ''),
+                            'description': prop.get('description', ''),
+                            'required': name in required,
+                        }
+                        for name, prop in schema.get('properties', {}).items()
+                    ],
+                })
         results.append({
             'server': server_name,
-            'command': cmd_line,
+            'command': ' '.join([server_config.get('command', '')] + server_config.get('args', [])),
             'tools': tools,
         })
     return results
@@ -243,13 +184,15 @@ def probe_structure(root):
         ('plugins/<plugin>/catalog/<skill>/SKILL.md',
          'configurable skill definitions (YAML frontmatter + markdown)'),
         ('plugins/stuffbucket/router/',
-         'non-native MCP catalog router implementation and generated indexes'),
+         'generated skill indexes and the index builder'),
+        ('server/',
+         'Go source of the MCP skill-router server (official MCP Go SDK)'),
         ('plugins/<plugin>/.mcp.json',
          'Claude plugin MCP server config (launches the bundled runtime)'),
         ('plugins/<plugin>/mcp.json',
          'Agent Plugins 1.0 MCP server config (Copilot)'),
-        ('plugins/stuffbucket/runtime/stuffbucket-mcp.cjs',
-         'committed, self-contained MCP server bundle (rebuilt by pnpm run build:mcp)'),
+        ('plugins/stuffbucket/runtime/',
+         'committed MCP server binaries per platform plus sh and PowerShell launchers (rebuilt by pnpm run build:mcp)'),
         ('.mcp.json',
          'local-development MCP config (root-level MCP discovery)'),
         ('.vscode/mcp.json',

@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "type": "command",
+        "bash": "\"$STUFFBUCKET_PLUGIN_ROOT/runtime/stuffbucket-mcp\" hook session-start --host copilot --root \"$STUFFBUCKET_PLUGIN_ROOT\" --host-pid \"$PPID\"",
+        "powershell": "$ErrorActionPreference = 'Stop'; & (Join-Path $env:STUFFBUCKET_PLUGIN_ROOT 'runtime/stuffbucket-mcp.ps1') hook session-start --host copilot --root $env:STUFFBUCKET_PLUGIN_ROOT --host-pid ((Get-CimInstance Win32_Process -Filter \"ProcessId=$PID\").ParentProcessId); exit $LASTEXITCODE",
+        "env": {
+          "STUFFBUCKET_PLUGIN_ROOT": "${PLUGIN_ROOT}"
+        },
+        "timeoutSec": 10
+      }
+    ],
+    "userPromptTransformed": [
+      {
+        "type": "command",
+        "bash": "\"$STUFFBUCKET_PLUGIN_ROOT/runtime/stuffbucket-mcp\" hook prompt --host copilot --root \"$STUFFBUCKET_PLUGIN_ROOT\"",
+        "powershell": "$ErrorActionPreference = 'Stop'; & (Join-Path $env:STUFFBUCKET_PLUGIN_ROOT 'runtime/stuffbucket-mcp.ps1') hook prompt --host copilot --root $env:STUFFBUCKET_PLUGIN_ROOT; exit $LASTEXITCODE",
+        "env": {
+          "STUFFBUCKET_PLUGIN_ROOT": "${PLUGIN_ROOT}"
+        },
+        "timeoutSec": 10
+      }
+    ],
+    "preToolUse": [
+      {
+        "type": "command",
+        "bash": "\"$STUFFBUCKET_PLUGIN_ROOT/runtime/stuffbucket-mcp\" hook pre-tool --host copilot --root \"$STUFFBUCKET_PLUGIN_ROOT\"",
+        "powershell": "$ErrorActionPreference = 'Stop'; & (Join-Path $env:STUFFBUCKET_PLUGIN_ROOT 'runtime/stuffbucket-mcp.ps1') hook pre-tool --host copilot --root $env:STUFFBUCKET_PLUGIN_ROOT; exit $LASTEXITCODE",
+        "env": {
+          "STUFFBUCKET_PLUGIN_ROOT": "${PLUGIN_ROOT}"
+        },
+        "timeoutSec": 10
+      }
+    ],
+    "subagentStart": [
+      {
+        "type": "command",
+        "bash": "\"$STUFFBUCKET_PLUGIN_ROOT/runtime/stuffbucket-mcp\" hook subagent-start --host copilot --root \"$STUFFBUCKET_PLUGIN_ROOT\"",
+        "powershell": "$ErrorActionPreference = 'Stop'; & (Join-Path $env:STUFFBUCKET_PLUGIN_ROOT 'runtime/stuffbucket-mcp.ps1') hook subagent-start --host copilot --root $env:STUFFBUCKET_PLUGIN_ROOT; exit $LASTEXITCODE",
+        "env": {
+          "STUFFBUCKET_PLUGIN_ROOT": "${PLUGIN_ROOT}"
+        },
+        "timeoutSec": 10
+      }
+    ],
+    "sessionEnd": [
+      {
+        "type": "command",
+        "bash": "\"$STUFFBUCKET_PLUGIN_ROOT/runtime/stuffbucket-mcp\" hook session-end --host copilot --root \"$STUFFBUCKET_PLUGIN_ROOT\" --host-pid \"$PPID\"",
+        "powershell": "$ErrorActionPreference = 'Stop'; & (Join-Path $env:STUFFBUCKET_PLUGIN_ROOT 'runtime/stuffbucket-mcp.ps1') hook session-end --host copilot --root $env:STUFFBUCKET_PLUGIN_ROOT --host-pid ((Get-CimInstance Win32_Process -Filter \"ProcessId=$PID\").ParentProcessId); exit $LASTEXITCODE",
+        "env": {
+          "STUFFBUCKET_PLUGIN_ROOT": "${PLUGIN_ROOT}"
+        },
+        "timeoutSec": 10
+      }
+    ]
+  }
+}

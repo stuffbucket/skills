@@ -1,0 +1,985 @@
+{"id":"protocol.initialize.001","env":{},"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"stuffbucket-golden","version":"1.0.0"}}}
+{"id":"protocol.tools-list.001","env":{},"method":"tools/list","params":{}}
+{"id":"protocol.ping.001","env":{},"method":"ping","params":{}}
+{"id":"protocol.unknown-method.001","env":{},"method":"foo/bar","params":{}}
+{"id":"protocol.unknown-method.002","env":{},"method":"resources/list","params":{}}
+{"id":"protocol.unknown-method.003","env":{},"method":"prompts/list","params":{}}
+{"id":"protocol.unknown-tool.001","env":{},"method":"tools/call","params":{"name":"nope","arguments":{}}}
+{"id":"protocol.unknown-tool.002","env":{},"method":"tools/call","params":{"name":"LIST_SKILLS","arguments":{"query":"git"}}}
+{"id":"protocol.unknown-tool.003","env":{},"method":"tools/call","params":{"arguments":{}}}
+{"id":"protocol.tool-arguments.001","env":{},"method":"tools/call","params":{"name":"list_skills"}}
+{"id":"protocol.tool-arguments.002","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":null}}
+{"id":"list.browse.001","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{}}}
+{"id":"list.exact.001","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"azure-cli-setup"}}}
+{"id":"list.exact.002","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"boundary"}}}
+{"id":"list.exact.003","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"boundary-domain-closure"}}}
+{"id":"list.exact.004","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"boundary-drift-detection"}}}
+{"id":"list.exact.005","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"boundary-generation-control"}}}
+{"id":"list.exact.006","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"boundary-noise-model"}}}
+{"id":"list.exact.007","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"boundary-scope-escape"}}}
+{"id":"list.exact.008","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"boundary-seed-encoding"}}}
+{"id":"list.exact.009","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"code-analysis-skill"}}}
+{"id":"list.exact.010","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"code-review-cycle"}}}
+{"id":"list.exact.011","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"colima-docker-setup"}}}
+{"id":"list.exact.012","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design"}}}
+{"id":"list.exact.013","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-adapt"}}}
+{"id":"list.exact.014","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-animate"}}}
+{"id":"list.exact.015","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-arrange"}}}
+{"id":"list.exact.016","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-audit"}}}
+{"id":"list.exact.017","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-bolder"}}}
+{"id":"list.exact.018","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-check"}}}
+{"id":"list.exact.019","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-clarify"}}}
+{"id":"list.exact.020","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-colorize"}}}
+{"id":"list.exact.021","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-conform"}}}
+{"id":"list.exact.022","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-context"}}}
+{"id":"list.exact.023","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-critique"}}}
+{"id":"list.exact.024","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-delight"}}}
+{"id":"list.exact.025","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-distill"}}}
+{"id":"list.exact.026","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-extract"}}}
+{"id":"list.exact.027","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-frontend"}}}
+{"id":"list.exact.028","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-harden"}}}
+{"id":"list.exact.029","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-normalize"}}}
+{"id":"list.exact.030","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-onboard"}}}
+{"id":"list.exact.031","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-optimize"}}}
+{"id":"list.exact.032","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-overdrive"}}}
+{"id":"list.exact.033","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-polish"}}}
+{"id":"list.exact.034","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-quieter"}}}
+{"id":"list.exact.035","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-taste"}}}
+{"id":"list.exact.036","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-typeset"}}}
+{"id":"list.exact.037","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-typography-rules"}}}
+{"id":"list.exact.038","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"figma-make-to-vite"}}}
+{"id":"list.exact.039","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"file-management-skill"}}}
+{"id":"list.exact.040","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"ghostty-config"}}}
+{"id":"list.exact.041","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"git-workflow-skill"}}}
+{"id":"list.exact.042","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"noodle"}}}
+{"id":"list.exact.043","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"noodle-adversarial-review"}}}
+{"id":"list.exact.044","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"noodle-brain"}}}
+{"id":"list.exact.045","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"noodle-codex"}}}
+{"id":"list.exact.046","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"noodle-commit"}}}
+{"id":"list.exact.047","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"noodle-debugging"}}}
+{"id":"list.exact.048","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"noodle-execute"}}}
+{"id":"list.exact.049","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"noodle-find-skills"}}}
+{"id":"list.exact.050","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"noodle-meditate"}}}
+{"id":"list.exact.051","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"noodle-oops"}}}
+{"id":"list.exact.052","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"noodle-plan"}}}
+{"id":"list.exact.053","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"noodle-quality"}}}
+{"id":"list.exact.054","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"noodle-refine"}}}
+{"id":"list.exact.055","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"noodle-reflect"}}}
+{"id":"list.exact.056","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"noodle-review"}}}
+{"id":"list.exact.057","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"noodle-ruminate"}}}
+{"id":"list.exact.058","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"noodle-schedule"}}}
+{"id":"list.exact.059","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"noodle-testing"}}}
+{"id":"list.exact.060","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"noodle-todo"}}}
+{"id":"list.exact.061","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"noodle-unslop"}}}
+{"id":"list.exact.062","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"noodle-worktree"}}}
+{"id":"list.exact.063","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"npm-trusted-publishing"}}}
+{"id":"list.exact.064","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"pages"}}}
+{"id":"list.exact.065","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"pages-build-vite"}}}
+{"id":"list.exact.066","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"pages-commit-vite"}}}
+{"id":"list.exact.067","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"pages-prepare-vite"}}}
+{"id":"list.exact.068","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"pages-publish-vite"}}}
+{"id":"list.exact.069","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"pages-push-vite"}}}
+{"id":"list.exact.070","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto-authoring-a-skill"}}}
+{"id":"list.exact.071","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto-autonomous-run"}}}
+{"id":"list.exact.072","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto-autopilot-full"}}}
+{"id":"list.exact.073","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto-autopilot-stack"}}}
+{"id":"list.exact.074","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto-babysit"}}}
+{"id":"list.exact.075","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto-bug-fix"}}}
+{"id":"list.exact.076","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto-eval"}}}
+{"id":"list.exact.077","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto-feature"}}}
+{"id":"list.exact.078","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto-hillclimb"}}}
+{"id":"list.exact.079","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto-investigation"}}}
+{"id":"list.exact.080","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto-mode"}}}
+{"id":"list.exact.081","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto-multi-phase-plan"}}}
+{"id":"list.exact.082","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto-opening-a-pr"}}}
+{"id":"list.exact.083","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto-pause-safely"}}}
+{"id":"list.exact.084","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto-perf-issue"}}}
+{"id":"list.exact.085","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto-prototype"}}}
+{"id":"list.exact.086","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto-refactoring"}}}
+{"id":"list.exact.087","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto-runtime-forensics"}}}
+{"id":"list.exact.088","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto-session-pickup"}}}
+{"id":"list.exact.089","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto-shipping"}}}
+{"id":"list.exact.090","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto-trace-forensics"}}}
+{"id":"list.exact.091","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto-visual-parity"}}}
+{"id":"list.exact.092","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto-worktree-cleanup"}}}
+{"id":"list.exact.093","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"react"}}}
+{"id":"list.exact.094","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"react-best-practices"}}}
+{"id":"list.exact.095","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"react-composition"}}}
+{"id":"list.exact.096","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"skill-creator"}}}
+{"id":"list.exact.097","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"skill-eval-loop"}}}
+{"id":"list.exact.098","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri"}}}
+{"id":"list.exact.099","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-architecture"}}}
+{"id":"list.exact.100","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-architecture-ipc-internals"}}}
+{"id":"list.exact.101","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-architecture-isolation-pattern"}}}
+{"id":"list.exact.102","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-architecture-size-optimization"}}}
+{"id":"list.exact.103","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-bundling"}}}
+{"id":"list.exact.104","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-bundling-github-actions"}}}
+{"id":"list.exact.105","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-bundling-linux-packaging"}}}
+{"id":"list.exact.106","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-bundling-macos-signing"}}}
+{"id":"list.exact.107","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-bundling-mobile-stores"}}}
+{"id":"list.exact.108","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-bundling-windows-signing"}}}
+{"id":"list.exact.109","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-commands"}}}
+{"id":"list.exact.110","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-commands-async-patterns"}}}
+{"id":"list.exact.111","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-commands-error-handling"}}}
+{"id":"list.exact.112","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-commands-state-injection"}}}
+{"id":"list.exact.113","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-debug-test"}}}
+{"id":"list.exact.114","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-debug-test-devtools-production"}}}
+{"id":"list.exact.115","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-debug-test-mock-ipc"}}}
+{"id":"list.exact.116","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-debug-test-webdriver-e2e"}}}
+{"id":"list.exact.117","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-events"}}}
+{"id":"list.exact.118","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-events-channels-streaming"}}}
+{"id":"list.exact.119","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-events-targeted-emit"}}}
+{"id":"list.exact.120","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-plugin-dev"}}}
+{"id":"list.exact.121","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-plugin-dev-guest-js"}}}
+{"id":"list.exact.122","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-plugin-dev-mobile-bridges"}}}
+{"id":"list.exact.123","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-plugin-dev-permissions-manifest"}}}
+{"id":"list.exact.124","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-plugins"}}}
+{"id":"list.exact.125","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-plugins-deep-link"}}}
+{"id":"list.exact.126","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-plugins-dialog"}}}
+{"id":"list.exact.127","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-plugins-fs"}}}
+{"id":"list.exact.128","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-plugins-http"}}}
+{"id":"list.exact.129","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-plugins-notification"}}}
+{"id":"list.exact.130","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-plugins-shell"}}}
+{"id":"list.exact.131","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-plugins-sql"}}}
+{"id":"list.exact.132","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-plugins-store"}}}
+{"id":"list.exact.133","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-security"}}}
+{"id":"list.exact.134","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-security-asset-protocol"}}}
+{"id":"list.exact.135","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-security-capabilities-authoring"}}}
+{"id":"list.exact.136","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-security-csp"}}}
+{"id":"list.exact.137","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-security-scopes"}}}
+{"id":"list.exact.138","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-setup"}}}
+{"id":"list.exact.139","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-setup-prerequisites"}}}
+{"id":"list.exact.140","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-setup-scaffolding"}}}
+{"id":"list.exact.141","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-setup-v1v2"}}}
+{"id":"list.exact.142","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-setup-vite"}}}
+{"id":"list.exact.143","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-sidecar"}}}
+{"id":"list.exact.144","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-sidecar-lifecycle"}}}
+{"id":"list.exact.145","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-sidecar-node-sidecar"}}}
+{"id":"list.exact.146","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-sidecar-target-triples"}}}
+{"id":"list.exact.147","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-tray-menu"}}}
+{"id":"list.exact.148","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-tray-menu-bar-app"}}}
+{"id":"list.exact.149","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-tray-menu-context-menus"}}}
+{"id":"list.exact.150","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-tray-menu-dynamic-updates"}}}
+{"id":"list.exact.151","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-updater"}}}
+{"id":"list.exact.152","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-updater-github-releases"}}}
+{"id":"list.exact.153","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-updater-install-flow"}}}
+{"id":"list.exact.154","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-updater-signing-keys"}}}
+{"id":"list.exact.155","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-windows"}}}
+{"id":"list.exact.156","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-windows-custom-titlebar"}}}
+{"id":"list.exact.157","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-windows-multi-window"}}}
+{"id":"list.exact.158","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-windows-splashscreen"}}}
+{"id":"list.exact.159","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-windows-transparency-vibrancy"}}}
+{"id":"list.exact.160","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"testing-skill"}}}
+{"id":"list.exact.161","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"general/azure-cli-setup"}}}
+{"id":"list.exact.162","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design/design-bolder"}}}
+{"id":"list.exact.163","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design/design-polish"}}}
+{"id":"list.exact.164","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"general/noodle-find-skills"}}}
+{"id":"list.exact.165","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"pages/pages-build-vite"}}}
+{"id":"list.exact.166","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"general/poteto-multi-phase-plan"}}}
+{"id":"list.exact.167","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"skills/skill-eval-loop"}}}
+{"id":"list.exact.168","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri/tauri-debug-test"}}}
+{"id":"list.exact.169","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri/tauri-plugins-notification"}}}
+{"id":"list.exact.170","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri/tauri-sidecar-node-sidecar"}}}
+{"id":"list.case.001","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"AZURE-CLI-SETUP"}}}
+{"id":"list.case.002","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"DESIGN-ADAPT"}}}
+{"id":"list.case.003","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"DESIGN-DISTILL"}}}
+{"id":"list.case.004","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"DESIGN-TYPOGRAPHY-RULES"}}}
+{"id":"list.case.005","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"NOODLE-FIND-SKILLS"}}}
+{"id":"list.case.006","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"NOODLE-UNSLOP"}}}
+{"id":"list.case.007","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"POTETO-AUTOPILOT-STACK"}}}
+{"id":"list.case.008","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"POTETO-PROTOTYPE"}}}
+{"id":"list.case.009","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"SKILL-EVAL-LOOP"}}}
+{"id":"list.case.010","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"TAURI-COMMANDS"}}}
+{"id":"list.case.011","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"TAURI-PLUGIN-DEV-GUEST-JS"}}}
+{"id":"list.case.012","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"TAURI-SECURITY"}}}
+{"id":"list.case.013","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"TAURI-SIDECAR-NODE-SIDECAR"}}}
+{"id":"list.case.014","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"TAURI-WINDOWS-MULTI-WINDOW"}}}
+{"id":"list.fragment.001","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"cli-setup"}}}
+{"id":"list.fragment.002","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"generation-control"}}}
+{"id":"list.fragment.003","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"analysis-skill"}}}
+{"id":"list.fragment.004","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"adapt"}}}
+{"id":"list.fragment.005","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"bolder"}}}
+{"id":"list.fragment.006","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"conform"}}}
+{"id":"list.fragment.007","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"distill"}}}
+{"id":"list.fragment.008","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"normalize"}}}
+{"id":"list.fragment.009","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"polish"}}}
+{"id":"list.fragment.010","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"typography-rules"}}}
+{"id":"list.fragment.011","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"workflow-skill"}}}
+{"id":"list.fragment.012","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"codex"}}}
+{"id":"list.fragment.013","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"find-skills"}}}
+{"id":"list.fragment.014","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"quality"}}}
+{"id":"list.fragment.015","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"ruminate"}}}
+{"id":"list.fragment.016","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"unslop"}}}
+{"id":"list.fragment.017","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"build-vite"}}}
+{"id":"list.fragment.018","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"push-vite"}}}
+{"id":"list.fragment.019","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"autopilot-stack"}}}
+{"id":"list.fragment.020","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"feature"}}}
+{"id":"list.fragment.021","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"multi-phase-plan"}}}
+{"id":"list.fragment.022","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"prototype"}}}
+{"id":"list.fragment.023","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"shipping"}}}
+{"id":"list.fragment.024","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"eval-loop"}}}
+{"id":"list.fragment.025","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"architecture-isolation-pattern"}}}
+{"id":"list.fragment.026","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"bundling-linux-packaging"}}}
+{"id":"list.fragment.027","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"commands"}}}
+{"id":"list.fragment.028","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"debug-test"}}}
+{"id":"list.fragment.029","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"events"}}}
+{"id":"list.fragment.030","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"plugin-dev-guest-js"}}}
+{"id":"list.fragment.031","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"plugins-deep-link"}}}
+{"id":"list.fragment.032","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"plugins-notification"}}}
+{"id":"list.fragment.033","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"security"}}}
+{"id":"list.fragment.034","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"security-scopes"}}}
+{"id":"list.fragment.035","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"setup-v1v2"}}}
+{"id":"list.fragment.036","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"sidecar-node-sidecar"}}}
+{"id":"list.fragment.037","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tray-menu-context-menus"}}}
+{"id":"list.fragment.038","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"updater-install-flow"}}}
+{"id":"list.fragment.039","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"windows-multi-window"}}}
+{"id":"list.fragment.040","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"splash"}}}
+{"id":"list.fragment.041","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"titleb"}}}
+{"id":"list.fragment.042","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"vibran"}}}
+{"id":"list.fragment.043","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"noti"}}}
+{"id":"list.fragment.044","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"sidec"}}}
+{"id":"list.fragment.045","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"colo"}}}
+{"id":"list.fragment.046","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"typo"}}}
+{"id":"list.fragment.047","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"unsl"}}}
+{"id":"list.fragment.048","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"rumin"}}}
+{"id":"list.fragment.049","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"worktr"}}}
+{"id":"list.fragment.050","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"hillcl"}}}
+{"id":"list.fragment.051","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"babys"}}}
+{"id":"list.fragment.052","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"isol"}}}
+{"id":"list.fragment.053","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"capab"}}}
+{"id":"list.fragment.054","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"csp"}}}
+{"id":"list.fragment.055","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"ipc"}}}
+{"id":"list.fragment.056","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"e2e"}}}
+{"id":"list.fragment.057","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"mock"}}}
+{"id":"list.fragment.058","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"sql"}}}
+{"id":"list.tag.001","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"a"}}}
+{"id":"list.tag.002","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"app"}}}
+{"id":"list.tag.003","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"authoring"}}}
+{"id":"list.tag.004","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"best"}}}
+{"id":"list.tag.005","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"build"}}}
+{"id":"list.tag.006","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"cleanup"}}}
+{"id":"list.tag.007","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"colorize"}}}
+{"id":"list.tag.008","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"context"}}}
+{"id":"list.tag.009","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"cycle"}}}
+{"id":"list.tag.010","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"detection"}}}
+{"id":"list.tag.011","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"domain"}}}
+{"id":"list.tag.012","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"error"}}}
+{"id":"list.tag.013","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"feature"}}}
+{"id":"list.tag.014","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"forensics"}}}
+{"id":"list.tag.015","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"git"}}}
+{"id":"list.tag.016","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"http"}}}
+{"id":"list.tag.017","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"isolation"}}}
+{"id":"list.tag.018","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"linux"}}}
+{"id":"list.tag.019","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"meditate"}}}
+{"id":"list.tag.020","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"model"}}}
+{"id":"list.tag.021","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"notification"}}}
+{"id":"list.tag.022","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"optimize"}}}
+{"id":"list.tag.023","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"patterns"}}}
+{"id":"list.tag.024","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"plan"}}}
+{"id":"list.tag.025","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"practices"}}}
+{"id":"list.tag.026","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"publish"}}}
+{"id":"list.tag.027","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"refactoring"}}}
+{"id":"list.tag.028","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"ruminate"}}}
+{"id":"list.tag.029","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"scope"}}}
+{"id":"list.tag.030","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"shell"}}}
+{"id":"list.tag.031","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"skills"}}}
+{"id":"list.tag.032","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"stores"}}}
+{"id":"list.tag.033","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"test"}}}
+{"id":"list.tag.034","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"transparency"}}}
+{"id":"list.tag.035","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"unslop"}}}
+{"id":"list.tag.036","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"vite"}}}
+{"id":"list.phrase.001","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"configure Azure CLI on macOS for"}}}
+{"id":"list.phrase.002","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"e Azure CLI on macOS for local developme"}}}
+{"id":"list.phrase.003","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"for analyzing code quality, identifying patterns,"}}}
+{"id":"list.phrase.004","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"g code quality, identifying patterns, an"}}}
+{"id":"list.phrase.005","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"safe or boring designs by identifying"}}}
+{"id":"list.phrase.006","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"ify safe or boring designs by identifyin"}}}
+{"id":"list.phrase.007","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"to their essence by removing unnecessary"}}}
+{"id":"list.phrase.008","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"ir essence by removing unnecessary compl"}}}
+{"id":"list.phrase.009","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"final quality pass fixing alignment, spacing,"}}}
+{"id":"list.phrase.010","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"ity pass fixing alignment, spacing, cons"}}}
+{"id":"list.phrase.011","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"and workflows. Use when committing, branching,"}}}
+{"id":"list.phrase.012","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"orkflows. Use when committing, branching"}}}
+{"id":"list.phrase.013","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"a task may benefit from a"}}}
+{"id":"list.phrase.014","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"benefit from a specialized Agent Skill, "}}}
+{"id":"list.phrase.015","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"the user asks to mine authorized"}}}
+{"id":"list.phrase.016","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"ks to mine authorized project conversati"}}}
+{"id":"list.phrase.017","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"the Vite project and verifies the"}}}
+{"id":"list.phrase.018","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"ite project and verifies the dist/ outpu"}}}
+{"id":"list.phrase.019","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"after poteto-mode routes creation and verification"}}}
+{"id":"list.phrase.020","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"o-mode routes creation and verification "}}}
+{"id":"list.phrase.021","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"after poteto-mode routes a plan-only request"}}}
+{"id":"list.phrase.022","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"o-mode routes a plan-only request for ph"}}}
+{"id":"list.phrase.023","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"after poteto-mode routes authorized pull-request landing,"}}}
+{"id":"list.phrase.024","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"o-mode routes authorized pull-request la"}}}
+{"id":"list.phrase.025","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"observe-analyze-iterate loop on promptfoo evals for"}}}
+{"id":"list.phrase.026","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"yze-iterate loop on promptfoo evals for "}}}
+{"id":"list.phrase.027","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"packaging a Tauri v2 app for"}}}
+{"id":"list.phrase.028","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":" Tauri v2 app for Linux distribution — c"}}}
+{"id":"list.phrase.029","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"debugging or testing a Tauri v2"}}}
+{"id":"list.phrase.030","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"r testing a Tauri v2 app — enabling devt"}}}
+{"id":"list.phrase.031","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"authoring the npm-package half of a"}}}
+{"id":"list.phrase.032","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"he npm-package half of a Tauri v2 plugin"}}}
+{"id":"list.phrase.033","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"sending native OS notifications from a"}}}
+{"id":"list.phrase.034","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"ive OS notifications from a Tauri v2 app"}}}
+{"id":"list.phrase.035","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"scoping Tauri v2 plugin permissions —"}}}
+{"id":"list.phrase.036","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"ri v2 plugin permissions — writing objec"}}}
+{"id":"list.phrase.037","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"embedding a Node.js, Bun, or Deno"}}}
+{"id":"list.phrase.038","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":" Node.js, Bun, or Deno program as a side"}}}
+{"id":"list.phrase.039","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"wiring the Tauri v2 updater's check"}}}
+{"id":"list.phrase.040","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"Tauri v2 updater's check / download / in"}}}
+{"id":"list.stem.001","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"signing"}}}
+{"id":"list.stem.002","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"signed"}}}
+{"id":"list.stem.003","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"sign"}}}
+{"id":"list.stem.004","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"signs"}}}
+{"id":"list.stem.005","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"signature"}}}
+{"id":"list.stem.006","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"signatures"}}}
+{"id":"list.stem.007","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"refactoring"}}}
+{"id":"list.stem.008","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"refactored"}}}
+{"id":"list.stem.009","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"refactor"}}}
+{"id":"list.stem.010","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"refactors"}}}
+{"id":"list.stem.011","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"publishing"}}}
+{"id":"list.stem.012","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"published"}}}
+{"id":"list.stem.013","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"publish"}}}
+{"id":"list.stem.014","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"publisher"}}}
+{"id":"list.stem.015","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"testing"}}}
+{"id":"list.stem.016","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tested"}}}
+{"id":"list.stem.017","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tests"}}}
+{"id":"list.stem.018","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"test"}}}
+{"id":"list.stem.019","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"debugging"}}}
+{"id":"list.stem.020","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"debugged"}}}
+{"id":"list.stem.021","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"debug"}}}
+{"id":"list.stem.022","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"bundling"}}}
+{"id":"list.stem.023","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"bundled"}}}
+{"id":"list.stem.024","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"bundles"}}}
+{"id":"list.stem.025","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"bundle"}}}
+{"id":"list.stem.026","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"notifications"}}}
+{"id":"list.stem.027","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"notifying"}}}
+{"id":"list.stem.028","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"notification"}}}
+{"id":"list.stem.029","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"animations"}}}
+{"id":"list.stem.030","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"animating"}}}
+{"id":"list.stem.031","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"animated"}}}
+{"id":"list.stem.032","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"optimization"}}}
+{"id":"list.stem.033","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"optimizing"}}}
+{"id":"list.stem.034","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"optimized"}}}
+{"id":"list.stem.035","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"optimizes"}}}
+{"id":"list.stem.036","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"commits"}}}
+{"id":"list.stem.037","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"committing"}}}
+{"id":"list.stem.038","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"committed"}}}
+{"id":"list.stem.039","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"reviewing"}}}
+{"id":"list.stem.040","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"reviewed"}}}
+{"id":"list.stem.041","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"reviews"}}}
+{"id":"list.stem.042","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"capabilities"}}}
+{"id":"list.stem.043","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"permissions"}}}
+{"id":"list.stem.044","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"permissioned"}}}
+{"id":"list.stem.045","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"scheduling"}}}
+{"id":"list.stem.046","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"scheduled"}}}
+{"id":"list.stem.047","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"streams"}}}
+{"id":"list.stem.048","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"streaming"}}}
+{"id":"list.stem.049","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"streamed"}}}
+{"id":"list.stem.050","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"updates"}}}
+{"id":"list.stem.051","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"updating"}}}
+{"id":"list.stem.052","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"updater"}}}
+{"id":"list.stem.053","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"installation"}}}
+{"id":"list.stem.054","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"installing"}}}
+{"id":"list.stem.055","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"installed"}}}
+{"id":"list.stem.056","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"configuration"}}}
+{"id":"list.stem.057","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"configuring"}}}
+{"id":"list.stem.058","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"configured"}}}
+{"id":"list.stem.059","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"relational"}}}
+{"id":"list.stem.060","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"conditional"}}}
+{"id":"list.stem.061","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"readiness"}}}
+{"id":"list.stem.062","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"dependencies"}}}
+{"id":"list.stem.063","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"typesetting"}}}
+{"id":"list.stem.064","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"colorizing"}}}
+{"id":"list.stem.065","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"harmonizing"}}}
+{"id":"list.stem.066","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"visualization"}}}
+{"id":"list.typo.001","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"taurii"}}}
+{"id":"list.typo.002","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tuari"}}}
+{"id":"list.typo.003","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tarui windows"}}}
+{"id":"list.typo.004","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"splashscren"}}}
+{"id":"list.typo.005","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"splsh screen"}}}
+{"id":"list.typo.006","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"refactr"}}}
+{"id":"list.typo.007","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"colima doker"}}}
+{"id":"list.typo.008","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"docekr"}}}
+{"id":"list.typo.009","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"gti workflow"}}}
+{"id":"list.typo.010","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"comit message"}}}
+{"id":"list.typo.011","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"notarise"}}}
+{"id":"list.typo.012","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"notarize"}}}
+{"id":"list.typo.013","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"typografy"}}}
+{"id":"list.typo.014","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"colourize"}}}
+{"id":"list.typo.015","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"colorise"}}}
+{"id":"list.typo.016","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"accesibility"}}}
+{"id":"list.typo.017","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"perfomance"}}}
+{"id":"list.typo.018","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"javscript"}}}
+{"id":"list.typo.019","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"sidcar"}}}
+{"id":"list.typo.020","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"updatr"}}}
+{"id":"list.typo.021","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"webdriverio"}}}
+{"id":"list.typo.022","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"playwrite"}}}
+{"id":"list.typo.023","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"sqlite3"}}}
+{"id":"list.typo.024","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"postgress"}}}
+{"id":"list.typo.025","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"trey menu"}}}
+{"id":"list.typo.026","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"vibrancey"}}}
+{"id":"list.typo.027","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"transparancy"}}}
+{"id":"list.typo.028","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"deeplink"}}}
+{"id":"list.typo.029","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"dep link"}}}
+{"id":"list.typo.030","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"ghosty"}}}
+{"id":"list.typo.031","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"boundary-niose-model"}}}
+{"id":"list.typo.032","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"boundary-nise-model"}}}
+{"id":"list.typo.033","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"designa-udit"}}}
+{"id":"list.typo.034","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"designaudit"}}}
+{"id":"list.typo.035","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-xetract"}}}
+{"id":"list.typo.036","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-xtract"}}}
+{"id":"list.typo.037","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-ytpeset"}}}
+{"id":"list.typo.038","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design-ypeset"}}}
+{"id":"list.typo.039","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"noodlec-ommit"}}}
+{"id":"list.typo.040","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"noodlecommit"}}}
+{"id":"list.typo.041","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"noodler-eview"}}}
+{"id":"list.typo.042","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"noodlereview"}}}
+{"id":"list.typo.043","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"pages-commit-vite"}}}
+{"id":"list.typo.044","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"pages-comit-vite"}}}
+{"id":"list.typo.045","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"potet-oeval"}}}
+{"id":"list.typo.046","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"potet-eval"}}}
+{"id":"list.typo.047","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto-reafctoring"}}}
+{"id":"list.typo.048","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto-reactoring"}}}
+{"id":"list.typo.049","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"skill-rceator"}}}
+{"id":"list.typo.050","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"skill-reator"}}}
+{"id":"list.typo.051","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-bundlingm-acos-signing"}}}
+{"id":"list.typo.052","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-bundlingmacos-signing"}}}
+{"id":"list.typo.053","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-debug-tes-twebdriver-e2e"}}}
+{"id":"list.typo.054","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-debug-tes-webdriver-e2e"}}}
+{"id":"list.typo.055","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-plugnis-dialog"}}}
+{"id":"list.typo.056","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-plugns-dialog"}}}
+{"id":"list.typo.057","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-secruity-csp"}}}
+{"id":"list.typo.058","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-secrity-csp"}}}
+{"id":"list.typo.059","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-sidecar-atrget-triples"}}}
+{"id":"list.typo.060","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-sidecar-arget-triples"}}}
+{"id":"list.typo.061","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-windows-ucstom-titlebar"}}}
+{"id":"list.typo.062","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-windows-ustom-titlebar"}}}
+{"id":"list.natural.001","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"how do I sign and notarize my macOS desktop app for distribution"}}}
+{"id":"list.natural.002","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"Fix a failing unit test in a small JavaScript function"}}}
+{"id":"list.natural.003","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"add a splash screen while my tauri app loads its backend"}}}
+{"id":"list.natural.004","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"publish a vite site to github pages with a custom domain"}}}
+{"id":"list.natural.005","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"my react components re-render too often and feel slow"}}}
+{"id":"list.natural.006","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"set up docker on an apple silicon mac without docker desktop"}}}
+{"id":"list.natural.007","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"write a conventional commit message for these staged changes"}}}
+{"id":"list.natural.008","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"review this pull request for correctness bugs and style issues"}}}
+{"id":"list.natural.009","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"make the interface feel calmer and less visually noisy please"}}}
+{"id":"list.natural.010","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"choose a font pairing and type scale for a documentation site"}}}
+{"id":"list.natural.011","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"stream progress events from rust to the frontend in real time"}}}
+{"id":"list.natural.012","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"handle errors from tauri commands as typed discriminated unions"}}}
+{"id":"list.natural.013","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"bundle a node.js sidecar binary with my desktop application"}}}
+{"id":"list.natural.014","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"configure content security policy for a tauri webview window"}}}
+{"id":"list.natural.015","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"detect drift between the generated code and the source of truth"}}}
+{"id":"list.natural.016","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"create a new agent skill with frontmatter and validate it"}}}
+{"id":"list.natural.017","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"evaluate whether my skill triggers on the right prompts"}}}
+{"id":"list.natural.018","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"install the azure cli and log in to my subscription"}}}
+{"id":"list.natural.019","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"remove formulaic AI writing from this pull request description"}}}
+{"id":"list.natural.020","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"clean up stale git worktrees after merging the branch"}}}
+{"id":"list.natural.021","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"investigate a performance regression in production traces"}}}
+{"id":"list.natural.022","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"add a system tray icon with a context menu that updates"}}}
+{"id":"list.natural.023","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"store user settings persistently across application restarts"}}}
+{"id":"list.natural.024","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"query a sqlite database from the tauri frontend with migrations"}}}
+{"id":"list.natural.025","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"open external links and register a custom url scheme handler"}}}
+{"id":"list.natural.026","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"run end to end tests with webdriver against the built app"}}}
+{"id":"list.natural.027","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"check built HTML for accessibility and color token drift"}}}
+{"id":"list.natural.028","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"plan a multi phase refactor with verification gates between steps"}}}
+{"id":"list.natural.029","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"convert a figma make export into a vite react project"}}}
+{"id":"list.natural.030","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"what is the difference between tauri v1 and v2 configuration"}}}
+{"id":"list.natural.031","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"I want to make my app window transparent with macOS vibrancy"}}}
+{"id":"list.natural.032","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"Generate a GitHub Actions workflow that builds installers for every platform and uploads release artifacts"}}}
+{"id":"list.natural.033","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"The quick brown fox jumps over the lazy dog while the tauri updater checks github releases for signed manifests"}}}
+{"id":"list.natural.034","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"please help me ship this feature end to end including tests, docs, a pull request, and babysitting CI until it merges"}}}
+{"id":"list.natural.035","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"colors"}}}
+{"id":"list.natural.036","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"color palette contrast"}}}
+{"id":"list.natural.037","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"dark mode theme tokens"}}}
+{"id":"list.natural.038","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"onboarding first run empty states"}}}
+{"id":"list.natural.039","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"keyboard shortcuts"}}}
+{"id":"list.natural.040","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"window menu bar app"}}}
+{"id":"list.natural.041","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"local llm"}}}
+{"id":"list.natural.042","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"kubernetes helm chart deployment"}}}
+{"id":"list.bitap.001","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"configure the tauri updater wit"}}}
+{"id":"list.bitap.002","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"configure the tauri updater with"}}}
+{"id":"list.bitap.003","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"configure the tauri updater with "}}}
+{"id":"list.bitap.004","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"configure the tauri updater with g"}}}
+{"id":"list.bitap.005","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"configure the tauri updater with github releases and signing ke"}}}
+{"id":"list.bitap.006","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"configure the tauri updater with github releases and signing key"}}}
+{"id":"list.bitap.007","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"configure the tauri updater with github releases and signing keys"}}}
+{"id":"list.bitap.008","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design typography rules for rea"}}}
+{"id":"list.bitap.009","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design typography rules for read"}}}
+{"id":"list.bitap.010","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design typography rules for reada"}}}
+{"id":"list.bitap.011","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design typography rules for readab"}}}
+{"id":"list.bitap.012","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design typography rules for readable long form documentation pa"}}}
+{"id":"list.bitap.013","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design typography rules for readable long form documentation pag"}}}
+{"id":"list.bitap.014","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design typography rules for readable long form documentation page"}}}
+{"id":"list.bitap.015","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"react composition patterns for "}}}
+{"id":"list.bitap.016","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"react composition patterns for c"}}}
+{"id":"list.bitap.017","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"react composition patterns for co"}}}
+{"id":"list.bitap.018","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"react composition patterns for com"}}}
+{"id":"list.bitap.019","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"react composition patterns for compound components and render p"}}}
+{"id":"list.bitap.020","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"react composition patterns for compound components and render pr"}}}
+{"id":"list.bitap.021","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"react composition patterns for compound components and render pro"}}}
+{"id":"list.bitap.022","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"colima docker buildx compose se"}}}
+{"id":"list.bitap.023","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"colima docker buildx compose set"}}}
+{"id":"list.bitap.024","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"colima docker buildx compose setu"}}}
+{"id":"list.bitap.025","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"colima docker buildx compose setup"}}}
+{"id":"list.bitap.026","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"colima docker buildx compose setup on apple silicon macs"}}}
+{"id":"list.bitap.027","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"colima docker buildx compose setup on apple silicon macs"}}}
+{"id":"list.bitap.028","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"colima docker buildx compose setup on apple silicon macs"}}}
+{"id":"list.bitap.029","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"boundary drift detection betwee"}}}
+{"id":"list.bitap.030","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"boundary drift detection between"}}}
+{"id":"list.bitap.031","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"boundary drift detection between "}}}
+{"id":"list.bitap.032","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"boundary drift detection between g"}}}
+{"id":"list.bitap.033","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"boundary drift detection between generated artifacts and their "}}}
+{"id":"list.bitap.034","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"boundary drift detection between generated artifacts and their s"}}}
+{"id":"list.bitap.035","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"boundary drift detection between generated artifacts and their se"}}}
+{"id":"list.bitap.036","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"configure the tauri updater with github releases and signing keys for every platform design typography rules for readable long form documentation pages react composition patterns for compound components and render props colima docker buildx compose setup on apple silicon macs boundary drift detection between generated artifacts and their seeds"}}}
+{"id":"list.bitap.037","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"configure the tauri updater with github releases and signing keys for every platform design typography rules for readable long form documentation pages react composition patterns for compound components and render props colima docker buildx compose setup on apple silicon macs boundary drift detection between generated artifacts and their seeds configure the tauri updater with github releases and signing keys for every platform design typography rules for readable long form documentation pages react composition patterns for compound components and render props colima docker buildx compose setup on apple silicon macs boundary drift detection between generated artifacts and their seeds configure the tauri updater with github releases and signing keys for every platform design typography rules for readable long form documentation pages react composition patterns for compound components and render props colima docker buildx compose setup on apple silicon macs boundary drift detection between generated artifacts and their seeds configure the tauri updater with github releases and signing keys for every platform design typography rules for readable long form documentation pages react composition patterns for compound components and render props colima docker buildx compose setup on apple silicon macs boundary drift detection between generated artifacts and their seeds"}}}
+{"id":"list.bitap.038","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauritauritauritauritauritauritauritauritauritauritauritauritauri"}}}
+{"id":"list.bitap.039","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}}
+{"id":"list.unicode.001","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"Tauri—Windows splashscreen"}}}
+{"id":"list.unicode.002","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri – windows"}}}
+{"id":"list.unicode.003","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"TAURI WINDOWS"}}}
+{"id":"list.unicode.004","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"TaUrI SeCuRiTy"}}}
+{"id":"list.unicode.005","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"café design"}}}
+{"id":"list.unicode.006","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"naïve colour"}}}
+{"id":"list.unicode.007","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"ＴＡＵＲＩ"}}}
+{"id":"list.unicode.008","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"🚀 deploy pages"}}}
+{"id":"list.unicode.009","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"deploy 🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀 pages to github"}}}
+{"id":"list.unicode.010","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀 tauri"}}}
+{"id":"list.unicode.011","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"İnstall azure"}}}
+{"id":"list.unicode.012","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"STRASSE straße"}}}
+{"id":"list.unicode.013","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"日本語 typography"}}}
+{"id":"list.unicode.014","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"Ωmega design"}}}
+{"id":"list.unicode.015","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":" tauri windows "}}}
+{"id":"list.unicode.016","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri windows"}}}
+{"id":"list.unicode.017","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri​windows"}}}
+{"id":"list.unicode.018","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design　polish"}}}
+{"id":"list.unicode.019","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"ﬁle management"}}}
+{"id":"list.unicode.020","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri\r\nwindows"}}}
+{"id":"list.unicode.021","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"désign"}}}
+{"id":"list.unicode.022","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"DESIGN—TYPESET"}}}
+{"id":"list.unicode.023","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"Ⅻ"}}}
+{"id":"list.unicode.024","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"ǅesign"}}}
+{"id":"list.whitespace.001","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":""}}}
+{"id":"list.whitespace.002","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":" "}}}
+{"id":"list.whitespace.003","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"   "}}}
+{"id":"list.whitespace.004","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"\t"}}}
+{"id":"list.whitespace.005","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"\n"}}}
+{"id":"list.whitespace.006","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":" git "}}}
+{"id":"list.whitespace.007","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"\tgit\t"}}}
+{"id":"list.whitespace.008","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"git  workflow"}}}
+{"id":"list.special.001","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"c++"}}}
+{"id":"list.special.002","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"a.b"}}}
+{"id":"list.special.003","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"(tauri)"}}}
+{"id":"list.special.004","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"["}}}
+{"id":"list.special.005","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"]"}}}
+{"id":"list.special.006","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"*"}}}
+{"id":"list.special.007","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"\\"}}}
+{"id":"list.special.008","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri|react"}}}
+{"id":"list.special.009","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"^design$"}}}
+{"id":"list.special.010","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"!git"}}}
+{"id":"list.special.011","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"=git"}}}
+{"id":"list.special.012","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"'git"}}}
+{"id":"list.special.013","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"\"git\""}}}
+{"id":"list.special.014","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"git$"}}}
+{"id":"list.special.015","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"#"}}}
+{"id":"list.special.016","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"@tauri-apps/api"}}}
+{"id":"list.special.017","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri.conf.json"}}}
+{"id":"list.special.018","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"$1"}}}
+{"id":"list.special.019","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"?"}}}
+{"id":"list.special.020","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"%"}}}
+{"id":"list.special.021","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"{}"}}}
+{"id":"list.special.022","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"x86_64"}}}
+{"id":"list.special.023","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"v1v2"}}}
+{"id":"list.special.024","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"v1 v2"}}}
+{"id":"list.special.025","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"2"}}}
+{"id":"list.special.026","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"42"}}}
+{"id":"list.special.027","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"0"}}}
+{"id":"list.special.028","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"-"}}}
+{"id":"list.special.029","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"--"}}}
+{"id":"list.special.030","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"_"}}}
+{"id":"list.special.031","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":","}}}
+{"id":"list.special.032","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri,react"}}}
+{"id":"list.special.033","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri-"}}}
+{"id":"list.special.034","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"-tauri"}}}
+{"id":"list.special.035","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"a"}}}
+{"id":"list.special.036","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"ab"}}}
+{"id":"list.special.037","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"abc"}}}
+{"id":"list.special.038","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"abcd"}}}
+{"id":"list.special.039","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"tauri/tauri-updater"}}}
+{"id":"list.special.040","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"general/git-workflow-skill"}}}
+{"id":"list.special.041","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"design/"}}}
+{"id":"list.special.042","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"plugin:my-plugin/cmd_name"}}}
+{"id":"list.special.043","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"`invoke`"}}}
+{"id":"list.special.044","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"<script>"}}}
+{"id":"list.special.045","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"a&b"}}}
+{"id":"list.explicit.001","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto"}}}
+{"id":"list.explicit.002","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"Poteto"}}}
+{"id":"list.explicit.003","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"use poteto mode"}}}
+{"id":"list.explicit.004","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"Use Poteto mode to ship a change"}}}
+{"id":"list.explicit.005","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto bug fix"}}}
+{"id":"list.explicit.006","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"bug fix"}}}
+{"id":"list.explicit.007","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto-bug-fix"}}}
+{"id":"list.explicit.008","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto shipping"}}}
+{"id":"list.explicit.009","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"shipping"}}}
+{"id":"list.explicit.010","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto autopilot full"}}}
+{"id":"list.explicit.011","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"autopilot"}}}
+{"id":"list.explicit.012","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto mode autopilot"}}}
+{"id":"list.explicit.013","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto worktree cleanup"}}}
+{"id":"list.explicit.014","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"mode"}}}
+{"id":"list.explicit.015","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto-mode"}}}
+{"id":"list.explicit.016","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"POTETO MODE"}}}
+{"id":"list.explicit.017","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"pot"}}}
+{"id":"list.explicit.018","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto123"}}}
+{"id":"list.explicit.019","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto trace forensics and runtime forensics"}}}
+{"id":"list.namespace.001","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"namespaces":["react"]}}}
+{"id":"list.namespace.002","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"namespaces":["tauri"]}}}
+{"id":"list.namespace.003","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"namespaces":["design","react"]}}}
+{"id":"list.namespace.004","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"namespaces":["general"]}}}
+{"id":"list.namespace.005","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"namespaces":["skills","pages","boundary"]}}}
+{"id":"list.namespace.006","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"namespaces":"react, design"}}}
+{"id":"list.namespace.007","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"namespaces":" React "}}}
+{"id":"list.namespace.008","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"namespaces":["REACT"]}}}
+{"id":"list.namespace.009","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"namespaces":["react","react"]}}}
+{"id":"list.namespace.010","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"namespaces":[]}}}
+{"id":"list.namespace.011","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"namespaces":[""]}}}
+{"id":"list.namespace.012","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"namespaces":["  "]}}}
+{"id":"list.namespace.013","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"namespaces":["unknown"]}}}
+{"id":"list.namespace.014","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"namespaces":["react","nope","zzz"]}}}
+{"id":"list.namespace.015","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"namespaces":[1]}}}
+{"id":"list.namespace.016","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"namespaces":{}}}}
+{"id":"list.namespace.017","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"namespaces":null}}}
+{"id":"list.namespace.018","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"namespaces":""}}}
+{"id":"list.namespace.019","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"namespaces":"   "}}}
+{"id":"list.namespace.020","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"namespaces":7}}}
+{"id":"list.namespace.021","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"performance","namespaces":["react","design"]}}}
+{"id":"list.namespace.022","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"signing","namespaces":["tauri"]}}}
+{"id":"list.namespace.023","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"signing","namespaces":["general"]}}}
+{"id":"list.namespace.024","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"git","namespaces":["design"]}}}
+{"id":"list.namespace.025","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"poteto mode","namespaces":["general"]}}}
+{"id":"list.namespace.026","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"bug fix","namespaces":["general"]}}}
+{"id":"list.namespace.027","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"windows","namespaces":"tauri"}}}
+{"id":"list.namespace.028","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"xyzzy","namespaces":["react"]}}}
+{"id":"list.namespace.029","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"react","namespaces":["unknown"]}}}
+{"id":"list.namespace.030","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"","namespaces":["pages"]}}}
+{"id":"list.arguments.001","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":123}}}
+{"id":"list.arguments.002","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":null}}}
+{"id":"list.arguments.003","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":true}}}
+{"id":"list.arguments.004","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":["git"]}}}
+{"id":"list.arguments.005","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":{}}}}
+{"id":"list.arguments.006","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"git","extra":true}}}
+{"id":"list.arguments.007","env":{},"method":"tools/call","params":{"name":"list_skills","arguments":{"unexpected":"value"}}}
+{"id":"get.exact.001","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"azure-cli-setup"}}}
+{"id":"get.exact.002","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"boundary-noise-model"}}}
+{"id":"get.exact.003","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"colima-docker-setup"}}}
+{"id":"get.exact.004","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"design-audit"}}}
+{"id":"get.exact.005","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"design-conform"}}}
+{"id":"get.exact.006","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"design-extract"}}}
+{"id":"get.exact.007","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"design-optimize"}}}
+{"id":"get.exact.008","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"design-typeset"}}}
+{"id":"get.exact.009","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"git-workflow-skill"}}}
+{"id":"get.exact.010","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-commit"}}}
+{"id":"get.exact.011","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate"}}}
+{"id":"get.exact.012","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-oops"}}}
+{"id":"get.exact.013","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-review"}}}
+{"id":"get.exact.014","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-unslop"}}}
+{"id":"get.exact.015","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"pages-commit-vite"}}}
+{"id":"get.exact.016","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"poteto-autonomous-run"}}}
+{"id":"get.exact.017","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"poteto-bug-fix"}}}
+{"id":"get.exact.018","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"poteto-eval"}}}
+{"id":"get.exact.019","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"poteto-multi-phase-plan"}}}
+{"id":"get.exact.020","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"poteto-refactoring"}}}
+{"id":"get.exact.021","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"poteto-visual-parity"}}}
+{"id":"get.exact.022","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"react"}}}
+{"id":"get.exact.023","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"skill-creator"}}}
+{"id":"get.exact.024","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tauri-architecture-isolation-pattern"}}}
+{"id":"get.exact.025","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tauri-bundling-macos-signing"}}}
+{"id":"get.exact.026","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tauri-commands"}}}
+{"id":"get.exact.027","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tauri-commands-error-handling"}}}
+{"id":"get.exact.028","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tauri-debug-test-webdriver-e2e"}}}
+{"id":"get.exact.029","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tauri-plugin-dev-guest-js"}}}
+{"id":"get.exact.030","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tauri-plugins-dialog"}}}
+{"id":"get.exact.031","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tauri-plugins-sql"}}}
+{"id":"get.exact.032","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tauri-security-csp"}}}
+{"id":"get.exact.033","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tauri-setup-v1v2"}}}
+{"id":"get.exact.034","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tauri-sidecar-target-triples"}}}
+{"id":"get.exact.035","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tauri-updater"}}}
+{"id":"get.exact.036","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tauri-windows-custom-titlebar"}}}
+{"id":"get.qualified.001","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"boundary/boundary-drift-detection"}}}
+{"id":"get.qualified.002","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"design/design-arrange"}}}
+{"id":"get.qualified.003","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"design/design-extract"}}}
+{"id":"get.qualified.004","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"design/design-typography-rules"}}}
+{"id":"get.qualified.005","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"general/noodle-execute"}}}
+{"id":"get.qualified.006","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"general/noodle-testing"}}}
+{"id":"get.qualified.007","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"general/poteto-authoring-a-skill"}}}
+{"id":"get.qualified.008","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"general/poteto-multi-phase-plan"}}}
+{"id":"get.qualified.009","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"general/poteto-worktree-cleanup"}}}
+{"id":"get.qualified.010","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tauri/tauri-bundling"}}}
+{"id":"get.qualified.011","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tauri/tauri-debug-test-devtools-production"}}}
+{"id":"get.qualified.012","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tauri/tauri-plugins-deep-link"}}}
+{"id":"get.qualified.013","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tauri/tauri-security-csp"}}}
+{"id":"get.qualified.014","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tauri/tauri-tray-menu"}}}
+{"id":"get.qualified.015","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tauri/tauri-windows-splashscreen"}}}
+{"id":"get.fuzzy.001","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"file-management"}}}
+{"id":"get.fuzzy.002","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tauri-windows-splash"}}}
+{"id":"get.fuzzy.003","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle"}}}
+{"id":"get.fuzzy.004","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"design-type"}}}
+{"id":"get.fuzzy.005","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tauri-bundling-macos"}}}
+{"id":"get.fuzzy.006","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"pages-"}}}
+{"id":"get.fuzzy.007","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"boundary-d"}}}
+{"id":"get.fuzzy.008","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"react-"}}}
+{"id":"get.fuzzy.009","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"skill"}}}
+{"id":"get.fuzzy.010","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"poteto"}}}
+{"id":"get.fuzzy.011","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"poteto-auto"}}}
+{"id":"get.fuzzy.012","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tauri-"}}}
+{"id":"get.fuzzy.013","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"design"}}}
+{"id":"get.fuzzy.014","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"git-workflow-skill-extra"}}}
+{"id":"get.fuzzy.015","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"react-composition-patterns"}}}
+{"id":"get.fuzzy.016","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"design-colorize-v2"}}}
+{"id":"get.fuzzy.017","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"splashscreen"}}}
+{"id":"get.fuzzy.018","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"macos signing"}}}
+{"id":"get.fuzzy.019","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"git workflow"}}}
+{"id":"get.fuzzy.020","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"colima"}}}
+{"id":"get.fuzzy.021","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"docker"}}}
+{"id":"get.fuzzy.022","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"azure"}}}
+{"id":"get.fuzzy.023","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"unslop"}}}
+{"id":"get.fuzzy.024","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"meditate"}}}
+{"id":"get.fuzzy.025","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"ruminate"}}}
+{"id":"get.fuzzy.026","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"refactoring"}}}
+{"id":"get.fuzzy.027","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"e2e tests webdriver"}}}
+{"id":"get.fuzzy.028","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"custom titlebar"}}}
+{"id":"get.fuzzy.029","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"deep link"}}}
+{"id":"get.fuzzy.030","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"sql database"}}}
+{"id":"get.fuzzy.031","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"updater"}}}
+{"id":"get.fuzzy.032","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tray"}}}
+{"id":"get.fuzzy.033","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"sidecar"}}}
+{"id":"get.fuzzy.034","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"isolation"}}}
+{"id":"get.fuzzy.035","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"capabilities"}}}
+{"id":"get.fuzzy.036","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"csp"}}}
+{"id":"get.fuzzy.037","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"typography"}}}
+{"id":"get.fuzzy.038","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"color"}}}
+{"id":"get.fuzzy.039","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"animations"}}}
+{"id":"get.fuzzy.040","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"onboarding"}}}
+{"id":"get.fuzzy.041","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noise model"}}}
+{"id":"get.fuzzy.042","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"drift"}}}
+{"id":"get.fuzzy.043","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"trusted publishing"}}}
+{"id":"get.fuzzy.044","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"ghostty"}}}
+{"id":"get.fuzzy.045","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"code review"}}}
+{"id":"get.fuzzy.046","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"testing"}}}
+{"id":"get.fuzzy.047","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"taurii"}}}
+{"id":"get.fuzzy.048","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"git-workflw-skill"}}}
+{"id":"get.fuzzy.049","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodel-unslop"}}}
+{"id":"get.fuzzy.050","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"desgin-polish"}}}
+{"id":"get.fuzzy.051","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"reakt"}}}
+{"id":"get.fuzzy.052","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"colmia"}}}
+{"id":"get.fuzzy.053","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"splashscren"}}}
+{"id":"get.fuzzy.054","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"how to add a splash screen to my tauri window"}}}
+{"id":"get.fuzzy.055","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tauri-windows-transparency-vibrancy-extra-long-name"}}}
+{"id":"get.fuzzy.056","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tauri—commands"}}}
+{"id":"get.fuzzy.057","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"İnstall"}}}
+{"id":"get.fuzzy.058","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"xyzzy"}}}
+{"id":"get.fuzzy.059","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"qqqqqqqqqqqq"}}}
+{"id":"get.fuzzy.060","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"😀"}}}
+{"id":"get.arguments.001","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{}}}
+{"id":"get.arguments.002","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":""}}}
+{"id":"get.arguments.003","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"   "}}}
+{"id":"get.arguments.004","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":5}}}
+{"id":"get.arguments.005","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":null}}}
+{"id":"get.arguments.006","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"  GIT-WORKFLOW-SKILL  "}}}
+{"id":"get.arguments.007","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"Tauri-Commands"}}}
+{"id":"get.arguments.008","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"Tauri/Tauri-Commands"}}}
+{"id":"get.arguments.009","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":" general/git-workflow-skill "}}}
+{"id":"get.arguments.010","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"react/git-workflow-skill"}}}
+{"id":"get.arguments.011","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"unknown/git-workflow-skill"}}}
+{"id":"get.arguments.012","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"a/b/c"}}}
+{"id":"get.arguments.013","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"/x"}}}
+{"id":"get.arguments.014","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"x/"}}}
+{"id":"get.arguments.015","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"git-workflow-skill","namespace":"general"}}}
+{"id":"get.arguments.016","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"git-workflow-skill","namespace":"react"}}}
+{"id":"get.arguments.017","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"git-workflow-skill","namespace":"unknown"}}}
+{"id":"get.arguments.018","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"git-workflow-skill","namespace":""}}}
+{"id":"get.arguments.019","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"git-workflow-skill","namespace":"  "}}}
+{"id":"get.arguments.020","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"git-workflow-skill","namespace":5}}}
+{"id":"get.arguments.021","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"git-workflow-skill","namespace":" GENERAL "}}}
+{"id":"get.arguments.022","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"general/git-workflow-skill","namespace":"general"}}}
+{"id":"get.arguments.023","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"general/git-workflow-skill","namespace":"tauri"}}}
+{"id":"get.arguments.024","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"commands","namespace":"tauri"}}}
+{"id":"get.arguments.025","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"poteto-mode"}}}
+{"id":"get.arguments.026","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"poteto-bug-fix"}}}
+{"id":"get.arguments.027","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"general/poteto-shipping"}}}
+{"id":"get.arguments.028","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"poteto/poteto-mode"}}}
+{"id":"get.arguments.029","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"react-composition"}}}
+{"id":"get.arguments.030","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"ghostty-config"}}}
+{"id":"get.arguments.031","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"npm-trusted-publishing"}}}
+{"id":"get.arguments.032","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"general/ghostty-config"}}}
+{"id":"get.arguments.033","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"git-workflow-skill","extra":1}}}
+{"id":"resource.001","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-unslop","resource":"references/patterns.md"}}}
+{"id":"resource.002","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"colima-docker-setup","resource":"assets/colima-template.yaml"}}}
+{"id":"resource.003","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"colima-docker-setup","resource":"references/troubleshooting.md"}}}
+{"id":"resource.004","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"colima-docker-setup","resource":"scripts/setup.sh"}}}
+{"id":"resource.005","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"skill-creator","resource":"references/marketplace.schema.json"}}}
+{"id":"resource.006","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"skill-creator","resource":"scripts/package_skill.py"}}}
+{"id":"resource.007","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"skill-creator","resource":"scripts/safe_markdownlint.mjs"}}}
+{"id":"resource.008","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tauri-commands","resource":"templates/command.rs"}}}
+{"id":"resource.009","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tauri-commands","resource":"templates/invoke.ts"}}}
+{"id":"resource.010","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/snapshot.sh"}}}
+{"id":"resource.011","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"assets/golden-pixel.png"}}}
+{"id":"resource.012","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"assets/golden-upper.PNG"}}}
+{"id":"resource.013","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"assets/golden-blob.dat"}}}
+{"id":"resource.014","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"assets/golden-text.dat"}}}
+{"id":"resource.015","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"assets/golden-utf8.txt"}}}
+{"id":"resource.016","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"assets/golden-empty.txt"}}}
+{"id":"resource.017","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"assets/golden-invalid-utf8.log"}}}
+{"id":"resource.018","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"assets/golden-bom.txt"}}}
+{"id":"resource.019","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"assets/golden.svg"}}}
+{"id":"resource.020","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"assets/golden.wasm"}}}
+{"id":"resource.021","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"assets/golden-ascii.pdf"}}}
+{"id":"resource.022","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"assets/golden-nul.txt"}}}
+{"id":"resource.023","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"assets/golden (1)!&'+,;=@$~.bin"}}}
+{"id":"resource.024","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"assets/nested/deeper/golden-deep.json"}}}
+{"id":"resource.025","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"references/golden-reference.md"}}}
+{"id":"resource.026","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-echo.sh"}}}
+{"id":"resource.027","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-echo.bash"}}}
+{"id":"resource.028","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-fail.sh"}}}
+{"id":"resource.029","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-signal.sh"}}}
+{"id":"resource.030","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-bytes.sh"}}}
+{"id":"resource.031","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden_echo.py"}}}
+{"id":"resource.032","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-echo.mjs"}}}
+{"id":"resource.033","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-echo.js"}}}
+{"id":"resource.034","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-echo.cjs"}}}
+{"id":"resource.035","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-unsupported.rb"}}}
+{"id":"resource.036","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"assets/golden-crlf.txt"}}}
+{"id":"resource.037","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"unslop","resource":"references/patterns.md"}}}
+{"id":"resource.038","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"meditate","resource":"assets/golden-pixel.png"}}}
+{"id":"resource.039","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"meditate","resource":"assets/golden-blob.dat"}}}
+{"id":"resource.040","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"general/noodle-meditate","resource":"assets/golden-pixel.png"}}}
+{"id":"resource.041","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"  assets/golden-utf8.txt  "}}}
+{"id":"resource.042","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":""}}}
+{"id":"resource.043","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"   "}}}
+{"id":"resource.044","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":5}}}
+{"id":"resource.045","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":null}}}
+{"id":"resource.046","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"SKILL.md"}}}
+{"id":"resource.047","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"LICENSE.txt"}}}
+{"id":"resource.048","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-unslop","resource":"references"}}}
+{"id":"resource.049","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-unslop","resource":"references/"}}}
+{"id":"resource.050","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-unslop","resource":"references//patterns.md"}}}
+{"id":"resource.051","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-unslop","resource":"references/./patterns.md"}}}
+{"id":"resource.052","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-unslop","resource":"references/../SKILL.md"}}}
+{"id":"resource.053","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-unslop","resource":"../noodle-unslop/SKILL.md"}}}
+{"id":"resource.054","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-unslop","resource":"references/../../noodle-meditate/SKILL.md"}}}
+{"id":"resource.055","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-unslop","resource":"/etc/passwd"}}}
+{"id":"resource.056","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-unslop","resource":"references\\patterns.md"}}}
+{"id":"resource.057","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-unslop","resource":"references/patterns.md\u0000"}}}
+{"id":"resource.058","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-unslop","resource":"References/patterns.md"}}}
+{"id":"resource.059","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-unslop","resource":"assets"}}}
+{"id":"resource.060","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"assets/missing.png"}}}
+{"id":"resource.061","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/nope.sh"}}}
+{"id":"resource.062","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"assets/golden-pixel.png/child"}}}
+{"id":"resource.063","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"assets/nested"}}}
+{"id":"resource.064","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"assets/golden-too-large.bin"}}}
+{"id":"resource.065","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"assets/golden-link.txt"}}}
+{"id":"resource.066","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"references/golden-escape.md"}}}
+{"id":"resource.067","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"templates/golden-utf8.txt"}}}
+{"id":"resource.068","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"xyzzy","resource":"references/a.md"}}}
+{"id":"resource.069","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"react-composition","resource":"references/anything.md"}}}
+{"id":"resource.070","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"npm-trusted-publishing","resource":"references/anything.md"}}}
+{"id":"resource.071","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"assets/golden-utf8.txt","execute":false}}}
+{"id":"execute.001","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-echo.sh","execute":true,"scriptArgs":["hello world","$(whoami)","; rm -rf /","*","ünïcødé","","--flag","a\nb","'quoted'"]}}}
+{"id":"execute.002","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-echo.sh","execute":true}}}
+{"id":"execute.003","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-echo.sh","execute":true,"scriptArgs":[]}}}
+{"id":"execute.004","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-echo.sh","execute":true,"scriptArgs":["arg0","arg1","arg2","arg3","arg4","arg5","arg6","arg7","arg8","arg9","arg10","arg11","arg12","arg13","arg14","arg15","arg16","arg17","arg18","arg19","arg20","arg21","arg22","arg23","arg24","arg25","arg26","arg27","arg28","arg29","arg30","arg31"]}}}
+{"id":"execute.005","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-echo.sh","execute":true,"scriptArgs":["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]}}}
+{"id":"execute.006","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-echo.bash","execute":true,"scriptArgs":["first","second"]}}}
+{"id":"execute.007","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden_echo.py","execute":true,"scriptArgs":["hello world","$(whoami)","; rm -rf /","*","ünïcødé","","--flag","a\nb","'quoted'"]}}}
+{"id":"execute.008","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden_echo.py","execute":true,"scriptArgs":["--exit-5"]}}}
+{"id":"execute.009","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-echo.mjs","execute":true,"scriptArgs":["hello world","$(whoami)","; rm -rf /","*","ünïcødé","","--flag","a\nb","'quoted'"]}}}
+{"id":"execute.010","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-echo.mjs","execute":true,"scriptArgs":["--exit-7"]}}}
+{"id":"execute.011","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-echo.js","execute":true,"scriptArgs":["one","two"]}}}
+{"id":"execute.012","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-echo.cjs","execute":true,"scriptArgs":["one"]}}}
+{"id":"execute.013","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-fail.sh","execute":true}}}
+{"id":"execute.014","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-signal.sh","execute":true}}}
+{"id":"execute.015","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-bytes.sh","execute":true}}}
+{"id":"execute.016","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-unsupported.rb","execute":true}}}
+{"id":"execute.017","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/snapshot.sh","execute":true,"scriptArgs":["does-not-exist","out.md"]}}}
+{"id":"execute.018","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/snapshot.sh","execute":true,"scriptArgs":[".","/dev/null"]}}}
+{"id":"execute.019","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"skill-creator","resource":"scripts/package_skill.py","execute":true}}}
+{"id":"execute.020","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"meditate","resource":"scripts/golden-echo.sh","execute":true,"scriptArgs":["fuzzy"]}}}
+{"id":"execute.021","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"general/noodle-meditate","resource":"  scripts/golden-echo.sh  ","execute":true}}}
+{"id":"execute.022","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-unslop","resource":"references/patterns.md","execute":true}}}
+{"id":"execute.023","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"assets/golden-pixel.png","execute":true}}}
+{"id":"execute.024","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/../SKILL.md","execute":true}}}
+{"id":"execute.025","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/missing.sh","execute":true}}}
+{"id":"execute.026","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts","execute":true}}}
+{"id":"execute.027","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","execute":true}}}
+{"id":"execute.028","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","execute":true,"scriptArgs":["x"]}}}
+{"id":"execute.029","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-echo.sh","execute":"true"}}}
+{"id":"execute.030","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-echo.sh","execute":1}}}
+{"id":"execute.031","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-echo.sh","scriptArgs":["x"]}}}
+{"id":"execute.032","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-echo.sh","execute":false,"scriptArgs":["x"]}}}
+{"id":"execute.033","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-echo.sh","execute":true,"scriptArgs":["arg0","arg1","arg2","arg3","arg4","arg5","arg6","arg7","arg8","arg9","arg10","arg11","arg12","arg13","arg14","arg15","arg16","arg17","arg18","arg19","arg20","arg21","arg22","arg23","arg24","arg25","arg26","arg27","arg28","arg29","arg30","arg31","arg32"]}}}
+{"id":"execute.034","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-echo.sh","execute":true,"scriptArgs":[1]}}}
+{"id":"execute.035","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-echo.sh","execute":true,"scriptArgs":"x"}}}
+{"id":"execute.036","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-echo.sh","execute":true,"scriptArgs":["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]}}}
+{"id":"execute.037","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-echo.sh","execute":true,"scriptArgs":["a\u0000b"]}}}
+{"id":"execute.038","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"noodle-meditate","resource":"scripts/golden-echo.sh","execute":true,"scriptArgs":null}}}
+{"id":"execute.039","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"xyzzy","resource":"scripts/golden-echo.sh","execute":true}}}
+{"id":"execute.040","env":{},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"react-composition","resource":"scripts/x.sh","execute":true}}}
+{"id":"env.initialize.001","env":{"STUFFBUCKET_NAMESPACES":"*"},"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"stuffbucket-golden","version":"1.0.0"}}}
+{"id":"env.tools-list.001","env":{"STUFFBUCKET_NAMESPACES":"*"},"method":"tools/list","params":{}}
+{"id":"env.list.001","env":{"STUFFBUCKET_NAMESPACES":"*"},"method":"tools/call","params":{"name":"list_skills","arguments":{}}}
+{"id":"env.list.002","env":{"STUFFBUCKET_NAMESPACES":"*"},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"react"}}}
+{"id":"env.initialize.002","env":{"STUFFBUCKET_NAMESPACES":"ALL"},"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"stuffbucket-golden","version":"1.0.0"}}}
+{"id":"env.tools-list.002","env":{"STUFFBUCKET_NAMESPACES":"ALL"},"method":"tools/list","params":{}}
+{"id":"env.list.003","env":{"STUFFBUCKET_NAMESPACES":"ALL"},"method":"tools/call","params":{"name":"list_skills","arguments":{}}}
+{"id":"env.initialize.003","env":{"STUFFBUCKET_NAMESPACES":"none"},"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"stuffbucket-golden","version":"1.0.0"}}}
+{"id":"env.tools-list.003","env":{"STUFFBUCKET_NAMESPACES":"none"},"method":"tools/list","params":{}}
+{"id":"env.list.004","env":{"STUFFBUCKET_NAMESPACES":"none"},"method":"tools/call","params":{"name":"list_skills","arguments":{}}}
+{"id":"env.list.005","env":{"STUFFBUCKET_NAMESPACES":"none"},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"git"}}}
+{"id":"env.list.006","env":{"STUFFBUCKET_NAMESPACES":"none"},"method":"tools/call","params":{"name":"list_skills","arguments":{"namespaces":["react"]}}}
+{"id":"env.list.007","env":{"STUFFBUCKET_NAMESPACES":"none"},"method":"tools/call","params":{"name":"list_skills","arguments":{"namespaces":["unknown"]}}}
+{"id":"env.get.001","env":{"STUFFBUCKET_NAMESPACES":"none"},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"react"}}}
+{"id":"env.get.002","env":{"STUFFBUCKET_NAMESPACES":"none"},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"react/react"}}}
+{"id":"env.get.003","env":{"STUFFBUCKET_NAMESPACES":"none"},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":""}}}
+{"id":"env.initialize.004","env":{"STUFFBUCKET_NAMESPACES":"react"},"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"stuffbucket-golden","version":"1.0.0"}}}
+{"id":"env.tools-list.004","env":{"STUFFBUCKET_NAMESPACES":"react"},"method":"tools/list","params":{}}
+{"id":"env.list.008","env":{"STUFFBUCKET_NAMESPACES":"react"},"method":"tools/call","params":{"name":"list_skills","arguments":{}}}
+{"id":"env.list.009","env":{"STUFFBUCKET_NAMESPACES":"react"},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"git"}}}
+{"id":"env.list.010","env":{"STUFFBUCKET_NAMESPACES":"react"},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"performance"}}}
+{"id":"env.list.011","env":{"STUFFBUCKET_NAMESPACES":"react"},"method":"tools/call","params":{"name":"list_skills","arguments":{"namespaces":["tauri"]}}}
+{"id":"env.list.012","env":{"STUFFBUCKET_NAMESPACES":"react"},"method":"tools/call","params":{"name":"list_skills","arguments":{"namespaces":["react"]}}}
+{"id":"env.list.013","env":{"STUFFBUCKET_NAMESPACES":"react"},"method":"tools/call","params":{"name":"list_skills","arguments":{"namespaces":["unknown"]}}}
+{"id":"env.get.004","env":{"STUFFBUCKET_NAMESPACES":"react"},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"git-workflow-skill"}}}
+{"id":"env.get.005","env":{"STUFFBUCKET_NAMESPACES":"react"},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"react/react"}}}
+{"id":"env.get.006","env":{"STUFFBUCKET_NAMESPACES":"react"},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"react"}}}
+{"id":"env.get.007","env":{"STUFFBUCKET_NAMESPACES":"react"},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"react-best"}}}
+{"id":"env.get.008","env":{"STUFFBUCKET_NAMESPACES":"react"},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"general/git-workflow-skill"}}}
+{"id":"env.get.009","env":{"STUFFBUCKET_NAMESPACES":"react"},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"react","namespace":"tauri"}}}
+{"id":"env.get.010","env":{"STUFFBUCKET_NAMESPACES":"react"},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"xyzzy"}}}
+{"id":"env.get.011","env":{"STUFFBUCKET_NAMESPACES":"react"},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"colima"}}}
+{"id":"env.initialize.005","env":{"STUFFBUCKET_NAMESPACES":"react, design"},"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"stuffbucket-golden","version":"1.0.0"}}}
+{"id":"env.tools-list.005","env":{"STUFFBUCKET_NAMESPACES":"react, design"},"method":"tools/list","params":{}}
+{"id":"env.list.014","env":{"STUFFBUCKET_NAMESPACES":"react, design"},"method":"tools/call","params":{"name":"list_skills","arguments":{}}}
+{"id":"env.list.015","env":{"STUFFBUCKET_NAMESPACES":"react, design"},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"performance"}}}
+{"id":"env.list.016","env":{"STUFFBUCKET_NAMESPACES":"react, design"},"method":"tools/call","params":{"name":"list_skills","arguments":{"namespaces":["tauri"]}}}
+{"id":"env.list.017","env":{"STUFFBUCKET_NAMESPACES":"react, design"},"method":"tools/call","params":{"name":"list_skills","arguments":{"namespaces":["design"]}}}
+{"id":"env.get.012","env":{"STUFFBUCKET_NAMESPACES":"react, design"},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"design-polish"}}}
+{"id":"env.get.013","env":{"STUFFBUCKET_NAMESPACES":"react, design"},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tauri-commands"}}}
+{"id":"env.get.014","env":{"STUFFBUCKET_NAMESPACES":"react, design"},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"polish"}}}
+{"id":"env.initialize.006","env":{"STUFFBUCKET_NAMESPACES":" Tauri ,general "},"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"stuffbucket-golden","version":"1.0.0"}}}
+{"id":"env.tools-list.006","env":{"STUFFBUCKET_NAMESPACES":" Tauri ,general "},"method":"tools/list","params":{}}
+{"id":"env.list.018","env":{"STUFFBUCKET_NAMESPACES":" Tauri ,general "},"method":"tools/call","params":{"name":"list_skills","arguments":{}}}
+{"id":"env.list.019","env":{"STUFFBUCKET_NAMESPACES":" Tauri ,general "},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"sign"}}}
+{"id":"env.list.020","env":{"STUFFBUCKET_NAMESPACES":" Tauri ,general "},"method":"tools/call","params":{"name":"list_skills","arguments":{"namespaces":["react"]}}}
+{"id":"env.get.015","env":{"STUFFBUCKET_NAMESPACES":" Tauri ,general "},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"tauri-commands"}}}
+{"id":"env.get.016","env":{"STUFFBUCKET_NAMESPACES":" Tauri ,general "},"method":"tools/call","params":{"name":"get_skill","arguments":{"name":"react"}}}
+{"id":"env.initialize.007","env":{"STUFFBUCKET_NAMESPACES":"boundary pages"},"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"stuffbucket-golden","version":"1.0.0"}}}
+{"id":"env.tools-list.007","env":{"STUFFBUCKET_NAMESPACES":"boundary pages"},"method":"tools/list","params":{}}
+{"id":"env.list.021","env":{"STUFFBUCKET_NAMESPACES":"boundary pages"},"method":"tools/call","params":{"name":"list_skills","arguments":{}}}
+{"id":"env.list.022","env":{"STUFFBUCKET_NAMESPACES":"boundary pages"},"method":"tools/call","params":{"name":"list_skills","arguments":{"query":"drift"}}}
+{"id":"env.initialize.008","env":{"STUFFBUCKET_NAMESPACES":""},"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"stuffbucket-golden","version":"1.0.0"}}}
+{"id":"env.tools-list.008","env":{"STUFFBUCKET_NAMESPACES":""},"method":"tools/list","params":{}}
+{"id":"env.list.023","env":{"STUFFBUCKET_NAMESPACES":""},"method":"tools/call","params":{"name":"list_skills","arguments":{}}}
+{"id":"env.startup.001","env":{"STUFFBUCKET_NAMESPACES":"not-a-namespace"},"method":"$startup"}
+{"id":"env.startup.002","env":{"STUFFBUCKET_NAMESPACES":"react, bogus, other"},"method":"$startup"}
+{"id":"env.startup.003","env":{"STUFFBUCKET_NAMESPACES":"react,general,nope"},"method":"$startup"}
