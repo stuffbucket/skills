@@ -4,11 +4,13 @@ AI assistant skills for Claude, Copilot, and other LLMs, following the Agent Ski
 
 ## Trigger phrase
 
-Include `use stuffbucket` in a prompt to force-route through `list_skills` before answering.
-Skills also auto-trigger from "Use when..." sentences in each `description`.
-Recommended priming for system prompts: instruct the agent to call `list_skills` early
-for any task that might match a packaged workflow, load matches via `get_skill`, and
-follow the skill's "Use when..." guidance when present.
+Include `use stuffbucket` in a prompt to make catalog consultation unconditional.
+Call `get_skill` directly when the exact skill name or qualified ID is known. Otherwise,
+call `list_skills` with a short task description, select a match, and load it with
+`get_skill`. When a loaded skill names a bundled file, call `get_skill` again with
+its `resource` path. Retrieve by default; set `execute: true` only for a `scripts/`
+resource when the workflow calls for it and current permissions allow it. Follow the
+skill's "Use when..." guidance when present.
 
 ## Quick Start
 
@@ -16,7 +18,7 @@ follow the skill's "Use when..." guidance when present.
   pnpm run build:index    # rebuild skill index only
   pnpm run build:llms     # regenerate llms.txt from template
   pnpm run lint           # run all linters (markdown, JS, JSON schemas)
-  pnpm run validate       # validate example skill frontmatter
+  pnpm run validate       # validate catalog skill frontmatter and content
   pnpm run test           # run the full local test graph
 
 ## Skills
@@ -59,11 +61,31 @@ follow the skill's "Use when..." guidance when present.
 | design-taste | De-sloppification gate for UI — detect and remove generic "AI slop", the mach... | — |
 | design-typeset | Improves typography by fixing font choices, hierarchy, sizing, weight, and re... | — |
 | design-typography-rules | Professional typography rules for UI design and web applications. Enforces ty... | — |
-| example-skill | An example skill to demonstrate the structure and format for Agent Skills. | — |
 | figma-make-to-vite | Initializes a Vite + React + TypeScript project and integrates a Figma Make e... | — |
 | file-management-skill | A skill for managing files and directories in a project. Use this skill when ... | read_file, write_file, list_directory, create_directory, delete_path, move_path, copy_path |
 | ghostty-config | "Configure and optimize Ghostty terminal for any machine. Use when setting up... | — |
 | git-workflow-skill | Git operations and workflows. Use when committing, branching, merging, rebasi... | read_file, write_file, list_directory |
+| noodle | "Use when coordinating software work through the Noodle-inspired skill-only p... | — |
+| noodle-adversarial-review | "Use when a large diff, plan, or high-risk change needs independent reviewers... | — |
+| noodle-brain | "Use when a project maintains a brain or knowledge vault and durable architec... | — |
+| noodle-codex | "Use when the user explicitly wants Codex CLI for bounded analysis, mechanica... | — |
+| noodle-commit | "Use when the user asks to create a commit or commit message, save a logical ... | — |
+| noodle-debugging | "Use for errors, failures, unexpected behavior, flaky results, or investigati... | — |
+| noodle-execute | "Use when implementing a clearly scoped task or approved plan phase with deco... | — |
+| noodle-find-skills | "Use when a task may benefit from a specialized Agent Skill, the user asks wh... | — |
+| noodle-meditate | "Use after several reflection cycles to audit a project's knowledge vault, in... | — |
+| noodle-oops | "Use when builds, tests, tooling, configuration, caches, locks, or orchestrat... | — |
+| noodle-plan | "Use when a feature, refactor, migration, or architectural change needs a pha... | — |
+| noodle-quality | "Use after implementation to independently accept or reject completed work ba... | — |
+| noodle-refine | "Use when backlog or todo items are too vague to execute and need a single fo... | — |
+| noodle-reflect | "Use when wrapping up a substantial task, after a correction or failure, or w... | — |
+| noodle-review | "Use when reviewing a plan or code change for architecture, correctness, test... | — |
+| noodle-ruminate | "Use when the user asks to mine authorized project conversation history for r... | — |
+| noodle-schedule | "Use when selecting the next actionable backlog item, ordering plan phases, c... | — |
+| noodle-testing | "Use when reproducing bugs, writing behavior-focused tests, selecting test la... | — |
+| noodle-todo | "Use when adding, editing, completing, archiving, or listing project backlog ... | — |
+| noodle-unslop | "Use when editing documentation, pull-request text, reports, or other prose t... | — |
+| noodle-worktree | "Use when concurrent sessions or autonomous work need branch isolation, or wh... | — |
 | npm-trusted-publishing | "Publish npm packages from GitHub Actions using OIDC trusted publishing with ... | — |
 | pages | Root index for the pages-* family — a five-step pipeline that deploys a Vite ... | — |
 | pages-build-vite | "Locally builds the Vite project and verifies the dist/ output before committ... | — |
@@ -71,12 +93,34 @@ follow the skill's "Use when..." guidance when present.
 | pages-prepare-vite | "Prepares a Vite project for GitHub Pages deployment via GitHub Actions. Patc... | — |
 | pages-publish-vite | "Monitors the GitHub Actions deployment workflow and reports the live GitHub ... | — |
 | pages-push-vite | "Pushes the current branch to the git remote, triggering the GitHub Actions w... | — |
+| poteto-authoring-a-skill | "Use only after poteto-mode routes creation or modification of an Agent Skill... | — |
+| poteto-autonomous-run | "Use only after poteto-mode routes a long-running goal with an explicit compl... | — |
+| poteto-autopilot-full | "Use only after poteto-mode routes explicitly authorized ownership of a chang... | — |
+| poteto-autopilot-stack | "Use only after poteto-mode routes creation and verification of a stacked cha... | — |
+| poteto-babysit | "Use only after poteto-mode routes monitoring and review of an open pull requ... | — |
+| poteto-bug-fix | "Use only after poteto-mode routes a defect, regression, failing test, or inc... | — |
+| poteto-eval | "Use only after poteto-mode routes a controlled comparison, benchmark, evalua... | — |
+| poteto-feature | "Use only after poteto-mode routes a request for new behavior or a product ca... | — |
+| poteto-hillclimb | "Use only after poteto-mode routes an iterative metric-improvement task with ... | — |
+| poteto-investigation | "Use only after poteto-mode routes a read-only explanation, repository invest... | — |
+| poteto-mode | "Use only when the user asks for Poteto mode, Poteto's working style, or expl... | — |
+| poteto-multi-phase-plan | "Use only after poteto-mode routes a plan-only request for phased, dependency... | — |
+| poteto-opening-a-pr | "Use only after poteto-mode routes preparation and opening of a pull request ... | — |
+| poteto-pause-safely | "Use only after poteto-mode routes a durable handoff or safe pause that must ... | — |
+| poteto-perf-issue | "Use only after poteto-mode routes one measured performance defect, latency r... | — |
+| poteto-prototype | "Use only after poteto-mode routes a reversible design experiment, feasibilit... | — |
+| poteto-refactoring | "Use only after poteto-mode routes a behavior-preserving structure change, cl... | — |
+| poteto-runtime-forensics | "Use only after poteto-mode routes diagnosis of a live process, hang, crash, ... | — |
+| poteto-session-pickup | "Use only after poteto-mode routes resumption of prior work from repository s... | — |
+| poteto-shipping | "Use only after poteto-mode routes authorized pull-request landing, stacked-b... | — |
+| poteto-trace-forensics | "Use only after poteto-mode routes analysis of an existing trace, profile, ca... | — |
+| poteto-visual-parity | "Use only after poteto-mode routes a pixel-equivalent UI migration, visual re... | — |
+| poteto-worktree-cleanup | "Use only after poteto-mode routes inspection and safe cleanup of Git worktre... | — |
 | react | Root index for the react-* family — performance best practices (Vercel Engine... | — |
 | react-best-practices | React and Next.js performance optimization guidelines from Vercel Engineering... | — |
 | react-composition | React composition patterns that scale. Use when refactoring components with b... | — |
 | skill-creator | Guide for creating effective skills. This skill should be used when users wan... | — |
 | skill-eval-loop | Run the observe-analyze-iterate loop on promptfoo evals for a skill collectio... | — |
-| skill-router | Find and load skills on demand. Use when you need a specialized skill for a t... | list_skills, get_skill |
 | tauri | Root index for Tauri v2 (desktop + mobile apps from a Rust core and a WebView... | — |
 | tauri-architecture | Use when reasoning about Tauri v2 internals — process boundaries (Core vs Web... | — |
 | tauri-architecture-ipc-internals | Use when reasoning about how Tauri v2's `invoke()` actually crosses the proce... | — |
@@ -162,6 +206,11 @@ follow the skill's "Use when..." guidance when present.
 **pages-publish-vite:**
 - `python3 skills/pages-publish-vite/scripts/publish_pages.py --token $GITHUB_TOKEN` — publish_pages.py — Monitor GitHub Pages deployment and report the live URL
 
+**router:**
+- `node build-index.js [rootDir] [--check]` — Builds a compact skill index from SKILL.md frontmatter across all plugins.
+- `mcp-server.js` — Minimal MCP-compatible skill router server.
+- `search.js` — Shared search module — single source of truth for skill search logic.
+
 **skill-creator:**
 - `generate_llms_txt.py [--check] [--stdout]` — llms.txt Generator - Assembles llms.txt from repo sources of truth
 - `init_skill.py <skill-name> [--path <path>]` — Skill Initializer - Creates a new skill from template
@@ -170,21 +219,26 @@ follow the skill's "Use when..." guidance when present.
 - `safe_extract_skill.py` — Validate and safely extract a packaged skill archive.
 - `validate_schemas.py [repo-root]` — JSON Schema Validator - Validates marketplace, plugin, and MCP manifests against schemas
 
-**skill-router:**
-- `node build-index.js [rootDir] [--check]` — Builds a compact skill index from SKILL.md frontmatter across all plugins.
-- `mcp-server.js` — Minimal MCP-compatible skill router server.
-- `search.js` — Shared search module — single source of truth for skill search logic.
-
 ## MCP Server
 
 Server: `stuffbucket`
 Command: `node ${CLAUDE_PLUGIN_ROOT}/runtime/stuffbucket-mcp.cjs ${CLAUDE_PLUGIN_ROOT}`
 
 Tools:
+- `list_skills` — Search enabled packaged skills by namespace and intent.
+  - `query` (string, optional) — Keyword to filter skills by name, description, or tags. Omit to return all in the selected namespaces.
+  - `namespaces` (array, optional) — Enabled namespace IDs to include as a union. Omit to search all enabled namespaces.
+- `get_skill` — Load skill instructions, retrieve a bundled resource, or explicitly run a bundled script by globally unique name or namespace/name.
+  - `name` (string, required) — Skill name or qualified namespace/name, e.g. git-workflow-skill or general/git-workflow-skill.
+  - `namespace` (string, optional) — Optional namespace used to disambiguate a skill name.
+  - `resource` (string, optional) — Optional relative file under references/, scripts/, assets/, or templates/. Omit to load SKILL.md.
+  - `execute` (boolean, optional) — Set true to execute the selected scripts/ resource. This is explicit and never implied by retrieval.
+  - `scriptArgs` (array, optional) — Arguments passed verbatim to an explicitly executed script without shell interpolation.
 
 ## Structure
 
-- `plugins/<plugin>/skills/<skill>/SKILL.md` — skill definitions (YAML frontmatter + markdown)
+- `plugins/<plugin>/catalog/<skill>/SKILL.md` — configurable skill definitions (YAML frontmatter + markdown)
+- `plugins/stuffbucket/router/` — non-native MCP catalog router implementation and generated indexes
 - `plugins/<plugin>/.mcp.json` — Claude plugin MCP server config (launches the bundled runtime)
 - `plugins/<plugin>/mcp.json` — Agent Plugins 1.0 MCP server config (Copilot)
 - `plugins/stuffbucket/runtime/stuffbucket-mcp.cjs` — committed, self-contained MCP server bundle (rebuilt by pnpm run build:mcp)
@@ -192,7 +246,7 @@ Tools:
 - `.vscode/mcp.json` — local-development MCP config (VS Code MCP discovery)
 - `.claude-plugin/marketplace.json` — Claude Code plugin discovery (functional)
 - `.github/plugin/marketplace.json` — Copilot plugin manifest
-- `plugins/stuffbucket/skills/skill-router/index.json` — generated skill index (pnpm run build:index)
+- `plugins/stuffbucket/router/index.json` — generated skill index (pnpm run build:index)
 - `template/` — starter template for new skills
 
 ## Conventions

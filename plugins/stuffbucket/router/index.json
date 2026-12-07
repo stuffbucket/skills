@@ -1,0 +1,2287 @@
+{
+  "generated": "2026-12-07T12:24:29.722Z",
+  "description": "Compact skill index. Filter by namespace, then use name/description/tags to match tasks. Load instructions and bundled resources only when needed.",
+  "count": 159,
+  "namespaces": [
+    {
+      "id": "tauri",
+      "description": "Tauri v2 desktop and mobile application development",
+      "count": 62
+    },
+    {
+      "id": "design",
+      "description": "Interface design, frontend implementation, typography, review, and polish",
+      "count": 26
+    },
+    {
+      "id": "boundary",
+      "description": "Differential closure analysis, drift detection, and generation control",
+      "count": 7
+    },
+    {
+      "id": "pages",
+      "description": "GitHub Pages and Vite publishing workflows",
+      "count": 6
+    },
+    {
+      "id": "react",
+      "description": "React performance and component composition",
+      "count": 3
+    },
+    {
+      "id": "skills",
+      "description": "Authoring and evaluating Agent Skills",
+      "count": 2
+    },
+    {
+      "id": "general",
+      "description": "Git, code review, testing, developer setup, and other workflows",
+      "count": 53
+    }
+  ],
+  "skills": [
+    {
+      "name": "azure-cli-setup",
+      "namespace": "general",
+      "id": "general/azure-cli-setup",
+      "description": "Install and configure Azure CLI on macOS for local development. Use when the user needs az CLI installed, needs to log in to Azure, needs to check Azure auth status, or needs to manage subscriptions and access tokens.",
+      "path": "plugins/stuffbucket/catalog/azure-cli-setup",
+      "tags": [
+        "azure",
+        "cli",
+        "setup"
+      ],
+      "allowed-tools": [],
+      "lines": 41
+    },
+    {
+      "name": "boundary",
+      "namespace": "boundary",
+      "id": "boundary/boundary",
+      "description": "Root index for the boundary-* family — differential closure analysis for code and AI-generated code. Treats each domain (types, schemas, state machines, shared values) as having a boundary condition d(S) between current state and validity; the family enumerates open domains, encodes seeds, controls generation, and detects drift. Use when the user asks about making invalid states unrepresentable, single source of truth, type-driven design, AI code-gen safety, drift detection in diffs, or LLM noise vs signal.",
+      "path": "plugins/stuffbucket/catalog/boundary",
+      "tags": [
+        "boundary"
+      ],
+      "allowed-tools": [],
+      "lines": 68
+    },
+    {
+      "name": "boundary-domain-closure",
+      "namespace": "boundary",
+      "id": "boundary/boundary-domain-closure",
+      "description": "Structure code so that the set of representable states equals the set of valid states for a given domain, resolving the boundary condition d(S) → ∅. Each domain is a type boundary; closing it adds a constraint layer. Domains have prerequisites — valid(Dn) requires closed(Dm) for all prerequisites Dm. Use when designing types, schemas, state machines, or any structure where invalid states should be unrepresentable.",
+      "path": "plugins/stuffbucket/catalog/boundary-domain-closure",
+      "tags": [
+        "boundary",
+        "domain",
+        "closure"
+      ],
+      "allowed-tools": [],
+      "lines": 110
+    },
+    {
+      "name": "boundary-drift-detection",
+      "namespace": "boundary",
+      "id": "boundary/boundary-drift-detection",
+      "description": "Detect when code changes reopen closed domains or widen boundary conditions — expanding d(S) where it was resolved. Uses Hamming distance to measure change locality and delta-epsilon to characterize the exact boundary where a change crosses into another semantic domain. Respects the domain partial order: drift in a prerequisite domain invalidates dependent domains. Use when reviewing diffs, auditing generated code, or verifying refactors.",
+      "path": "plugins/stuffbucket/catalog/boundary-drift-detection",
+      "tags": [
+        "boundary",
+        "drift",
+        "detection"
+      ],
+      "allowed-tools": [],
+      "lines": 164
+    },
+    {
+      "name": "boundary-generation-control",
+      "namespace": "boundary",
+      "id": "boundary/boundary-generation-control",
+      "description": "Constrain AI code generation to preserve or resolve boundary conditions — never expand them. Controls what is representable in the generation context rather than relying on instructions. The prompt defines the open interior, seeds shape continuation, types enforce closure, and delta-epsilon characterizes the generation boundary. Respects the domain partial order: generation context must reflect which domains are closed and which boundary conditions remain open.",
+      "path": "plugins/stuffbucket/catalog/boundary-generation-control",
+      "tags": [
+        "boundary",
+        "generation",
+        "control"
+      ],
+      "allowed-tools": [],
+      "lines": 176
+    },
+    {
+      "name": "boundary-noise-model",
+      "namespace": "boundary",
+      "id": "boundary/boundary-noise-model",
+      "description": "Characterize the stochastic noise envelope of LLM code generation to distinguish acceptable sampling variance from semantic drift. Use when evaluating whether differences between generated outputs are noise or signal, establishing reproducibility criteria for generation tasks, determining confidence levels for context closure states, or calibrating ε thresholds for drift detection. Provides the probabilistic foundation that makes delta-epsilon analysis rigorous over a non-deterministic generator.",
+      "path": "plugins/stuffbucket/catalog/boundary-noise-model",
+      "tags": [
+        "boundary",
+        "noise",
+        "model"
+      ],
+      "allowed-tools": [],
+      "lines": 196
+    },
+    {
+      "name": "boundary-scope-escape",
+      "namespace": "boundary",
+      "id": "boundary/boundary-scope-escape",
+      "description": "Enumerate values whose identity escapes their lexical scope — the first step of differential closure analysis. Use when auditing a codebase for shared values defined independently across files, diagnosing inconsistency bugs, or preparing for refactoring. Produces an ordered inventory of open domains with their dependency structure: each entry identifies a boundary condition d(S) between the current state and closure.",
+      "path": "plugins/stuffbucket/catalog/boundary-scope-escape",
+      "tags": [
+        "boundary",
+        "scope",
+        "escape"
+      ],
+      "allowed-tools": [],
+      "lines": 106
+    },
+    {
+      "name": "boundary-seed-encoding",
+      "namespace": "boundary",
+      "id": "boundary/boundary-seed-encoding",
+      "description": "Encode shared values as seeds in domain-native representations that toolchains enforce inescapably, resolving boundary conditions by closing domains in dependency order. Use when acting on a scope-escape inventory to establish single sources of truth. The seed lives in a representation where the toolchain — not convention — prevents independent redefinition, driving d(S) → ∅ for the target domain.",
+      "path": "plugins/stuffbucket/catalog/boundary-seed-encoding",
+      "tags": [
+        "boundary",
+        "seed",
+        "encoding"
+      ],
+      "allowed-tools": [],
+      "lines": 115
+    },
+    {
+      "name": "code-analysis-skill",
+      "namespace": "general",
+      "id": "general/code-analysis-skill",
+      "description": "A skill for analyzing code quality, identifying patterns, and suggesting improvements. Use this skill when you need to review code for issues, analyze coding patterns, identify refactoring opportunities, or check adherence to coding standards.",
+      "path": "plugins/stuffbucket/catalog/code-analysis-skill",
+      "tags": [
+        "code",
+        "analysis"
+      ],
+      "allowed-tools": [
+        "read_file",
+        "grep",
+        "list_directory"
+      ],
+      "lines": 53
+    },
+    {
+      "name": "code-review-cycle",
+      "namespace": "general",
+      "id": "general/code-review-cycle",
+      "description": "Run a full code review cycle on recent changes: lint auto-fix, three-agent quality review (reuse, quality, efficiency), boundary analysis with separate new-file and modified-file review tracks, code smell audit with deferred triggers, and error-contract review. Use after implementing a feature or fix, before committing. Invoke with /code-review-cycle or when the user asks to 'review the code', 'check quality', 'run the review cycle', or 'clean up before commit'.",
+      "path": "plugins/stuffbucket/catalog/code-review-cycle",
+      "tags": [
+        "code",
+        "review",
+        "cycle"
+      ],
+      "allowed-tools": [],
+      "lines": 141
+    },
+    {
+      "name": "colima-docker-setup",
+      "namespace": "general",
+      "id": "general/colima-docker-setup",
+      "description": "Set up Docker, docker compose, and docker buildx on macOS using Colima. Use when Docker Desktop is not available, Colima needs install or config, docker compose v2 plugin is missing, x86_64 emulation via Rosetta is needed on Apple Silicon, or diagnosing socket errors and slow x64 containers.",
+      "path": "plugins/stuffbucket/catalog/colima-docker-setup",
+      "tags": [
+        "colima",
+        "docker",
+        "setup"
+      ],
+      "allowed-tools": [],
+      "lines": 69
+    },
+    {
+      "name": "design",
+      "namespace": "design",
+      "id": "design/design",
+      "description": "Root index for the design-* family — UI/UX design review, refinement, and production polish across foundation (project context, design system, frontend scaffolding), visual treatment (color, typography, layout, motion), UX content and flow (clarity, onboarding, adaptation), and review/quality (audit, critique, check, polish, harden). Use when the user asks to design, review, improve, polish, animate, simplify, or audit a UI; or mentions visual hierarchy, design system drift, accessibility, or \"make this look better\". Routes to specific design-* sub-skills.",
+      "path": "plugins/stuffbucket/catalog/design",
+      "tags": [
+        "design"
+      ],
+      "allowed-tools": [],
+      "lines": 84
+    },
+    {
+      "name": "design-adapt",
+      "namespace": "design",
+      "id": "design/design-adapt",
+      "description": "Adapt designs to work across different screen sizes, devices, contexts, or platforms. Implements breakpoints, fluid layouts, and touch targets. Use when the user mentions responsive design, mobile layouts, breakpoints, viewport adaptation, or cross-device compatibility.",
+      "path": "plugins/stuffbucket/catalog/design-adapt",
+      "tags": [
+        "design",
+        "adapt"
+      ],
+      "allowed-tools": [],
+      "lines": 217
+    },
+    {
+      "name": "design-animate",
+      "namespace": "design",
+      "id": "design/design-animate",
+      "description": "Review a feature and enhance it with purposeful animations, micro-interactions, and motion effects that improve usability and delight. Use when the user mentions adding animation, transitions, micro-interactions, motion design, hover effects, or making the UI feel more alive.",
+      "path": "plugins/stuffbucket/catalog/design-animate",
+      "tags": [
+        "design",
+        "animate"
+      ],
+      "allowed-tools": [],
+      "lines": 193
+    },
+    {
+      "name": "design-arrange",
+      "namespace": "design",
+      "id": "design/design-arrange",
+      "description": "Improve layout, spacing, and visual rhythm. Fixes monotonous grids, inconsistent spacing, and weak visual hierarchy. Use when the user mentions layout feeling off, spacing issues, visual hierarchy, crowded UI, alignment problems, or wanting better composition.",
+      "path": "plugins/stuffbucket/catalog/design-arrange",
+      "tags": [
+        "design",
+        "arrange"
+      ],
+      "allowed-tools": [],
+      "lines": 133
+    },
+    {
+      "name": "design-audit",
+      "namespace": "design",
+      "id": "design/design-audit",
+      "description": "Evaluate and improve usability of existing front-end interfaces — local source code or live websites by URL. Use when reviewing UI, auditing interfaces, checking accessibility, evaluating designs, improving UX, or when users describe symptoms like \"something feels off\", \"users keep abandoning this form\", \"conversion dropped after redesign\", or \"people say it's confusing\".",
+      "path": "plugins/stuffbucket/catalog/design-audit",
+      "tags": [
+        "design",
+        "audit"
+      ],
+      "allowed-tools": [
+        "WebFetch",
+        "Read",
+        "Glob",
+        "Grep"
+      ],
+      "lines": 205
+    },
+    {
+      "name": "design-bolder",
+      "namespace": "design",
+      "id": "design/design-bolder",
+      "description": "Collaboratively amplify safe or boring designs by identifying where bold choices could be made and presenting concrete options at multiple intensity levels. The designer decides what to push and how far. Use when the user says the design looks bland, generic, too safe, lacks personality, or wants more visual impact.",
+      "path": "plugins/stuffbucket/catalog/design-bolder",
+      "tags": [
+        "design",
+        "bolder"
+      ],
+      "allowed-tools": [],
+      "lines": 94
+    },
+    {
+      "name": "design-check",
+      "namespace": "design",
+      "id": "design/design-check",
+      "description": "Run technical quality checks across accessibility, performance, theming, responsive design, and anti-patterns. Generates a scored report with P0-P3 severity ratings and actionable plan. Use when the user wants an accessibility check, performance audit, or technical quality review.",
+      "path": "plugins/stuffbucket/catalog/design-check",
+      "tags": [
+        "design",
+        "check"
+      ],
+      "allowed-tools": [],
+      "lines": 178
+    },
+    {
+      "name": "design-clarify",
+      "namespace": "design",
+      "id": "design/design-clarify",
+      "description": "Improve unclear UX copy, error messages, microcopy, labels, and instructions to make interfaces easier to understand. Use when the user mentions confusing text, unclear labels, bad error messages, hard-to-follow instructions, or wanting better UX writing.",
+      "path": "plugins/stuffbucket/catalog/design-clarify",
+      "tags": [
+        "design",
+        "clarify"
+      ],
+      "allowed-tools": [],
+      "lines": 206
+    },
+    {
+      "name": "design-colorize",
+      "namespace": "design",
+      "id": "design/design-colorize",
+      "description": "Add strategic color to features that are too monochromatic or lack visual interest, making interfaces more engaging and expressive. Use when the user mentions the design looking gray, dull, lacking warmth, needing more color, or wanting a more vibrant or expressive palette.",
+      "path": "plugins/stuffbucket/catalog/design-colorize",
+      "tags": [
+        "design",
+        "colorize"
+      ],
+      "allowed-tools": [],
+      "lines": 256
+    },
+    {
+      "name": "design-context",
+      "namespace": "design",
+      "id": "design/design-context",
+      "description": "One-time setup that gathers design context for your project and saves it to a config file. Use when starting a new project, when design skills produce generic output, or when no .design-context.md exists in the project root.",
+      "path": "plugins/stuffbucket/catalog/design-context",
+      "tags": [
+        "design",
+        "context"
+      ],
+      "allowed-tools": [],
+      "lines": 78
+    },
+    {
+      "name": "design-critique",
+      "namespace": "design",
+      "id": "design/design-critique",
+      "description": "Evaluate design from a UX perspective, assessing visual hierarchy, information architecture, emotional resonance, cognitive load, and overall quality with quantitative scoring, persona-based testing, and actionable feedback. Use when the user asks to review, critique, evaluate, or give feedback on a design or component.",
+      "path": "plugins/stuffbucket/catalog/design-critique",
+      "tags": [
+        "design",
+        "critique"
+      ],
+      "allowed-tools": [],
+      "lines": 240
+    },
+    {
+      "name": "design-delight",
+      "namespace": "design",
+      "id": "design/design-delight",
+      "description": "Add moments of joy, personality, and unexpected touches that make interfaces memorable and enjoyable to use. Elevates functional to delightful. Use when the user asks to add polish, personality, animations, micro-interactions, delight, or make an interface feel fun or memorable.",
+      "path": "plugins/stuffbucket/catalog/design-delight",
+      "tags": [
+        "design",
+        "delight"
+      ],
+      "allowed-tools": [],
+      "lines": 343
+    },
+    {
+      "name": "design-distill",
+      "namespace": "design",
+      "id": "design/design-distill",
+      "description": "Strip designs to their essence by removing unnecessary complexity. Great design is simple, powerful, and clean. Use when the user asks to simplify, declutter, reduce noise, remove elements, or make a UI cleaner and more focused.",
+      "path": "plugins/stuffbucket/catalog/design-distill",
+      "tags": [
+        "design",
+        "distill"
+      ],
+      "allowed-tools": [],
+      "lines": 135
+    },
+    {
+      "name": "design-extract",
+      "namespace": "design",
+      "id": "design/design-extract",
+      "description": "Extract and consolidate reusable components, design tokens, and patterns into your design system. Identifies opportunities for systematic reuse and enriches your component library. Use when asked to create components, refactor repeated UI patterns, build a design system, or extract tokens.",
+      "path": "plugins/stuffbucket/catalog/design-extract",
+      "tags": [
+        "design",
+        "extract"
+      ],
+      "allowed-tools": [],
+      "lines": 97
+    },
+    {
+      "name": "design-frontend",
+      "namespace": "design",
+      "id": "design/design-frontend",
+      "description": "Create distinctive, production-grade frontend interfaces that avoid generic AI aesthetics. Use when building web components, pages, dashboards, applications, or when any design skill needs project context. Also triggers on requests to style, beautify, or redesign UI.",
+      "path": "plugins/stuffbucket/catalog/design-frontend",
+      "tags": [
+        "design",
+        "frontend"
+      ],
+      "allowed-tools": [],
+      "lines": 151
+    },
+    {
+      "name": "design-harden",
+      "namespace": "design",
+      "id": "design/design-harden",
+      "description": "Improve interface resilience through better error handling, i18n support, text overflow handling, and edge case management. Makes interfaces robust and production-ready. Use when asked to harden, make production-ready, handle edge cases, add error states, or fix overflow and i18n issues.",
+      "path": "plugins/stuffbucket/catalog/design-harden",
+      "tags": [
+        "design",
+        "harden"
+      ],
+      "allowed-tools": [],
+      "lines": 298
+    },
+    {
+      "name": "design-normalize",
+      "namespace": "design",
+      "id": "design/design-normalize",
+      "description": "Audit and realign UI to match design system standards, spacing, tokens, and patterns. Use when asked about consistency, design drift, mismatched styles, tokens, or bringing a feature back in line with the system.",
+      "path": "plugins/stuffbucket/catalog/design-normalize",
+      "tags": [
+        "design",
+        "normalize"
+      ],
+      "allowed-tools": [],
+      "lines": 71
+    },
+    {
+      "name": "design-onboard",
+      "namespace": "design",
+      "id": "design/design-onboard",
+      "description": "Designs and improves onboarding flows, empty states, and first-run experiences to help users reach value quickly. Use when the user mentions onboarding, first-time users, empty states, activation, getting started, or new user flows.",
+      "path": "plugins/stuffbucket/catalog/design-onboard",
+      "tags": [
+        "design",
+        "onboard"
+      ],
+      "allowed-tools": [],
+      "lines": 281
+    },
+    {
+      "name": "design-optimize",
+      "namespace": "design",
+      "id": "design/design-optimize",
+      "description": "Diagnose and fix UI performance across loading speed, rendering, animations, images, and bundle size. Use when asked about slow, laggy, janky, performance, bundle size, load time, or wanting a faster, smoother experience.",
+      "path": "plugins/stuffbucket/catalog/design-optimize",
+      "tags": [
+        "design",
+        "optimize"
+      ],
+      "allowed-tools": [],
+      "lines": 204
+    },
+    {
+      "name": "design-overdrive",
+      "namespace": "design",
+      "id": "design/design-overdrive",
+      "description": "Pushes interfaces past conventional limits with technically ambitious implementations — shaders, spring physics, scroll-driven reveals, 60fps animations. Use when the user wants to wow, impress, go all-out, or make something that feels extraordinary.",
+      "path": "plugins/stuffbucket/catalog/design-overdrive",
+      "tags": [
+        "design",
+        "overdrive"
+      ],
+      "allowed-tools": [
+        "Bash",
+        "Read",
+        "Glob"
+      ],
+      "lines": 188
+    },
+    {
+      "name": "design-polish",
+      "namespace": "design",
+      "id": "design/design-polish",
+      "description": "Perform a final quality pass fixing alignment, spacing, consistency, and micro-detail issues before shipping. Use when asked to polish, add finishing touches, do a pre-launch review, fix something that looks off, or go from good to great.",
+      "path": "plugins/stuffbucket/catalog/design-polish",
+      "tags": [
+        "design",
+        "polish"
+      ],
+      "allowed-tools": [],
+      "lines": 194
+    },
+    {
+      "name": "design-quieter",
+      "namespace": "design",
+      "id": "design/design-quieter",
+      "description": "Tones down visually aggressive or overstimulating designs, reducing intensity while preserving quality. Use when the user mentions too bold, too loud, overwhelming, aggressive, garish, or wants a calmer, more refined aesthetic.",
+      "path": "plugins/stuffbucket/catalog/design-quieter",
+      "tags": [
+        "design",
+        "quieter"
+      ],
+      "allowed-tools": [],
+      "lines": 112
+    },
+    {
+      "name": "design-taste",
+      "namespace": "design",
+      "id": "design/design-taste",
+      "description": "De-sloppification gate for UI — detect and remove generic \"AI slop\", the machine-default tells across type, color, layout, depth, decoration, motion, copy, and page structure, with an imperative check-and-fix for each. Ships a deterministic detector (scripts/detect-slop.py) that greps the code for the mechanical tells so the model only judges what a regex can't. Run it as the FINAL step after other design skills (design-frontend, design-bolder, design-polish, design-animate) to confirm no slop was introduced, or standalone when a design \"looks AI-made\", generic, templated, or safe. It removes slop; it does not manufacture taste — route clean-but-timid results to design-bolder.",
+      "path": "plugins/stuffbucket/catalog/design-taste",
+      "tags": [
+        "design",
+        "taste"
+      ],
+      "allowed-tools": [],
+      "lines": 167
+    },
+    {
+      "name": "design-typeset",
+      "namespace": "design",
+      "id": "design/design-typeset",
+      "description": "Improves typography by fixing font choices, hierarchy, sizing, weight, and readability so text feels intentional. Use when the user mentions fonts, type, readability, text hierarchy, sizing looks off, or wants more polished, intentional typography.",
+      "path": "plugins/stuffbucket/catalog/design-typeset",
+      "tags": [
+        "design",
+        "typeset"
+      ],
+      "allowed-tools": [],
+      "lines": 234
+    },
+    {
+      "name": "design-typography-rules",
+      "namespace": "design",
+      "id": "design/design-typography-rules",
+      "description": "Professional typography rules for UI design and web applications. Enforces typographic correctness (proper quotes, dashes, spacing, hierarchy, layout). Auto-apply when generating HTML/CSS/React/JSX with visible text. Audit mode when reviewing existing interfaces. Use when building UIs, creating components, designing layouts, or fixing typography.",
+      "path": "plugins/stuffbucket/catalog/design-typography-rules",
+      "tags": [
+        "design",
+        "typography",
+        "rules"
+      ],
+      "allowed-tools": [],
+      "lines": 199
+    },
+    {
+      "name": "figma-make-to-vite",
+      "namespace": "design",
+      "id": "design/figma-make-to-vite",
+      "description": "Initializes a Vite + React + TypeScript project and integrates a Figma Make exported ZIP prototype into it so it runs locally via `npm run dev`. Use when a user has a Figma Make export ZIP and wants to run it or merge it into an existing project.",
+      "path": "plugins/stuffbucket/catalog/figma-make-to-vite",
+      "tags": [
+        "figma",
+        "make",
+        "to",
+        "vite"
+      ],
+      "allowed-tools": [],
+      "lines": 192
+    },
+    {
+      "name": "file-management-skill",
+      "namespace": "general",
+      "id": "general/file-management-skill",
+      "description": "A skill for managing files and directories in a project. Use this skill when you need to navigate, read, modify, create, move, copy, or delete files and directories in a project workspace.",
+      "path": "plugins/stuffbucket/catalog/file-management-skill",
+      "tags": [
+        "file",
+        "management"
+      ],
+      "allowed-tools": [
+        "read_file",
+        "write_file",
+        "list_directory",
+        "create_directory",
+        "delete_path",
+        "move_path",
+        "copy_path"
+      ],
+      "lines": 53
+    },
+    {
+      "name": "ghostty-config",
+      "namespace": "general",
+      "id": "general/ghostty-config",
+      "description": "Configure and optimize Ghostty terminal for any machine. Use when setting up Ghostty from scratch, changing fonts/themes/keybinds, optimizing for AI coding workflows, validating config, provisioning Ghostty for a team, troubleshooting Ghostty rendering or keybind issues, handling Ghostty upgrades, or fixing SSH terminfo problems.",
+      "path": "plugins/stuffbucket/catalog/ghostty-config",
+      "tags": [
+        "ghostty",
+        "config"
+      ],
+      "allowed-tools": [],
+      "lines": 87
+    },
+    {
+      "name": "git-workflow-skill",
+      "namespace": "general",
+      "id": "general/git-workflow-skill",
+      "description": "Git operations and workflows. Use when committing, branching, merging, rebasing, resolving conflicts, writing commit messages, creating PRs, or managing release workflows. Covers conventional commits, branch naming, interactive rebase, conflict resolution, and PR descriptions.",
+      "path": "plugins/stuffbucket/catalog/git-workflow-skill",
+      "tags": [
+        "git",
+        "workflow"
+      ],
+      "allowed-tools": [
+        "read_file",
+        "write_file",
+        "list_directory"
+      ],
+      "lines": 162
+    },
+    {
+      "name": "noodle",
+      "namespace": "general",
+      "id": "general/noodle",
+      "description": "Use when coordinating software work through the Noodle-inspired skill-only pipeline, choosing a stage such as schedule, plan, execute, quality, reflect, debug, review, testing, memory, or worktree isolation.",
+      "path": "plugins/stuffbucket/catalog/noodle",
+      "tags": [
+        "noodle"
+      ],
+      "allowed-tools": [],
+      "lines": 64
+    },
+    {
+      "name": "noodle-adversarial-review",
+      "namespace": "general",
+      "id": "general/noodle-adversarial-review",
+      "description": "Use when a large diff, plan, or high-risk change needs independent reviewers to challenge correctness, architecture, and unnecessary complexity before a lead verdict.",
+      "path": "plugins/stuffbucket/catalog/noodle-adversarial-review",
+      "tags": [
+        "noodle",
+        "adversarial",
+        "review"
+      ],
+      "allowed-tools": [],
+      "lines": 42
+    },
+    {
+      "name": "noodle-brain",
+      "namespace": "general",
+      "id": "general/noodle-brain",
+      "description": "Use when a project maintains a brain or knowledge vault and durable architecture, principles, gotchas, plans, or decisions need to be read, written, linked, or pruned.",
+      "path": "plugins/stuffbucket/catalog/noodle-brain",
+      "tags": [
+        "noodle",
+        "brain"
+      ],
+      "allowed-tools": [],
+      "lines": 34
+    },
+    {
+      "name": "noodle-codex",
+      "namespace": "general",
+      "id": "general/noodle-codex",
+      "description": "Use when the user explicitly wants Codex CLI for bounded analysis, mechanical edits, parallel work, or an independent model pass while the current agent retains review and verification ownership.",
+      "path": "plugins/stuffbucket/catalog/noodle-codex",
+      "tags": [
+        "noodle",
+        "codex"
+      ],
+      "allowed-tools": [],
+      "lines": 31
+    },
+    {
+      "name": "noodle-commit",
+      "namespace": "general",
+      "id": "general/noodle-commit",
+      "description": "Use when the user asks to create a commit or commit message, save a logical change in Git history, or format a conventional commit without including unrelated work.",
+      "path": "plugins/stuffbucket/catalog/noodle-commit",
+      "tags": [
+        "noodle",
+        "commit"
+      ],
+      "allowed-tools": [],
+      "lines": 27
+    },
+    {
+      "name": "noodle-debugging",
+      "namespace": "general",
+      "id": "general/noodle-debugging",
+      "description": "Use for errors, failures, unexpected behavior, flaky results, or investigations that require systematic root-cause diagnosis rather than speculative fixes.",
+      "path": "plugins/stuffbucket/catalog/noodle-debugging",
+      "tags": [
+        "noodle",
+        "debugging"
+      ],
+      "allowed-tools": [],
+      "lines": 28
+    },
+    {
+      "name": "noodle-execute",
+      "namespace": "general",
+      "id": "general/noodle-execute",
+      "description": "Use when implementing a clearly scoped task or approved plan phase with decomposition, safe isolation, verification, scope discipline, and a completion packet.",
+      "path": "plugins/stuffbucket/catalog/noodle-execute",
+      "tags": [
+        "noodle",
+        "execute"
+      ],
+      "allowed-tools": [],
+      "lines": 43
+    },
+    {
+      "name": "noodle-find-skills",
+      "namespace": "general",
+      "id": "general/noodle-find-skills",
+      "description": "Use when a task may benefit from a specialized Agent Skill, the user asks whether a skill exists, or the current catalog needs to be searched by intent before using general instructions.",
+      "path": "plugins/stuffbucket/catalog/noodle-find-skills",
+      "tags": [
+        "noodle",
+        "find",
+        "skills"
+      ],
+      "allowed-tools": [],
+      "lines": 25
+    },
+    {
+      "name": "noodle-meditate",
+      "namespace": "general",
+      "id": "general/noodle-meditate",
+      "description": "Use after several reflection cycles to audit a project's knowledge vault, instructions, memory, and skills for stale, redundant, low-value, verbose, or structurally enforceable content.",
+      "path": "plugins/stuffbucket/catalog/noodle-meditate",
+      "tags": [
+        "noodle",
+        "meditate"
+      ],
+      "allowed-tools": [],
+      "lines": 39
+    },
+    {
+      "name": "noodle-oops",
+      "namespace": "general",
+      "id": "general/noodle-oops",
+      "description": "Use when builds, tests, tooling, configuration, caches, locks, or orchestration state break and an infrastructure-focused reproduce-diagnose-fix-verify flow is needed.",
+      "path": "plugins/stuffbucket/catalog/noodle-oops",
+      "tags": [
+        "noodle",
+        "oops"
+      ],
+      "allowed-tools": [],
+      "lines": 28
+    },
+    {
+      "name": "noodle-plan",
+      "namespace": "general",
+      "id": "general/noodle-plan",
+      "description": "Use when a feature, refactor, migration, or architectural change needs a phased implementation plan; the deliverable is a plan and no implementation occurs.",
+      "path": "plugins/stuffbucket/catalog/noodle-plan",
+      "tags": [
+        "noodle",
+        "plan"
+      ],
+      "allowed-tools": [],
+      "lines": 50
+    },
+    {
+      "name": "noodle-quality",
+      "namespace": "general",
+      "id": "general/noodle-quality",
+      "description": "Use after implementation to independently accept or reject completed work based on scope, correctness, tests, runtime evidence, and project rules.",
+      "path": "plugins/stuffbucket/catalog/noodle-quality",
+      "tags": [
+        "noodle",
+        "quality"
+      ],
+      "allowed-tools": [],
+      "lines": 43
+    },
+    {
+      "name": "noodle-refine",
+      "namespace": "general",
+      "id": "general/noodle-refine",
+      "description": "Use when backlog or todo items are too vague to execute and need a single focused clarification pass that turns them into self-contained prompts.",
+      "path": "plugins/stuffbucket/catalog/noodle-refine",
+      "tags": [
+        "noodle",
+        "refine"
+      ],
+      "allowed-tools": [],
+      "lines": 21
+    },
+    {
+      "name": "noodle-reflect",
+      "namespace": "general",
+      "id": "general/noodle-reflect",
+      "description": "Use when wrapping up a substantial task, after a correction or failure, or when durable codebase knowledge or workflow improvements should be captured.",
+      "path": "plugins/stuffbucket/catalog/noodle-reflect",
+      "tags": [
+        "noodle",
+        "reflect"
+      ],
+      "allowed-tools": [],
+      "lines": 28
+    },
+    {
+      "name": "noodle-review",
+      "namespace": "general",
+      "id": "general/noodle-review",
+      "description": "Use when reviewing a plan or code change for architecture, correctness, tests, performance, and project rule compliance; the review is the deliverable and no edits are made.",
+      "path": "plugins/stuffbucket/catalog/noodle-review",
+      "tags": [
+        "noodle",
+        "review"
+      ],
+      "allowed-tools": [],
+      "lines": 37
+    },
+    {
+      "name": "noodle-ruminate",
+      "namespace": "general",
+      "id": "general/noodle-ruminate",
+      "description": "Use when the user asks to mine authorized project conversation history for recurring corrections, preferences, technical learnings, workflow friction, or missing skills not already captured.",
+      "path": "plugins/stuffbucket/catalog/noodle-ruminate",
+      "tags": [
+        "noodle",
+        "ruminate"
+      ],
+      "allowed-tools": [],
+      "lines": 36
+    },
+    {
+      "name": "noodle-schedule",
+      "namespace": "general",
+      "id": "general/noodle-schedule",
+      "description": "Use when selecting the next actionable backlog item, ordering plan phases, composing an execute-quality-reflect pipeline, or deciding that no safe work is ready.",
+      "path": "plugins/stuffbucket/catalog/noodle-schedule",
+      "tags": [
+        "noodle",
+        "schedule"
+      ],
+      "allowed-tools": [],
+      "lines": 47
+    },
+    {
+      "name": "noodle-testing",
+      "namespace": "general",
+      "id": "general/noodle-testing",
+      "description": "Use when reproducing bugs, writing behavior-focused tests, selecting test layers, creating fixtures, or verifying changes with a test-first workflow.",
+      "path": "plugins/stuffbucket/catalog/noodle-testing",
+      "tags": [
+        "noodle",
+        "testing"
+      ],
+      "allowed-tools": [],
+      "lines": 34
+    },
+    {
+      "name": "noodle-todo",
+      "namespace": "general",
+      "id": "general/noodle-todo",
+      "description": "Use when adding, editing, completing, archiving, or listing project backlog items in a Markdown todo file while preserving permanent IDs and plan links.",
+      "path": "plugins/stuffbucket/catalog/noodle-todo",
+      "tags": [
+        "noodle",
+        "todo"
+      ],
+      "allowed-tools": [],
+      "lines": 35
+    },
+    {
+      "name": "noodle-unslop",
+      "namespace": "general",
+      "id": "general/noodle-unslop",
+      "description": "Use when editing documentation, pull-request text, reports, or other prose to remove formulaic AI writing while preserving meaning, evidence, and the author's intended voice.",
+      "path": "plugins/stuffbucket/catalog/noodle-unslop",
+      "tags": [
+        "noodle",
+        "unslop"
+      ],
+      "allowed-tools": [],
+      "lines": 84
+    },
+    {
+      "name": "noodle-worktree",
+      "namespace": "general",
+      "id": "general/noodle-worktree",
+      "description": "Use when concurrent sessions or autonomous work need branch isolation, or when listing, creating, merging, or safely cleaning Git worktrees without losing uncommitted work.",
+      "path": "plugins/stuffbucket/catalog/noodle-worktree",
+      "tags": [
+        "noodle",
+        "worktree"
+      ],
+      "allowed-tools": [],
+      "lines": 48
+    },
+    {
+      "name": "npm-trusted-publishing",
+      "namespace": "general",
+      "id": "general/npm-trusted-publishing",
+      "description": "Publish npm packages from GitHub Actions using OIDC trusted publishing with provenance. USE FOR: setting up npm publish workflows, debugging 404/401/403 errors on npm publish, configuring --provenance, fixing 'not in this registry' errors. DO NOT USE FOR: general npm usage, installing packages, or non-GitHub CI.",
+      "path": "plugins/stuffbucket/catalog/npm-trusted-publishing",
+      "tags": [
+        "npm",
+        "trusted",
+        "publishing"
+      ],
+      "allowed-tools": [],
+      "lines": 111
+    },
+    {
+      "name": "pages",
+      "namespace": "pages",
+      "id": "pages/pages",
+      "description": "Root index for the pages-* family — a five-step pipeline that deploys a Vite project to GitHub Pages via GitHub Actions, including GitHub Enterprise (GHE) codespace-style subdomain discovery. Steps run in order — prepare → build → commit → push → publish. Use when the user asks to deploy a Vite app to GitHub Pages, set up the Pages workflow, switch Pages source to Actions, or troubleshoot a Pages deploy.",
+      "path": "plugins/stuffbucket/catalog/pages",
+      "tags": [
+        "pages"
+      ],
+      "allowed-tools": [],
+      "lines": 50
+    },
+    {
+      "name": "pages-build-vite",
+      "namespace": "pages",
+      "id": "pages/pages-build-vite",
+      "description": "Locally builds the Vite project and verifies the dist/ output before committing. Auto-detects package manager (npm/pnpm/yarn). Checks that vite.config.ts has a base path set and that dist/index.html exists. This is the local verification step in the Pages pipeline — the same build runs automatically in CI via .github/workflows/deploy.yml. USE FOR: confirming the build succeeds before pushing; catching base-path or asset errors locally.",
+      "path": "plugins/stuffbucket/catalog/pages-build-vite",
+      "tags": [
+        "pages",
+        "build",
+        "vite"
+      ],
+      "allowed-tools": [],
+      "lines": 70
+    },
+    {
+      "name": "pages-commit-vite",
+      "namespace": "pages",
+      "id": "pages/pages-commit-vite",
+      "description": "Stages and commits the GitHub Pages configuration files to the local git repo. Commits .github/workflows/deploy.yml and vite.config.ts (patched with base path). Does NOT commit dist/ — it is gitignored and built fresh in CI. Guards against committing without the workflow file present. USE FOR: the commit step in the prepare→build→commit→push→publish pipeline.",
+      "path": "plugins/stuffbucket/catalog/pages-commit-vite",
+      "tags": [
+        "pages",
+        "commit",
+        "vite"
+      ],
+      "allowed-tools": [],
+      "lines": 55
+    },
+    {
+      "name": "pages-prepare-vite",
+      "namespace": "pages",
+      "id": "pages/pages-prepare-vite",
+      "description": "Prepares a Vite project for GitHub Pages deployment via GitHub Actions. Patches vite.config.ts with the correct base path, generates .github/workflows/deploy.yml (build + deploy jobs), and optionally configures the Pages source to 'GitHub Actions' via the GitHub API. Handles GitHub Enterprise (GHE) detection and discovers actual Pages URLs via curl redirect resolution for codespace-style random subdomains. USE FOR: first-time Pages setup; switching from branch to Actions source; regenerating the deploy workflow.",
+      "path": "plugins/stuffbucket/catalog/pages-prepare-vite",
+      "tags": [
+        "pages",
+        "prepare",
+        "vite"
+      ],
+      "allowed-tools": [],
+      "lines": 113
+    },
+    {
+      "name": "pages-publish-vite",
+      "namespace": "pages",
+      "id": "pages/pages-publish-vite",
+      "description": "Monitors the GitHub Actions deployment workflow and reports the live GitHub Pages URL. Polls the workflow run status via the GitHub API, fetches Pages info, then follows curl redirects from the canonical Pages URL to discover the actual served URL. Handles GHE environments where Pages may redirect to a codespace-style randomised subdomain. USE FOR: the final step of the Pages deployment pipeline; confirming deployment succeeded; discovering the actual live URL on GHE.",
+      "path": "plugins/stuffbucket/catalog/pages-publish-vite",
+      "tags": [
+        "pages",
+        "publish",
+        "vite"
+      ],
+      "allowed-tools": [],
+      "lines": 102
+    },
+    {
+      "name": "pages-push-vite",
+      "namespace": "pages",
+      "id": "pages/pages-push-vite",
+      "description": "Pushes the current branch to the git remote, triggering the GitHub Actions workflow that builds and deploys the Vite project to GitHub Pages. Guards that the remote exists and the workflow file is committed before pushing. USE FOR: the push step in the Pages deployment pipeline after prepare → build → commit.",
+      "path": "plugins/stuffbucket/catalog/pages-push-vite",
+      "tags": [
+        "pages",
+        "push",
+        "vite"
+      ],
+      "allowed-tools": [],
+      "lines": 62
+    },
+    {
+      "name": "poteto-authoring-a-skill",
+      "namespace": "general",
+      "id": "general/poteto-authoring-a-skill",
+      "description": "Use only after poteto-mode routes creation or modification of an Agent Skill to this evidence-driven skill-authoring playbook.",
+      "path": "plugins/stuffbucket/catalog/poteto-authoring-a-skill",
+      "tags": [
+        "poteto",
+        "authoring",
+        "a"
+      ],
+      "routing": "explicit",
+      "allowed-tools": [],
+      "lines": 24
+    },
+    {
+      "name": "poteto-autonomous-run",
+      "namespace": "general",
+      "id": "general/poteto-autonomous-run",
+      "description": "Use only after poteto-mode routes a long-running goal with an explicit completion predicate and bounded autonomy to this autonomous-run playbook.",
+      "path": "plugins/stuffbucket/catalog/poteto-autonomous-run",
+      "tags": [
+        "poteto",
+        "autonomous",
+        "run"
+      ],
+      "routing": "explicit",
+      "allowed-tools": [],
+      "lines": 24
+    },
+    {
+      "name": "poteto-autopilot-full",
+      "namespace": "general",
+      "id": "general/poteto-autopilot-full",
+      "description": "Use only after poteto-mode routes explicitly authorized ownership of a change queue through review, repair, and landing to this full-autopilot playbook.",
+      "path": "plugins/stuffbucket/catalog/poteto-autopilot-full",
+      "tags": [
+        "poteto",
+        "autopilot",
+        "full"
+      ],
+      "routing": "explicit",
+      "allowed-tools": [],
+      "lines": 34
+    },
+    {
+      "name": "poteto-autopilot-stack",
+      "namespace": "general",
+      "id": "general/poteto-autopilot-stack",
+      "description": "Use only after poteto-mode routes creation and verification of a stacked change series without merging it to this stack playbook.",
+      "path": "plugins/stuffbucket/catalog/poteto-autopilot-stack",
+      "tags": [
+        "poteto",
+        "autopilot",
+        "stack"
+      ],
+      "routing": "explicit",
+      "allowed-tools": [],
+      "lines": 23
+    },
+    {
+      "name": "poteto-babysit",
+      "namespace": "general",
+      "id": "general/poteto-babysit",
+      "description": "Use only after poteto-mode routes monitoring and review of an open pull request through checks, feedback, and merge readiness to this babysit playbook.",
+      "path": "plugins/stuffbucket/catalog/poteto-babysit",
+      "tags": [
+        "poteto",
+        "babysit"
+      ],
+      "routing": "explicit",
+      "allowed-tools": [],
+      "lines": 28
+    },
+    {
+      "name": "poteto-bug-fix",
+      "namespace": "general",
+      "id": "general/poteto-bug-fix",
+      "description": "Use only after poteto-mode routes a defect, regression, failing test, or incorrect behavior to this evidence-driven bug-fix playbook.",
+      "path": "plugins/stuffbucket/catalog/poteto-bug-fix",
+      "tags": [
+        "poteto",
+        "bug",
+        "fix"
+      ],
+      "routing": "explicit",
+      "allowed-tools": [],
+      "lines": 27
+    },
+    {
+      "name": "poteto-eval",
+      "namespace": "general",
+      "id": "general/poteto-eval",
+      "description": "Use only after poteto-mode routes a controlled comparison, benchmark, evaluation set, or falsifiable quality experiment to this eval playbook.",
+      "path": "plugins/stuffbucket/catalog/poteto-eval",
+      "tags": [
+        "poteto",
+        "eval"
+      ],
+      "routing": "explicit",
+      "allowed-tools": [],
+      "lines": 29
+    },
+    {
+      "name": "poteto-feature",
+      "namespace": "general",
+      "id": "general/poteto-feature",
+      "description": "Use only after poteto-mode routes a request for new behavior or a product capability to this contract-first feature playbook.",
+      "path": "plugins/stuffbucket/catalog/poteto-feature",
+      "tags": [
+        "poteto",
+        "feature"
+      ],
+      "routing": "explicit",
+      "allowed-tools": [],
+      "lines": 26
+    },
+    {
+      "name": "poteto-hillclimb",
+      "namespace": "general",
+      "id": "general/poteto-hillclimb",
+      "description": "Use only after poteto-mode routes an iterative metric-improvement task with a runnable benchmark and stopping rule to this hillclimb playbook.",
+      "path": "plugins/stuffbucket/catalog/poteto-hillclimb",
+      "tags": [
+        "poteto",
+        "hillclimb"
+      ],
+      "routing": "explicit",
+      "allowed-tools": [],
+      "lines": 28
+    },
+    {
+      "name": "poteto-investigation",
+      "namespace": "general",
+      "id": "general/poteto-investigation",
+      "description": "Use only after poteto-mode routes a read-only explanation, repository investigation, architecture question, or evidence-based decision to this playbook.",
+      "path": "plugins/stuffbucket/catalog/poteto-investigation",
+      "tags": [
+        "poteto",
+        "investigation"
+      ],
+      "routing": "explicit",
+      "allowed-tools": [],
+      "lines": 26
+    },
+    {
+      "name": "poteto-mode",
+      "namespace": "general",
+      "id": "general/poteto-mode",
+      "description": "Use only when the user asks for Poteto mode, Poteto's working style, or explicitly invokes this workflow; routes investigations, bug fixes, features, refactors, performance work, evals, pull requests, and long-running tasks through evidence-driven playbooks.",
+      "path": "plugins/stuffbucket/catalog/poteto-mode",
+      "tags": [
+        "poteto",
+        "mode"
+      ],
+      "routing": "explicit",
+      "allowed-tools": [],
+      "lines": 143
+    },
+    {
+      "name": "poteto-multi-phase-plan",
+      "namespace": "general",
+      "id": "general/poteto-multi-phase-plan",
+      "description": "Use only after poteto-mode routes a plan-only request for phased, dependency-aware work with verification gates to this planning playbook.",
+      "path": "plugins/stuffbucket/catalog/poteto-multi-phase-plan",
+      "tags": [
+        "poteto",
+        "multi",
+        "phase",
+        "plan"
+      ],
+      "routing": "explicit",
+      "allowed-tools": [],
+      "lines": 25
+    },
+    {
+      "name": "poteto-opening-a-pr",
+      "namespace": "general",
+      "id": "general/poteto-opening-a-pr",
+      "description": "Use only after poteto-mode routes preparation and opening of a pull request with concise rationale and verification evidence to this playbook.",
+      "path": "plugins/stuffbucket/catalog/poteto-opening-a-pr",
+      "tags": [
+        "poteto",
+        "opening",
+        "a",
+        "pr"
+      ],
+      "routing": "explicit",
+      "allowed-tools": [],
+      "lines": 26
+    },
+    {
+      "name": "poteto-pause-safely",
+      "namespace": "general",
+      "id": "general/poteto-pause-safely",
+      "description": "Use only after poteto-mode routes a durable handoff or safe pause that must preserve state, evidence, and a precise restart point to this playbook.",
+      "path": "plugins/stuffbucket/catalog/poteto-pause-safely",
+      "tags": [
+        "poteto",
+        "pause",
+        "safely"
+      ],
+      "routing": "explicit",
+      "allowed-tools": [],
+      "lines": 22
+    },
+    {
+      "name": "poteto-perf-issue",
+      "namespace": "general",
+      "id": "general/poteto-perf-issue",
+      "description": "Use only after poteto-mode routes one measured performance defect, latency regression, throughput issue, or memory problem to this performance playbook.",
+      "path": "plugins/stuffbucket/catalog/poteto-perf-issue",
+      "tags": [
+        "poteto",
+        "perf",
+        "issue"
+      ],
+      "routing": "explicit",
+      "allowed-tools": [],
+      "lines": 25
+    },
+    {
+      "name": "poteto-prototype",
+      "namespace": "general",
+      "id": "general/poteto-prototype",
+      "description": "Use only after poteto-mode routes a reversible design experiment, feasibility probe, or competing implementation choice to this prototype playbook.",
+      "path": "plugins/stuffbucket/catalog/poteto-prototype",
+      "tags": [
+        "poteto",
+        "prototype"
+      ],
+      "routing": "explicit",
+      "allowed-tools": [],
+      "lines": 26
+    },
+    {
+      "name": "poteto-refactoring",
+      "namespace": "general",
+      "id": "general/poteto-refactoring",
+      "description": "Use only after poteto-mode routes a behavior-preserving structure change, cleanup, migration, or simplification to this refactoring playbook.",
+      "path": "plugins/stuffbucket/catalog/poteto-refactoring",
+      "tags": [
+        "poteto",
+        "refactoring"
+      ],
+      "routing": "explicit",
+      "allowed-tools": [],
+      "lines": 27
+    },
+    {
+      "name": "poteto-runtime-forensics",
+      "namespace": "general",
+      "id": "general/poteto-runtime-forensics",
+      "description": "Use only after poteto-mode routes diagnosis of a live process, hang, crash, leak, contention issue, or runtime anomaly to this forensics playbook.",
+      "path": "plugins/stuffbucket/catalog/poteto-runtime-forensics",
+      "tags": [
+        "poteto",
+        "runtime",
+        "forensics"
+      ],
+      "routing": "explicit",
+      "allowed-tools": [],
+      "lines": 25
+    },
+    {
+      "name": "poteto-session-pickup",
+      "namespace": "general",
+      "id": "general/poteto-session-pickup",
+      "description": "Use only after poteto-mode routes resumption of prior work from repository state, durable notes, and current evidence to this session-pickup playbook.",
+      "path": "plugins/stuffbucket/catalog/poteto-session-pickup",
+      "tags": [
+        "poteto",
+        "session",
+        "pickup"
+      ],
+      "routing": "explicit",
+      "allowed-tools": [],
+      "lines": 25
+    },
+    {
+      "name": "poteto-shipping",
+      "namespace": "general",
+      "id": "general/poteto-shipping",
+      "description": "Use only after poteto-mode routes authorized pull-request landing, stacked-branch integration, or merge verification to this shipping playbook.",
+      "path": "plugins/stuffbucket/catalog/poteto-shipping",
+      "tags": [
+        "poteto",
+        "shipping"
+      ],
+      "routing": "explicit",
+      "allowed-tools": [],
+      "lines": 32
+    },
+    {
+      "name": "poteto-trace-forensics",
+      "namespace": "general",
+      "id": "general/poteto-trace-forensics",
+      "description": "Use only after poteto-mode routes analysis of an existing trace, profile, capture, log bundle, or recording to this trace-forensics playbook.",
+      "path": "plugins/stuffbucket/catalog/poteto-trace-forensics",
+      "tags": [
+        "poteto",
+        "trace",
+        "forensics"
+      ],
+      "routing": "explicit",
+      "allowed-tools": [],
+      "lines": 24
+    },
+    {
+      "name": "poteto-visual-parity",
+      "namespace": "general",
+      "id": "general/poteto-visual-parity",
+      "description": "Use only after poteto-mode routes a pixel-equivalent UI migration, visual reproduction, or screenshot-matching task to this parity playbook.",
+      "path": "plugins/stuffbucket/catalog/poteto-visual-parity",
+      "tags": [
+        "poteto",
+        "visual",
+        "parity"
+      ],
+      "routing": "explicit",
+      "allowed-tools": [],
+      "lines": 24
+    },
+    {
+      "name": "poteto-worktree-cleanup",
+      "namespace": "general",
+      "id": "general/poteto-worktree-cleanup",
+      "description": "Use only after poteto-mode routes inspection and safe cleanup of Git worktrees and branches to this non-destructive cleanup playbook.",
+      "path": "plugins/stuffbucket/catalog/poteto-worktree-cleanup",
+      "tags": [
+        "poteto",
+        "worktree",
+        "cleanup"
+      ],
+      "routing": "explicit",
+      "allowed-tools": [],
+      "lines": 26
+    },
+    {
+      "name": "react",
+      "namespace": "react",
+      "id": "react/react",
+      "description": "Root index for the react-* family — performance best practices (Vercel Engineering guidelines for React + Next.js) and composition patterns (compound components, render props, context, React 19 API changes). Use when the user asks about React or Next.js patterns, component API design, render performance, bundle optimization, or refactoring boolean-prop proliferation.",
+      "path": "plugins/stuffbucket/catalog/react",
+      "tags": [
+        "react"
+      ],
+      "allowed-tools": [],
+      "lines": 39
+    },
+    {
+      "name": "react-best-practices",
+      "namespace": "react",
+      "id": "react/react-best-practices",
+      "description": "React and Next.js performance optimization guidelines from Vercel Engineering. Use when writing, reviewing, or refactoring React/Next.js code to ensure optimal performance patterns. Triggers on tasks involving React components, Next.js pages, data fetching, bundle optimization, or performance improvements.",
+      "path": "plugins/stuffbucket/catalog/react-best-practices",
+      "tags": [
+        "react",
+        "best",
+        "practices"
+      ],
+      "allowed-tools": [],
+      "lines": 151
+    },
+    {
+      "name": "react-composition",
+      "namespace": "react",
+      "id": "react/react-composition",
+      "description": "React composition patterns that scale. Use when refactoring components with boolean prop proliferation, building flexible component libraries, or designing reusable APIs. Triggers on tasks involving compound components, render props, context providers, or component architecture. Includes React 19 API changes.",
+      "path": "plugins/stuffbucket/catalog/react-composition",
+      "tags": [
+        "react",
+        "composition"
+      ],
+      "allowed-tools": [],
+      "lines": 78
+    },
+    {
+      "name": "skill-creator",
+      "namespace": "skills",
+      "id": "skills/skill-creator",
+      "description": "Guide for creating effective skills. This skill should be used when users want to create a new skill (or update an existing skill) that extends the agent's capabilities with specialized knowledge, workflows, or tool integrations.",
+      "path": "plugins/stuffbucket/catalog/skill-creator",
+      "tags": [
+        "skill",
+        "creator"
+      ],
+      "allowed-tools": [],
+      "lines": 282
+    },
+    {
+      "name": "skill-eval-loop",
+      "namespace": "skills",
+      "id": "skills/skill-eval-loop",
+      "description": "Run the observe-analyze-iterate loop on promptfoo evals for a skill collection. Promptfoo-specific — assumes promptfoo is installed, tests live in YAML, and results are in the standard SQLite DB at ~/.promptfoo/promptfoo.db. Use when the user has a promptfoo eval suite and wants to diagnose failures, fix them, and re-run targeted tests. Triggers on phrases like \"eval failed\", \"analyze the promptfoo eval\", \"iterate on skills\", or any request to improve skills based on promptfoo output.",
+      "path": "plugins/stuffbucket/catalog/skill-eval-loop",
+      "tags": [
+        "skill",
+        "eval",
+        "loop"
+      ],
+      "allowed-tools": [],
+      "lines": 206
+    },
+    {
+      "name": "tauri",
+      "namespace": "tauri",
+      "id": "tauri/tauri",
+      "description": "Root index for Tauri v2 (desktop + mobile apps from a Rust core and a WebView frontend) — setup, architecture, commands, events, plugins, security, bundling, sidecars, windows, tray/menu, updater, plugin authoring, debug/test. Use when the user asks about Tauri, `tauri.conf.json`, `invoke()`, capabilities, `tauri build`, or migrating Tauri v1 → v2. Routes to more specific tauri-* sub-skills.",
+      "path": "plugins/stuffbucket/catalog/tauri",
+      "tags": [
+        "tauri"
+      ],
+      "allowed-tools": [],
+      "lines": 138
+    },
+    {
+      "name": "tauri-architecture",
+      "namespace": "tauri",
+      "id": "tauri/tauri-architecture",
+      "description": "Use when reasoning about Tauri v2 internals — process boundaries (Core vs WebView), the IPC channel, binary-size tradeoffs, or deciding between commands/events/raw IPC for a given feature.",
+      "path": "plugins/stuffbucket/catalog/tauri-architecture",
+      "tags": [
+        "tauri",
+        "architecture"
+      ],
+      "allowed-tools": [],
+      "lines": 190
+    },
+    {
+      "name": "tauri-architecture-ipc-internals",
+      "namespace": "tauri",
+      "id": "tauri/tauri-architecture-ipc-internals",
+      "description": "Use when reasoning about how Tauri v2's `invoke()` actually crosses the process boundary — the postMessage bridge, `__TAURI_INTERNALS__`, request/response correlation, JSON vs raw-byte vs `Channel` serialization, sync-stringify cost, throughput limits (~1k JSON commands/sec/WebView), and when to bypass the JSON path with raw IPC.",
+      "path": "plugins/stuffbucket/catalog/tauri-architecture-ipc-internals",
+      "tags": [
+        "tauri",
+        "architecture",
+        "ipc",
+        "internals"
+      ],
+      "allowed-tools": [],
+      "lines": 130
+    },
+    {
+      "name": "tauri-architecture-isolation-pattern",
+      "namespace": "tauri",
+      "id": "tauri/tauri-architecture-isolation-pattern",
+      "description": "Use when enabling Tauri v2's Isolation pattern — configuring `app.security.pattern: { use: \"isolation\", options: { dir } }`, authoring the sandboxed iframe app with `__TAURI_ISOLATION_HOOK__`, understanding the AES-GCM rewriting of IPC payloads, what XSS-class attacks it mitigates (and what Core-side bugs it does not), the one-isolation-app-per-Tauri-app constraint, and the Windows ESM-in-sandboxed-iframe caveat.",
+      "path": "plugins/stuffbucket/catalog/tauri-architecture-isolation-pattern",
+      "tags": [
+        "tauri",
+        "architecture",
+        "isolation",
+        "pattern"
+      ],
+      "allowed-tools": [],
+      "lines": 169
+    },
+    {
+      "name": "tauri-architecture-size-optimization",
+      "namespace": "tauri",
+      "id": "tauri/tauri-architecture-size-optimization",
+      "description": "Use when shrinking a Tauri v2 release binary — tuning the Cargo release profile (`opt-level`, `lto`, `codegen-units`, `panic`, `strip`), enabling `build.removeUnusedCommands`, pruning default features on `tauri` and plugin crates, frontend tree-shaking via Vite `manualChunks` and dynamic imports, optional UPX compression with its platform caveats, and measuring with `cargo bloat` and `du`.",
+      "path": "plugins/stuffbucket/catalog/tauri-architecture-size-optimization",
+      "tags": [
+        "tauri",
+        "architecture",
+        "size",
+        "optimization"
+      ],
+      "allowed-tools": [],
+      "lines": 201
+    },
+    {
+      "name": "tauri-bundling",
+      "namespace": "tauri",
+      "id": "tauri/tauri-bundling",
+      "description": "Use when packaging a Tauri v2 app for release — building per-OS installers (dmg, msi, nsis, appimage, deb, rpm), code signing (macOS notarization + Apple Developer ID, Windows Authenticode, Linux AppImage signing), store submission (App Store, MS Store, Google Play), or wiring a GitHub Actions release pipeline.",
+      "path": "plugins/stuffbucket/catalog/tauri-bundling",
+      "tags": [
+        "tauri",
+        "bundling"
+      ],
+      "allowed-tools": [],
+      "lines": 536
+    },
+    {
+      "name": "tauri-bundling-github-actions",
+      "namespace": "tauri",
+      "id": "tauri/tauri-bundling-github-actions",
+      "description": "Use when wiring a production GitHub Actions release pipeline for a Tauri v2 app — `tauri-apps/tauri-action@v0` matrix across `macos-latest` (Apple Silicon) / `macos-13` (Intel) / `windows-latest` / `ubuntu-22.04` / `ubuntu-22.04-arm`, declaring per-platform signing secrets (Apple notarization, Windows code-sign, Linux GPG, updater Ed25519, MS Store), tag-triggered vs manual `workflow_dispatch`, draft-release-then-publish, conditional updater artifact generation, and caching cargo + node_modules.",
+      "path": "plugins/stuffbucket/catalog/tauri-bundling-github-actions",
+      "tags": [
+        "tauri",
+        "bundling",
+        "github",
+        "actions"
+      ],
+      "allowed-tools": [],
+      "lines": 296
+    },
+    {
+      "name": "tauri-bundling-linux-packaging",
+      "namespace": "tauri",
+      "id": "tauri/tauri-bundling-linux-packaging",
+      "description": "Use when packaging a Tauri v2 app for Linux distribution — choosing between AppImage (portable, GPG-signed), deb (Debian/Ubuntu apt repos with postinst hooks), rpm (Fedora/RHEL with GPG signing via `TAURI_SIGNING_RPM_KEY`), Flatpak (Flathub submission), Snap (Snap Store), and an AUR PKGBUILD; picking the glibc baseline (build on Ubuntu 22.04 / Debian 12 for max compatibility); and deciding which format to ship for which audience.",
+      "path": "plugins/stuffbucket/catalog/tauri-bundling-linux-packaging",
+      "tags": [
+        "tauri",
+        "bundling",
+        "linux",
+        "packaging"
+      ],
+      "allowed-tools": [],
+      "lines": 359
+    },
+    {
+      "name": "tauri-bundling-macos-signing",
+      "namespace": "tauri",
+      "id": "tauri/tauri-bundling-macos-signing",
+      "description": "Use when signing and notarizing a Tauri v2 macOS build for distribution outside the Mac App Store — provisioning a Developer ID Application cert, wiring `APPLE_SIGNING_IDENTITY` (or base64 `APPLE_CERTIFICATE` for CI), authoring hardened-runtime entitlements, choosing notarytool API-key vs Apple-ID auth, stapling the ticket, producing a universal-binary `.app`, and the parallel App Store Connect path (Apple Distribution cert + `.pkg` via `productbuild`).",
+      "path": "plugins/stuffbucket/catalog/tauri-bundling-macos-signing",
+      "tags": [
+        "tauri",
+        "bundling",
+        "macos",
+        "signing"
+      ],
+      "allowed-tools": [],
+      "lines": 292
+    },
+    {
+      "name": "tauri-bundling-mobile-stores",
+      "namespace": "tauri",
+      "id": "tauri/tauri-bundling-mobile-stores",
+      "description": "Use when submitting a Tauri v2 mobile build to the iOS App Store or Google Play — `tauri ios build --export-method app-store-connect` with Apple Distribution cert + provisioning profile, uploading via `xcrun altool` (or Transporter / TestFlight); `tauri android build -- --aab` with a `keystore.properties`-driven Gradle signingConfig, AAB vs APK choice, the first-upload-must-be-manual Play Console gotcha, and Play Integrity setup.",
+      "path": "plugins/stuffbucket/catalog/tauri-bundling-mobile-stores",
+      "tags": [
+        "tauri",
+        "bundling",
+        "mobile",
+        "stores"
+      ],
+      "allowed-tools": [],
+      "lines": 260
+    },
+    {
+      "name": "tauri-bundling-windows-signing",
+      "namespace": "tauri",
+      "id": "tauri/tauri-bundling-windows-signing",
+      "description": "Use when signing a Tauri v2 Windows installer (MSI or NSIS) for SmartScreen reputation and trusted-installer UX — provisioning a code-signing cert (PFX, Azure Key Vault via relic, or Azure Trusted Signing), wiring `WINDOWS_CERTIFICATE` (base64 PFX) + `WINDOWS_CERTIFICATE_PASSWORD` env vars or a custom `signCommand`, choosing MSI vs NSIS, picking the right WebView2 install mode, warming up SmartScreen reputation, and submitting to the Microsoft Store.",
+      "path": "plugins/stuffbucket/catalog/tauri-bundling-windows-signing",
+      "tags": [
+        "tauri",
+        "bundling",
+        "windows",
+        "signing"
+      ],
+      "allowed-tools": [],
+      "lines": 281
+    },
+    {
+      "name": "tauri-commands",
+      "namespace": "tauri",
+      "id": "tauri/tauri-commands",
+      "description": "Use when wiring JavaScript→Rust calls in a Tauri v2 app — defining `#[tauri::command]` handlers, passing args, returning values/errors, async commands, accessing app state or the AppHandle, or registering commands in the invoke_handler.",
+      "path": "plugins/stuffbucket/catalog/tauri-commands",
+      "tags": [
+        "tauri",
+        "commands"
+      ],
+      "allowed-tools": [],
+      "lines": 231
+    },
+    {
+      "name": "tauri-commands-async-patterns",
+      "namespace": "tauri",
+      "id": "tauri/tauri-commands-async-patterns",
+      "description": "Use when writing async Tauri v2 commands — deciding when a command should be `async fn`, spawning background tasks that outlive the command via `tokio::spawn` + cloned `AppHandle`, cancellable long-running work with `tokio::select!` + `CancellationToken`, streaming progress via `Channel` instead of polling, and avoiding deadlock anti-patterns (std-mutex across `.await`, holding guards across awaits).",
+      "path": "plugins/stuffbucket/catalog/tauri-commands-async-patterns",
+      "tags": [
+        "tauri",
+        "commands",
+        "async",
+        "patterns"
+      ],
+      "allowed-tools": [],
+      "lines": 204
+    },
+    {
+      "name": "tauri-commands-error-handling",
+      "namespace": "tauri",
+      "id": "tauri/tauri-commands-error-handling",
+      "description": "Use when designing production error handling for Tauri v2 commands — `thiserror` enums, manual `Serialize` impls emitting `{ kind, message }` for JS discriminated unions, `Result` returns, `?` propagation, panic safety at the IPC boundary, structured logging via `tracing`, and a typed `CommandError` union with exhaustiveness on the JS side.",
+      "path": "plugins/stuffbucket/catalog/tauri-commands-error-handling",
+      "tags": [
+        "tauri",
+        "commands",
+        "error",
+        "handling"
+      ],
+      "allowed-tools": [],
+      "lines": 200
+    },
+    {
+      "name": "tauri-commands-state-injection",
+      "namespace": "tauri",
+      "id": "tauri/tauri-commands-state-injection",
+      "description": "Use when wiring managed state into Tauri v2 commands — registering state with `app.manage()` in `setup`, accessing it via `State`, async state with `tokio::sync::Mutex` (never std::sync::Mutex across `.await`), interior mutability (`Arc`, `RwLock`, `parking_lot`), `AppHandle::state::T()` outside commands, or composing multiple state types.",
+      "path": "plugins/stuffbucket/catalog/tauri-commands-state-injection",
+      "tags": [
+        "tauri",
+        "commands",
+        "state",
+        "injection"
+      ],
+      "allowed-tools": [],
+      "lines": 166
+    },
+    {
+      "name": "tauri-debug-test",
+      "namespace": "tauri",
+      "id": "tauri/tauri-debug-test",
+      "description": "Use when debugging or testing a Tauri v2 app — enabling devtools in production builds, attaching VS Code/RustRover/lldb to the Rust process, viewing Rust logs, running WebDriver e2e tests, or mocking `invoke()` calls in unit tests.",
+      "path": "plugins/stuffbucket/catalog/tauri-debug-test",
+      "tags": [
+        "tauri",
+        "debug",
+        "test"
+      ],
+      "allowed-tools": [],
+      "lines": 247
+    },
+    {
+      "name": "tauri-debug-test-devtools-production",
+      "namespace": "tauri",
+      "id": "tauri/tauri-debug-test-devtools-production",
+      "description": "Use when you need the WebView inspector in a shipped Tauri v2 build — `tauri build --debug` to keep the dev console enabled, the `devtools` Cargo feature on the `tauri` crate for opt-in release builds, programmatic `window.open_devtools()` behind a `#[cfg(feature = \"devtools\")]` shortcut, the **macOS App Store ban** (private API — strip the feature before submitting), `tauri-plugin-log` for routing logs to webview console + stdout + file, `RUST_LOG`/`RUST_BACKTRACE`, and the Chrome-DevTools-Protocol gap on macOS WKWebView vs Linux/Windows.",
+      "path": "plugins/stuffbucket/catalog/tauri-debug-test-devtools-production",
+      "tags": [
+        "tauri",
+        "debug",
+        "test",
+        "devtools",
+        "production"
+      ],
+      "allowed-tools": [],
+      "lines": 173
+    },
+    {
+      "name": "tauri-debug-test-mock-ipc",
+      "namespace": "tauri",
+      "id": "tauri/tauri-debug-test-mock-ipc",
+      "description": "Use when unit-testing the frontend of a Tauri v2 app under jsdom/happy-dom — intercepting `invoke()` calls with `mockIPC`, faking multiple windows with `mockWindows`, spying on `__TAURI_INTERNALS__.invoke` for call-count assertions, simulating Rust→JS events with `shouldMockEvents` (Tauri 2.7+), wiring `clearMocks()` into `afterEach`, polyfilling `globalThis.crypto.subtle` under jsdom, and the Vitest-vs-bun-test compatibility notes.",
+      "path": "plugins/stuffbucket/catalog/tauri-debug-test-mock-ipc",
+      "tags": [
+        "tauri",
+        "debug",
+        "test",
+        "mock",
+        "ipc"
+      ],
+      "allowed-tools": [],
+      "lines": 160
+    },
+    {
+      "name": "tauri-debug-test-webdriver-e2e",
+      "namespace": "tauri",
+      "id": "tauri/tauri-debug-test-webdriver-e2e",
+      "description": "Use when adding end-to-end tests to a Tauri v2 app via WebDriver — installing `tauri-driver` (cargo install), the Linux `WebKitWebDriver` + `xvfb-run` headless setup, the Windows `msedgedriver` version-must-match-Edge dance via `msedgedriver-tool`, the macOS-desktop gap (no WKWebView driver), WebdriverIO vs Selenium config (`capabilities: [{ 'tauri:options': { application } }]`, port 4444), spawning `tauri-driver` from `beforeSession`/`before` and killing it on shutdown, and the GitHub Actions matrix that runs the suite headless on `ubuntu-latest` + `windows-latest`.",
+      "path": "plugins/stuffbucket/catalog/tauri-debug-test-webdriver-e2e",
+      "tags": [
+        "tauri",
+        "debug",
+        "test",
+        "webdriver",
+        "e2e"
+      ],
+      "allowed-tools": [],
+      "lines": 163
+    },
+    {
+      "name": "tauri-events",
+      "namespace": "tauri",
+      "id": "tauri/tauri-events",
+      "description": "Use when pushing data from Rust to JS in a Tauri v2 app — global events with `emit`/`listen`, targeted events with `emit_to`, streaming via `Channel`, or deciding between events and command return values for a feature.",
+      "path": "plugins/stuffbucket/catalog/tauri-events",
+      "tags": [
+        "tauri",
+        "events"
+      ],
+      "allowed-tools": [],
+      "lines": 196
+    },
+    {
+      "name": "tauri-events-channels-streaming",
+      "namespace": "tauri",
+      "id": "tauri/tauri-events-channels-streaming",
+      "description": "Use when streaming data from Rust to JS in a Tauri v2 app with `tauri::ipc::Channel` — download/upload progress, child-process tail, long-running parsers, or any single-consumer ordered stream. Covers Rust + JS wiring, backpressure, lifecycle, and channels vs events trade-offs.",
+      "path": "plugins/stuffbucket/catalog/tauri-events-channels-streaming",
+      "tags": [
+        "tauri",
+        "events",
+        "channels",
+        "streaming"
+      ],
+      "allowed-tools": [],
+      "lines": 129
+    },
+    {
+      "name": "tauri-events-targeted-emit",
+      "namespace": "tauri",
+      "id": "tauri/tauri-events-targeted-emit",
+      "description": "Use when an event in a Tauri v2 app should reach only some windows/webviews — `emit_to` for one or many labels, `emit_filter` for predicate-based routing, and the JS-side `listen` / `listenAny` / `target` distinction. Covers the decision tree for picking the right addressing strategy.",
+      "path": "plugins/stuffbucket/catalog/tauri-events-targeted-emit",
+      "tags": [
+        "tauri",
+        "events",
+        "targeted",
+        "emit"
+      ],
+      "allowed-tools": [],
+      "lines": 114
+    },
+    {
+      "name": "tauri-plugin-dev",
+      "namespace": "tauri",
+      "id": "tauri/tauri-plugin-dev",
+      "description": "Use when authoring a custom Tauri v2 plugin — scaffolding the crate (`tauri plugin new`), exposing commands, declaring permissions with auto-generated manifest, providing a JS API package, and handling mobile platform code (Swift/Kotlin) if needed.",
+      "path": "plugins/stuffbucket/catalog/tauri-plugin-dev",
+      "tags": [
+        "tauri",
+        "plugin",
+        "dev"
+      ],
+      "allowed-tools": [],
+      "lines": 382
+    },
+    {
+      "name": "tauri-plugin-dev-guest-js",
+      "namespace": "tauri",
+      "id": "tauri/tauri-plugin-dev-guest-js",
+      "description": "Use when authoring the npm-package half of a Tauri v2 plugin — the `guest-js/index.ts` exporting friendly wrappers around `invoke('plugin:my-plugin/cmd_name', args)`, typed `Channel` streaming wrappers, `addPluginListener('plugin-name', 'event-name', cb)` for native-emitted events, the `package.json` `exports` map for dual ESM/CJS, bundling with `tsup` or `rollup`, lockstep versioning with the Rust crate, and the publish workflow.",
+      "path": "plugins/stuffbucket/catalog/tauri-plugin-dev-guest-js",
+      "tags": [
+        "tauri",
+        "plugin",
+        "dev",
+        "guest",
+        "js"
+      ],
+      "allowed-tools": [],
+      "lines": 239
+    },
+    {
+      "name": "tauri-plugin-dev-mobile-bridges",
+      "namespace": "tauri",
+      "id": "tauri/tauri-plugin-dev-mobile-bridges",
+      "description": "Use when adding iOS (Swift) or Android (Kotlin) native code to a Tauri v2 plugin — `tauri plugin android add` / `ios add` scaffolds, the `@TauriPlugin` Kotlin class with `@Command` methods, the Swift `Plugin` subclass with `@objc func cmd(_ invoke: Invoke)`, marshaling args via `@InvokeArg` / `Decodable`, calling native code from Rust with `PluginHandle::run_mobile_plugin(\"methodName\", payload)`, the `checkPermissions` / `requestPermissions` UX, and debugging the native side in Xcode / Android Studio.",
+      "path": "plugins/stuffbucket/catalog/tauri-plugin-dev-mobile-bridges",
+      "tags": [
+        "tauri",
+        "plugin",
+        "dev",
+        "mobile",
+        "bridges"
+      ],
+      "allowed-tools": [],
+      "lines": 257
+    },
+    {
+      "name": "tauri-plugin-dev-permissions-manifest",
+      "namespace": "tauri",
+      "id": "tauri/tauri-plugin-dev-permissions-manifest",
+      "description": "Use when wiring the `permissions/` directory and autogenerated manifest of a Tauri v2 plugin — writing `build.rs` with `tauri_plugin::Builder::new(COMMANDS).build()`, the per-command `permissions/autogenerated/commands/*.toml` files, hand-written `permissions/default.toml` for the `plugin:default` set, permission sets that compose multiple `allow-*` entries, platform-specific manifest entries, and a `schemars::JsonSchema` scope struct so capability files get IDE autocomplete.",
+      "path": "plugins/stuffbucket/catalog/tauri-plugin-dev-permissions-manifest",
+      "tags": [
+        "tauri",
+        "plugin",
+        "dev",
+        "permissions",
+        "manifest"
+      ],
+      "allowed-tools": [],
+      "lines": 214
+    },
+    {
+      "name": "tauri-plugins",
+      "namespace": "tauri",
+      "id": "tauri/tauri-plugins",
+      "description": "Use when adding an official Tauri v2 plugin — picking the right plugin (fs/dialog/shell/http/store/notification/clipboard/global-shortcut/logging/os/opener/process/single-instance/autostart/deep-link/sql/websocket/upload/stronghold/cli), installing it (Cargo + npm), registering it in Rust, and granting the required capability permissions.",
+      "path": "plugins/stuffbucket/catalog/tauri-plugins",
+      "tags": [
+        "tauri",
+        "plugins"
+      ],
+      "allowed-tools": [],
+      "lines": 339
+    },
+    {
+      "name": "tauri-plugins-deep-link",
+      "namespace": "tauri",
+      "id": "tauri/tauri-plugins-deep-link",
+      "description": "Use when registering custom URL schemes or universal/app links for a Tauri v2 app — schema declaration in `tauri.conf.json` under `plugins.deep-link`, iOS Associated Domains, Android ``intent-filter`` entries, `onOpenUrl` + `getCurrent` in JS, runtime `register()` on Linux/Windows, pairing with `tauri-plugin-single-instance` so a second launch routes the URL to the existing window, and dev-time testing per OS.",
+      "path": "plugins/stuffbucket/catalog/tauri-plugins-deep-link",
+      "tags": [
+        "tauri",
+        "plugins",
+        "deep",
+        "link"
+      ],
+      "allowed-tools": [],
+      "lines": 191
+    },
+    {
+      "name": "tauri-plugins-dialog",
+      "namespace": "tauri",
+      "id": "tauri/tauri-plugins-dialog",
+      "description": "Use when showing native pickers or modal dialogs in a Tauri v2 app — `open()` / `save()` for files, `message()` / `ask()` / `confirm()` for prompts, multi-select, directory mode, file-type filters, the `dialog:allow-open` / `dialog:allow-save` / `dialog:allow-message` / `dialog:allow-ask` / `dialog:allow-confirm` permissions, and the `blocking_` vs async variants in Rust.",
+      "path": "plugins/stuffbucket/catalog/tauri-plugins-dialog",
+      "tags": [
+        "tauri",
+        "plugins",
+        "dialog"
+      ],
+      "allowed-tools": [],
+      "lines": 164
+    },
+    {
+      "name": "tauri-plugins-fs",
+      "namespace": "tauri",
+      "id": "tauri/tauri-plugins-fs",
+      "description": "Use when reading/writing files or directories from a Tauri v2 app — `@tauri-apps/plugin-fs` install, scope objects with `$HOME`/`$APPDATA`/`$RESOURCE` placeholders, the `fs:allow-*` permission identifiers (`fs:allow-read-text-file`, `fs:allow-write-binary-file`, `fs:scope`), `BaseDirectory` enum, `watch()` / `watchImmediate()` (needs `watch` feature), and the `requireLiteralLeadingDot` Unix dotfile gotcha.",
+      "path": "plugins/stuffbucket/catalog/tauri-plugins-fs",
+      "tags": [
+        "tauri",
+        "plugins",
+        "fs"
+      ],
+      "allowed-tools": [],
+      "lines": 162
+    },
+    {
+      "name": "tauri-plugins-http",
+      "namespace": "tauri",
+      "id": "tauri/tauri-plugins-http",
+      "description": "Use when making HTTP requests from a Tauri v2 frontend — `fetch()` from `@tauri-apps/plugin-http`, the URL-pattern + method allowlist scope, why this exists (CORS bypass, no preflight, custom headers, proxy support), streaming responses, the `http:default` and per-method permissions, and when to use it instead of browser `fetch`.",
+      "path": "plugins/stuffbucket/catalog/tauri-plugins-http",
+      "tags": [
+        "tauri",
+        "plugins",
+        "http"
+      ],
+      "allowed-tools": [],
+      "lines": 160
+    },
+    {
+      "name": "tauri-plugins-notification",
+      "namespace": "tauri",
+      "id": "tauri/tauri-plugins-notification",
+      "description": "Use when sending native OS notifications from a Tauri v2 app — `sendNotification()`, the `isPermissionGranted()` / `requestPermission()` flow (mandatory on macOS first call), Android notification channels, mobile actions / inputs via `registerActionTypes()` + `onAction()`, attachments, custom icons/sounds, and the `notification:default` permission.",
+      "path": "plugins/stuffbucket/catalog/tauri-plugins-notification",
+      "tags": [
+        "tauri",
+        "plugins",
+        "notification"
+      ],
+      "allowed-tools": [],
+      "lines": 192
+    },
+    {
+      "name": "tauri-plugins-shell",
+      "namespace": "tauri",
+      "id": "tauri/tauri-plugins-shell",
+      "description": "Use when running an external command, spawning a sidecar, or opening a URL/file from a Tauri v2 app — `Command.create()` vs `Command.sidecar()`, `spawn`/`output`/`kill`/`write`, the `shell:allow-execute` scope with regex arg validators, `shell:allow-spawn`, `shell:allow-kill`, and the move from deprecated `shell.open()` to the modern `@tauri-apps/plugin-opener` (`openUrl` / `openPath` / `revealItemInDir`).",
+      "path": "plugins/stuffbucket/catalog/tauri-plugins-shell",
+      "tags": [
+        "tauri",
+        "plugins",
+        "shell"
+      ],
+      "allowed-tools": [],
+      "lines": 182
+    },
+    {
+      "name": "tauri-plugins-sql",
+      "namespace": "tauri",
+      "id": "tauri/tauri-plugins-sql",
+      "description": "Use when wiring a real database into a Tauri v2 app — SQLite / MySQL / Postgres via `sqlx`, `Database.load(\"sqlite:db.sqlite\")`, `execute()` vs `select()`, the per-DB placeholder syntax (`$1` for SQLite/Postgres, `?` for MySQL), migrations registered in Rust with `Builder::default().add_migrations(...)`, the `sqlite-bundled` Cargo feature, and mobile considerations.",
+      "path": "plugins/stuffbucket/catalog/tauri-plugins-sql",
+      "tags": [
+        "tauri",
+        "plugins",
+        "sql"
+      ],
+      "allowed-tools": [],
+      "lines": 169
+    },
+    {
+      "name": "tauri-plugins-store",
+      "namespace": "tauri",
+      "id": "tauri/tauri-plugins-store",
+      "description": "Use when persisting key-value settings or small JSON state in a Tauri v2 app — `Store::load(app, \"settings.json\")` / `app.store(...)` in Rust, `load()`/`get()`/`set()`/`save()`/`has()`/`delete()`/`clear()` in JS, `autoSave` debounce, file location under `app_data_dir`, the JSON-only constraint, and when to reach for `tauri-plugin-sql` instead.",
+      "path": "plugins/stuffbucket/catalog/tauri-plugins-store",
+      "tags": [
+        "tauri",
+        "plugins",
+        "store"
+      ],
+      "allowed-tools": [],
+      "lines": 156
+    },
+    {
+      "name": "tauri-security",
+      "namespace": "tauri",
+      "id": "tauri/tauri-security",
+      "description": "Use when configuring Tauri v2 access control — writing capability files, granting plugin permissions, scoping filesystem/shell/http access, debugging \"not allowed\" errors, or hardening CSP/asset protocol/http headers.",
+      "path": "plugins/stuffbucket/catalog/tauri-security",
+      "tags": [
+        "tauri",
+        "security"
+      ],
+      "allowed-tools": [],
+      "lines": 333
+    },
+    {
+      "name": "tauri-security-asset-protocol",
+      "namespace": "tauri",
+      "id": "tauri/tauri-security-asset-protocol",
+      "description": "Use when serving local files into a Tauri v2 WebView — enabling `app.security.assetProtocol`, scoping which paths it exposes, using `convertFileSrc` to produce `asset://` / `https://asset.localhost` URLs, the matching CSP `img-src`/`media-src` directives, persisting user-picked paths with `tauri-plugin-persisted-scope` (`protocol-asset` feature), and choosing the asset protocol over base64-via-command for performance.",
+      "path": "plugins/stuffbucket/catalog/tauri-security-asset-protocol",
+      "tags": [
+        "tauri",
+        "security",
+        "asset",
+        "protocol"
+      ],
+      "allowed-tools": [],
+      "lines": 164
+    },
+    {
+      "name": "tauri-security-capabilities-authoring",
+      "namespace": "tauri",
+      "id": "tauri/tauri-security-capabilities-authoring",
+      "description": "Use when hand-writing Tauri v2 capability JSON files — choosing identifiers, matching windows/webviews by label (never title), filtering by platform, distinguishing `local` vs `remote.urls`, merging multiple capability files with set-union semantics, naming platform-specific files (`-android.json`, `-ios.json`, `-desktop.json`), and understanding how `tauri build` validates them.",
+      "path": "plugins/stuffbucket/catalog/tauri-security-capabilities-authoring",
+      "tags": [
+        "tauri",
+        "security",
+        "capabilities",
+        "authoring"
+      ],
+      "allowed-tools": [],
+      "lines": 175
+    },
+    {
+      "name": "tauri-security-csp",
+      "namespace": "tauri",
+      "id": "tauri/tauri-security-csp",
+      "description": "Use when setting a Content-Security-Policy in a Tauri v2 app — configuring `app.security.csp` and `app.security.devCsp`, the Tauri-specific directives (`ipc:`, `http://ipc.localhost`, `asset:`, `https://asset.localhost`, `'wasm-unsafe-eval'`), automatic hash injection for inline scripts/styles, when to lift `dangerousDisableAssetCspModification`, frame-ancestors, nonces, and the dev-vs-prod delta (Vite HMR `ws://`, broader `connect-src` in dev).",
+      "path": "plugins/stuffbucket/catalog/tauri-security-csp",
+      "tags": [
+        "tauri",
+        "security",
+        "csp"
+      ],
+      "allowed-tools": [],
+      "lines": 146
+    },
+    {
+      "name": "tauri-security-scopes",
+      "namespace": "tauri",
+      "id": "tauri/tauri-security-scopes",
+      "description": "Use when scoping Tauri v2 plugin permissions — writing object-form permissions with `allow`/`deny`, FS path scopes with `$HOME`/`$APPDATA`/`$RESOURCE` placeholders and glob rules, shell scopes that validate `name`/`command`/`args` (with regex args and `sidecar: true`), HTTP URL scopes with method filters, and the asset-protocol scope. Covers the \"deny wins\" rule, the leading-dot glob trap on Unix, and where each plugin reads its scope.",
+      "path": "plugins/stuffbucket/catalog/tauri-security-scopes",
+      "tags": [
+        "tauri",
+        "security",
+        "scopes"
+      ],
+      "allowed-tools": [],
+      "lines": 202
+    },
+    {
+      "name": "tauri-setup",
+      "namespace": "tauri",
+      "id": "tauri/tauri-setup",
+      "description": "Use when scaffolding a Tauri v2 app, fixing missing system prerequisites (Rust, WebView2, webkit2gtk, Xcode CLT), integrating a JS framework (especially Vite) with Tauri, or migrating an existing Tauri v1 project to v2.",
+      "path": "plugins/stuffbucket/catalog/tauri-setup",
+      "tags": [
+        "tauri",
+        "setup"
+      ],
+      "allowed-tools": [],
+      "lines": 294
+    },
+    {
+      "name": "tauri-setup-prerequisites",
+      "namespace": "tauri",
+      "id": "tauri/tauri-setup-prerequisites",
+      "description": "Use when installing Tauri v2 system prerequisites on a specific OS (Linux distro, macOS, Windows, Windows Server), debugging \"webkit2gtk not found\" / \"WebView2 missing\" / \"link.exe not found\" / broken Xcode CLT, or preparing Android/iOS targets. Pairs with the broader `tauri-setup` skill for end-to-end scaffolding.",
+      "path": "plugins/stuffbucket/catalog/tauri-setup-prerequisites",
+      "tags": [
+        "tauri",
+        "setup",
+        "prerequisites"
+      ],
+      "allowed-tools": [],
+      "lines": 214
+    },
+    {
+      "name": "tauri-setup-scaffolding",
+      "namespace": "tauri",
+      "id": "tauri/tauri-setup-scaffolding",
+      "description": "Use when standing up a new Tauri v2 project from scratch or bolting Tauri onto an existing JS app — running `bun create tauri-app` (or `npm create tauri-app@latest`), picking the framework/package-manager flags, understanding the generated `src-tauri/` layout (`Cargo.toml`, `tauri.conf.json`, `capabilities/`, `icons/`, `src/lib.rs` vs `main.rs`), or invoking `tauri init` to inject Tauri into a repo that already has a Vite/Next/SvelteKit/etc. frontend.",
+      "path": "plugins/stuffbucket/catalog/tauri-setup-scaffolding",
+      "tags": [
+        "tauri",
+        "setup",
+        "scaffolding"
+      ],
+      "allowed-tools": [],
+      "lines": 171
+    },
+    {
+      "name": "tauri-setup-v1v2",
+      "namespace": "tauri",
+      "id": "tauri/tauri-setup-v1v2",
+      "description": "Use when migrating an existing Tauri 1.x app to Tauri 2.0 — running `tauri migrate`, rewriting `tauri.conf.json` (allowlist → capabilities, bundle moves, devPath/distDir renames), updating Rust APIs (Window → WebviewWindow, `tauri::api::*` → plugin crates), updating JS imports (`@tauri-apps/api/tauri` → `/core`, fs/dialog/shell/http moved to plugins), and bumping Cargo deps to `tauri = \"2\"` / `tauri-build = \"2\"`.",
+      "path": "plugins/stuffbucket/catalog/tauri-setup-v1v2",
+      "tags": [
+        "tauri",
+        "setup",
+        "v1v2"
+      ],
+      "allowed-tools": [],
+      "lines": 251
+    },
+    {
+      "name": "tauri-setup-vite",
+      "namespace": "tauri",
+      "id": "tauri/tauri-setup-vite",
+      "description": "Use when wiring Vite into a Tauri v2 project — writing `vite.config.ts`, setting `package.json` scripts, configuring `frontendDist`/`devUrl` in `tauri.conf.json`, exposing `TAURI_ENV_*` vars to the frontend, fixing iOS/Android HMR over `TAURI_DEV_HOST`, or diagnosing port/host mismatches between Vite and Tauri.",
+      "path": "plugins/stuffbucket/catalog/tauri-setup-vite",
+      "tags": [
+        "tauri",
+        "setup",
+        "vite"
+      ],
+      "allowed-tools": [],
+      "lines": 124
+    },
+    {
+      "name": "tauri-sidecar",
+      "namespace": "tauri",
+      "id": "tauri/tauri-sidecar",
+      "description": "Use when bundling an external binary (Go/Rust/Python/Node) with a Tauri v2 app and running it as a sidecar process — including target-triple naming, externalBin config, shell:allow-execute permissions, stdin/stdout piping, and lifecycle (kill on app exit).",
+      "path": "plugins/stuffbucket/catalog/tauri-sidecar",
+      "tags": [
+        "tauri",
+        "sidecar"
+      ],
+      "allowed-tools": [],
+      "lines": 267
+    },
+    {
+      "name": "tauri-sidecar-lifecycle",
+      "namespace": "tauri",
+      "id": "tauri/tauri-sidecar-lifecycle",
+      "description": "Use when managing the lifetime of a sidecar child in a Tauri v2 app — stashing `CommandChild` in `Mutex`Option...`` managed state, draining `CommandEvent::{Stdout,Stderr,Terminated,Error}` on a `tokio::spawn` receiver, supervised restart-on-crash with exponential backoff, killing on `RunEvent::ExitRequested` (and the Windows `taskkill /T /F /PID` escalation when grandchildren survive), choosing graceful SIGTERM vs immediate SIGKILL, and HTTP health-check polling against the sidecar's port.",
+      "path": "plugins/stuffbucket/catalog/tauri-sidecar-lifecycle",
+      "tags": [
+        "tauri",
+        "sidecar",
+        "lifecycle"
+      ],
+      "allowed-tools": [],
+      "lines": 260
+    },
+    {
+      "name": "tauri-sidecar-node-sidecar",
+      "namespace": "tauri",
+      "id": "tauri/tauri-sidecar-node-sidecar",
+      "description": "Use when embedding a Node.js, Bun, or Deno program as a sidecar in a Tauri v2 app — picking the right single-binary compiler (`bun build --compile` / `@yao-pkg/pkg` / `deno compile` / `nexe`), naming the output for `externalBin`, running the dev loop without compiling each iteration (Vite UI on :1420 + `bun run dev` proxy on :4142 — the pattern this repo uses), the HTTP-server-as-sidecar model with capability-free localhost, the stdin/stdout pipe alternative, and making sure the child exits with the app.",
+      "path": "plugins/stuffbucket/catalog/tauri-sidecar-node-sidecar",
+      "tags": [
+        "tauri",
+        "sidecar",
+        "node",
+        "sidecar"
+      ],
+      "allowed-tools": [],
+      "lines": 217
+    },
+    {
+      "name": "tauri-sidecar-target-triples",
+      "namespace": "tauri",
+      "id": "tauri/tauri-sidecar-target-triples",
+      "description": "Use when picking, naming, or automating per-target sidecar binaries in a Tauri v2 app — Rust target triples for macOS (incl. universal `lipo`), Windows, Linux glibc baselines, iOS/Android mobile, how `tauri build --target` resolves the suffix, the strict ``basename`-`triple`[.exe]` filename rule, and writing a build script that produces every required binary atomically.",
+      "path": "plugins/stuffbucket/catalog/tauri-sidecar-target-triples",
+      "tags": [
+        "tauri",
+        "sidecar",
+        "target",
+        "triples"
+      ],
+      "allowed-tools": [],
+      "lines": 179
+    },
+    {
+      "name": "tauri-tray-menu",
+      "namespace": "tauri",
+      "id": "tauri/tauri-tray-menu",
+      "description": "Use when building a Tauri v2 tray icon, system menu bar (macOS), window menu, or context menus — including click handlers, dynamic menu updates, and positioning a window relative to the tray.",
+      "path": "plugins/stuffbucket/catalog/tauri-tray-menu",
+      "tags": [
+        "tauri",
+        "tray",
+        "menu"
+      ],
+      "allowed-tools": [],
+      "lines": 303
+    },
+    {
+      "name": "tauri-tray-menu-bar-app",
+      "namespace": "tauri",
+      "id": "tauri/tauri-tray-menu-bar-app",
+      "description": "Use when building a Tauri v2 menu-bar / status-bar app — tray icon with a popover window anchored under the tray via `tauri-plugin-positioner`, left-click toggle, blur-to-hide, frameless+transparent+always-on-top window, hiding the macOS Dock icon (`LSUIElement` / `bundle.macOS.dockIcon`), and Windows tray-area differences.",
+      "path": "plugins/stuffbucket/catalog/tauri-tray-menu-bar-app",
+      "tags": [
+        "tauri",
+        "tray",
+        "menu",
+        "bar",
+        "app"
+      ],
+      "allowed-tools": [],
+      "lines": 236
+    },
+    {
+      "name": "tauri-tray-menu-context-menus",
+      "namespace": "tauri",
+      "id": "tauri/tauri-tray-menu-context-menus",
+      "description": "Use when building right-click context menus on Tauri v2 windows — `Menu::with_items(&app, &[...])`, `menu.popup(window)` / `popup_at(window, position)`, dynamic context-aware menus rebuilt per right-click, dispatching clicks via `on_menu_event` or per-item closures, accessing managed state from menu handlers, and the JS-side `oncontextmenu` bridge that triggers the popup.",
+      "path": "plugins/stuffbucket/catalog/tauri-tray-menu-context-menus",
+      "tags": [
+        "tauri",
+        "tray",
+        "menu",
+        "context",
+        "menus"
+      ],
+      "allowed-tools": [],
+      "lines": 242
+    },
+    {
+      "name": "tauri-tray-menu-dynamic-updates",
+      "namespace": "tauri",
+      "id": "tauri/tauri-tray-menu-dynamic-updates",
+      "description": "Use when mutating Tauri v2 menus at runtime — stashing `MenuItem` / `CheckMenuItem` / `IconMenuItem` handles in managed state (`AppHandle::manage(MenuRefs { ... })`), calling `set_text` / `set_enabled` / `set_checked` / `set_icon` from background tasks, and rebuilding+swapping the whole menu when you need to insert or remove items (`tray.set_menu(Some(new_menu))` for tray menus, `app.set_menu(new_menu)` for the macOS app menu).",
+      "path": "plugins/stuffbucket/catalog/tauri-tray-menu-dynamic-updates",
+      "tags": [
+        "tauri",
+        "tray",
+        "menu",
+        "dynamic",
+        "updates"
+      ],
+      "allowed-tools": [],
+      "lines": 231
+    },
+    {
+      "name": "tauri-updater",
+      "namespace": "tauri",
+      "id": "tauri/tauri-updater",
+      "description": "Use when adding auto-updates to a Tauri v2 app — generating signing keys, configuring the updater plugin, hosting the update manifest (static JSON or GitHub releases), and wiring the check/download/install flow in JS or Rust. Pairs with [[tauri-bundling]] for OS code signing / notarization (separate from the updater signature).",
+      "path": "plugins/stuffbucket/catalog/tauri-updater",
+      "tags": [
+        "tauri",
+        "updater"
+      ],
+      "allowed-tools": [],
+      "lines": 244
+    },
+    {
+      "name": "tauri-updater-github-releases",
+      "namespace": "tauri",
+      "id": "tauri/tauri-updater-github-releases",
+      "description": "Use when hosting Tauri v2 update artifacts and the `latest.json` manifest on GitHub Releases — wiring `tauri-apps/tauri-action` to build + sign + upload a multi-OS matrix (darwin-aarch64, darwin-x86_64, linux-x86_64, windows-x86_64), using the `latest/download/latest.json` redirect so installed apps always hit the current release, expanding the `{{target}}` / `{{arch}}` / `{{current_version}}` placeholders in `plugins.updater.endpoints`, providing fallback hosts via the endpoints array, and manually uploading + crafting `latest.json` if you're not using tauri-action. Pairs with [[tauri-updater-signing-keys]] for key wiring and [[tauri-updater-install-flow]] for the client-side check/download UX.",
+      "path": "plugins/stuffbucket/catalog/tauri-updater-github-releases",
+      "tags": [
+        "tauri",
+        "updater",
+        "github",
+        "releases"
+      ],
+      "allowed-tools": [],
+      "lines": 230
+    },
+    {
+      "name": "tauri-updater-install-flow",
+      "namespace": "tauri",
+      "id": "tauri/tauri-updater-install-flow",
+      "description": "Use when wiring the Tauri v2 updater's check / download / install UX — `import { check } from '@tauri-apps/plugin-updater'`, `update.downloadAndInstall(handler)` with `Started` / `Progress` / `Finished` events, mapping those to a progress bar in the UI, calling `relaunch()` from `@tauri-apps/plugin-process` to restart, implementing skip-this-version with `version_comparator`, deferred install (\"download now, install on next launch\") by separating `download()` and `install()`, gating mandatory vs optional updates, and the equivalent Rust flow via `app.updater()?.check().await?`. Pairs with [[tauri-updater-signing-keys]] for keys and [[tauri-updater-github-releases]] for the manifest source.",
+      "path": "plugins/stuffbucket/catalog/tauri-updater-install-flow",
+      "tags": [
+        "tauri",
+        "updater",
+        "install",
+        "flow"
+      ],
+      "allowed-tools": [],
+      "lines": 279
+    },
+    {
+      "name": "tauri-updater-signing-keys",
+      "namespace": "tauri",
+      "id": "tauri/tauri-updater-signing-keys",
+      "description": "Use when managing the Tauri v2 updater's Ed25519 signing keypair — generating it with `bunx tauri signer generate -w ~/.tauri/myapp.key`, embedding the public key in `tauri.conf.json` `plugins.updater.pubkey`, wiring `TAURI_SIGNING_PRIVATE_KEY` + `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` into CI secrets without committing them, and understanding the rotation constraint (old clients can never validate a new public key, so a \"rotation\" actually means shipping a new app version first with the new key trusted, then phasing the old one out). Pairs with [[tauri-updater]] for the broader plugin setup and [[tauri-bundling]] for OS code signing (a separate signature).",
+      "path": "plugins/stuffbucket/catalog/tauri-updater-signing-keys",
+      "tags": [
+        "tauri",
+        "updater",
+        "signing",
+        "keys"
+      ],
+      "allowed-tools": [],
+      "lines": 161
+    },
+    {
+      "name": "tauri-windows",
+      "namespace": "tauri",
+      "id": "tauri/tauri-windows",
+      "description": "Use when creating, customizing, or managing Tauri v2 windows — decorations, transparency, custom titlebar, multi-window, child webviews, splashscreen pattern, or mobile multi-window setups.",
+      "path": "plugins/stuffbucket/catalog/tauri-windows",
+      "tags": [
+        "tauri",
+        "windows"
+      ],
+      "allowed-tools": [],
+      "lines": 322
+    },
+    {
+      "name": "tauri-windows-custom-titlebar",
+      "namespace": "tauri",
+      "id": "tauri/tauri-windows-custom-titlebar",
+      "description": "Use when building a frameless Tauri v2 window with a custom HTML titlebar — setting `decorations: false`, wiring `data-tauri-drag-region`, implementing minimize/maximize/close traffic-light buttons via `getCurrentWindow()`, granting the `core:window:allow-*` capabilities, handling double-click-to-maximize, and bridging macOS traffic-light placement vs Windows snap-layouts (`core:window:allow-internal-toggle-maximize`).",
+      "path": "plugins/stuffbucket/catalog/tauri-windows-custom-titlebar",
+      "tags": [
+        "tauri",
+        "windows",
+        "custom",
+        "titlebar"
+      ],
+      "allowed-tools": [],
+      "lines": 178
+    },
+    {
+      "name": "tauri-windows-multi-window",
+      "namespace": "tauri",
+      "id": "tauri/tauri-windows-multi-window",
+      "description": "Use when managing many Tauri v2 windows — declaring static windows in `app.windows[]`, spawning runtime windows via `WebviewWindowBuilder`, choosing between `WebviewUrl::App` (local route) and `WebviewUrl::External` (remote URL), labeling windows as identifiers, parent-child relationships, cross-window messaging via targeted emit (`emit_to`), focus management, and hiding instead of closing on the OS close button (`onCloseRequested`).",
+      "path": "plugins/stuffbucket/catalog/tauri-windows-multi-window",
+      "tags": [
+        "tauri",
+        "windows",
+        "multi",
+        "window"
+      ],
+      "allowed-tools": [],
+      "lines": 218
+    },
+    {
+      "name": "tauri-windows-splashscreen",
+      "namespace": "tauri",
+      "id": "tauri/tauri-windows-splashscreen",
+      "description": "Use when adding a splashscreen to a Tauri v2 app — declaring a visible splash window and a hidden main window in config, doing initialization work in the Rust `setup` hook with `tokio::spawn` (never `std::thread::sleep`), signaling readiness via a `splash://ready` event or directly via `get_webview_window(\"splash\").close()` + main `.show()`, and choosing JS-driven vs pure-Rust orchestration.",
+      "path": "plugins/stuffbucket/catalog/tauri-windows-splashscreen",
+      "tags": [
+        "tauri",
+        "windows",
+        "splashscreen"
+      ],
+      "allowed-tools": [],
+      "lines": 244
+    },
+    {
+      "name": "tauri-windows-transparency-vibrancy",
+      "namespace": "tauri",
+      "id": "tauri/tauri-windows-transparency-vibrancy",
+      "description": "Use when building a transparent or vibrant Tauri v2 window — setting `transparent: true` in config, applying macOS NSVisualEffect via the `window-vibrancy` crate (`apply_vibrancy(window, NSVisualEffectMaterial::HudWindow, ...)`), Windows 11 `apply_mica` / `apply_acrylic`, the platform support matrix, CSS for transparent backgrounds with rounded corners, and the menubar-app combo (`alwaysOnTop` + `transparent: true` + `decorations: false`).",
+      "path": "plugins/stuffbucket/catalog/tauri-windows-transparency-vibrancy",
+      "tags": [
+        "tauri",
+        "windows",
+        "transparency",
+        "vibrancy"
+      ],
+      "allowed-tools": [],
+      "lines": 221
+    },
+    {
+      "name": "testing-skill",
+      "namespace": "general",
+      "id": "general/testing-skill",
+      "description": "Writing and running tests. Use when creating unit tests, integration tests, end-to-end tests, choosing testing frameworks, structuring test files, writing assertions, mocking dependencies, measuring coverage, or debugging failing tests. Covers JavaScript (Jest, Vitest, Node test runner), Python (pytest), and general testing patterns.",
+      "path": "plugins/stuffbucket/catalog/testing-skill",
+      "tags": [
+        "testing"
+      ],
+      "allowed-tools": [
+        "read_file",
+        "write_file",
+        "list_directory"
+      ],
+      "lines": 195
+    }
+  ]
+}

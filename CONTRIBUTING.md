@@ -22,14 +22,14 @@ The fastest way to create a new skill:
 pnpm run new my-new-skill
 ```
 
-This scaffolds a directory under `plugins/stuffbucket/skills/` with a SKILL.md template and example resource directories.
+This scaffolds a directory under `plugins/stuffbucket/catalog/` with a SKILL.md template and example resource directories.
 
 Then:
 
 1. Edit the generated SKILL.md — update the frontmatter `name` and `description`, and replace the TODO sections
 2. Customize or remove the example files in `scripts/`, `references/`, and `assets/`
 3. Validate with `pnpm run validate`
-4. Package with `pnpm run package plugins/stuffbucket/skills/my-new-skill`
+4. Package with `pnpm run package plugins/stuffbucket/catalog/my-new-skill`
 5. Open a **New skill** issue and attach the `.skill` file — a workflow validates and opens a PR automatically
 
 Skills are auto-discovered by the index builder — no manual registration needed.

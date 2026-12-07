@@ -1,0 +1,22 @@
+{
+  "verdict": "pass",
+  "nodeVersion": "v24.22.3",
+  "piVersion": "1.7.0",
+  "platform": "linux/arm64",
+  "nativeSkill": {
+    "command": "skill:git-workflow-skill",
+    "source": "skill",
+    "path": "/plugin/catalog/git-workflow-skill/SKILL.md"
+  },
+  "mcp": {
+    "server": "stuffbucket",
+    "state": "connected",
+    "exposure": "direct",
+    "defaultExposure": "codemode",
+    "pluginRootArgumentExpansion": "unexpanded",
+    "tools": [
+      "get_skill",
+      "list_skills"
+    ]
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "evidenceDate": "2026-12-03",
+  "expires": "2027-03-03",
+  "harness": {
+    "id": "pi",
+    "package": "@earendil-works/pi-coding-agent",
+    "version": "1.7.0"
+  },
+  "runtime": {
+    "node": "24.22.3",
+    "os": "Debian GNU/Linux 12 (bookworm)",
+    "architecture": "arm64"
+  },
+  "docker": {
+    "clientVersion": "29.4.0",
+    "serverVersion": "29.7.2",
+    "serverOs": "linux",
+    "serverArchitecture": "arm64",
+    "baseImage": "node:24.22.3-bookworm-slim",
+    "baseImageIndexDigest": "sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530",
+    "baseImageArm64Digest": "sha256:221646a62126710eec41d5acdb3e220ce1f16fa0a5ae223ebe339853a78b4824",
+    "probeImageManifest": "sha256:6e732240a30b488a00f31aeea39d3a4fb5b7b65d3a76a86bc7cd0c82bffe0be7",
+    "probeImageIndexDigest": "sha256:c6865744f493944958a597b8c2ac19651ab4f90967594703a469e9310d5fc00d"
+  },
+  "plugin": {
+    "name": "stuffbucket",
+    "version": "0.3.0",
+    "commit": "296ac9a500b3a1e5b447b81b905e788b2cc77df0"
+  },
+  "model": null,
+  "installedPiPackages": [],
+  "command": "mise exec -- pnpm run verify:pi",
+  "liveCommand": "mise exec -- pnpm run verify:pi:live",
+  "capabilities": {
+    "nativeSkills": {
+      "status": "verified",
+      "mechanism": "explicit-SKILL.md"
+    },
+    "builtInStdioMcp": {
+      "status": "verified",
+      "configuration": "manual-absolute-path",
+      "exposure": "direct",
+      "defaultExposure": "codemode"
+    },
+    "pluginRootArgumentExpansion": {
+      "status": "verified-unexpanded"
+    },
+    "liveModelMcpToolInvocation": {
+      "status": "verified",
+      "configuration": "host-bridge-openai-responses",
+      "model": "gpt-5.6-sol-fast",
+      "credentialMounts": false
+    },
+    "agentPlugins1": {
+      "status": "not-probed",
+      "stuffbucketSupport": "not-shipped"
+    },
+    "claudeCopilotMarketplaces": {
+      "status": "not-probed",
+      "stuffbucketSupport": "not-shipped"
+    }
+  },
+  "evidencePath": "docs/compat/evidence/pi/2026-12-03/README.md",
+  "verdict": "pass"
+}

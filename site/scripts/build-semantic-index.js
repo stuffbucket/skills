@@ -25,10 +25,10 @@ const PUBLIC_DIR = join(__dirname, '..', 'public');
 const INDEX_PATH = join(PUBLIC_DIR, 'skill-index.json');
 const OUTPUT_PATH = join(PUBLIC_DIR, 'semantic-index.json');
 
-// Also output to the skill-router so the MCP server gets semantic search
+// Also output to the MCP router so the server gets semantic search
 const ROUTER_OUTPUT = join(
-  __dirname, '..', '..', 'plugins', 'stuffbucket', 'skills',
-  'skill-router', 'semantic-index.json',
+  __dirname, '..', '..', 'plugins', 'stuffbucket', 'router',
+  'semantic-index.json',
 );
 
 // Developer terms beyond what appears in skill content.

@@ -37,10 +37,10 @@ ACTIVE = (
     "skill-submission.yml",
 )
 
-BUILD_INDEX = "plugins/stuffbucket/skills/skill-router/scripts/build-index.js"
-BUILD_LLMS = "plugins/stuffbucket/skills/skill-creator/scripts/generate_llms_txt.py"
+BUILD_INDEX = "plugins/stuffbucket/router/scripts/build-index.js"
+BUILD_LLMS = "plugins/stuffbucket/catalog/skill-creator/scripts/generate_llms_txt.py"
 BUILD_README = "scripts/build-readme.js"
-EXTRACTOR = "plugins/stuffbucket/skills/skill-creator/scripts/safe_extract_skill.py"
+EXTRACTOR = "plugins/stuffbucket/catalog/skill-creator/scripts/safe_extract_skill.py"
 
 NPM_TOKEN = re.compile(r"(^|[\s;&|()\"'`])(npm|npx)(?=$|[\s;&|()\"'`])", re.M)
 CONSUMER = re.compile(r"^\s*(?:run: |- run: )?(?:pnpm|node)\s", re.M)
@@ -251,7 +251,7 @@ class SkillSubmissionTests(unittest.TestCase):
 
     def test_validation_commands_use_pnpm_run(self):
         self.assertIn(
-            'run: pnpm run validate:one "plugins/stuffbucket/skills/'
+            'run: pnpm run validate:one "plugins/stuffbucket/catalog/'
             '${{ steps.parse.outputs.skill_name }}"\n',
             self.validate,
         )
@@ -299,7 +299,7 @@ class SkillSubmissionTests(unittest.TestCase):
 
     def test_generated_guidance_uses_pnpm(self):
         self.assertIn("pnpm run new ${skillName}", self.text)
-        self.assertIn("pnpm run package plugins/stuffbucket/skills/${skillName}", self.text)
+        self.assertIn("pnpm run package plugins/stuffbucket/catalog/${skillName}", self.text)
 
 
 class SkillPrAutogenTests(unittest.TestCase):
@@ -465,7 +465,7 @@ class SkillPrAutogenTests(unittest.TestCase):
     def test_pr_branch_versions_are_restored_before_staging(self):
         generate = first(self.job, f"node {BUILD_README}\n")
         restore = first(self.job, "Restore PR branch tooling")
-        stage = first(self.job, "git add plugins/stuffbucket/skills/skill-router/index.json")
+        stage = first(self.job, "git add plugins/stuffbucket/router/index.json")
         self.assertLess(generate, restore)
         self.assertLess(restore, stage)
 
@@ -477,7 +477,7 @@ class SkillPrAutogenTests(unittest.TestCase):
 
     def test_only_generated_outputs_are_committed(self):
         self.assertIn(
-            "git add plugins/stuffbucket/skills/skill-router/index.json llms.txt README.md\n",
+            "git add plugins/stuffbucket/router/index.json llms.txt README.md\n",
             self.job,
         )
         self.assertIn(
@@ -505,12 +505,12 @@ NODE_BUILTINS = {"fs", "path", "os", "node:fs", "node:path", "node:os"}
 # trusted generators. If any of them runs, it writes the sentinel.
 SHADOW_MODULES = ("json", "re", "difflib", "pathlib", "subprocess", "os", "typing", "enum")
 PR_HELPERS = (
-    "plugins/stuffbucket/skills/skill-creator/scripts/quick_validate.py",
-    "plugins/stuffbucket/skills/skill-creator/scripts/validate_schemas.py",
-    "plugins/stuffbucket/skills/skill-creator/scripts/package_skill.py",
-    "plugins/stuffbucket/skills/skill-creator/scripts/init_skill.py",
-    "plugins/stuffbucket/skills/skill-creator/scripts/safe_markdownlint.mjs",
-    "plugins/stuffbucket/skills/skill-router/scripts/runtime-paths.js",
+    "plugins/stuffbucket/catalog/skill-creator/scripts/quick_validate.py",
+    "plugins/stuffbucket/catalog/skill-creator/scripts/validate_schemas.py",
+    "plugins/stuffbucket/catalog/skill-creator/scripts/package_skill.py",
+    "plugins/stuffbucket/catalog/skill-creator/scripts/init_skill.py",
+    "plugins/stuffbucket/catalog/skill-creator/scripts/safe_markdownlint.mjs",
+    "plugins/stuffbucket/router/scripts/runtime-paths.js",
 )
 
 
@@ -737,6 +737,20 @@ class DependencyFreeLlmsTests(unittest.TestCase):
         text = (ROOT / "llms.txt").read_text(encoding="utf-8")
         self.assertNotRegex(text, r"(?m)^ {2}[\u2713\u2717] ")
         self.assertNotIn("Schema validation:", text)
+
+    def test_llms_output_documents_the_exact_mcp_tool_surface(self):
+        text = (ROOT / "llms.txt").read_text(encoding="utf-8")
+        mcp = text.split("## MCP Server", 1)[1].split("## Structure", 1)[0]
+        tool_names = re.findall(r"(?m)^- `([^`]+)` \u2014", mcp)
+        self.assertEqual(tool_names, ["list_skills", "get_skill"])
+
+    def test_llms_output_labels_router_scripts_as_router(self):
+        text = (ROOT / "llms.txt").read_text(encoding="utf-8")
+        commands = text.split("## Available Commands", 1)[1].split(
+            "## MCP Server", 1
+        )[0]
+        self.assertIn("**router:**", commands)
+        self.assertNotIn("**scripts:**", commands)
 
 
 if __name__ == "__main__":

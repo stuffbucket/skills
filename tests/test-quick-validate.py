@@ -15,7 +15,7 @@ VALIDATOR_PATH = (
     ROOT
     / "plugins"
     / "stuffbucket"
-    / "skills"
+    / "catalog"
     / "skill-creator"
     / "scripts"
     / "quick_validate.py"

@@ -8,6 +8,5 @@
 
 ## Resources
 
-- [Template](template/SKILL.md) — Starting point for creating new skills
-- [Example Skill](plugins/stuffbucket/skills/example-skill/SKILL.md) — Reference implementation
+- [Template](template/SKILL.md) — Starting point and reference implementation for new skills
 - [Specification](spec/agent-skills-spec.md) — Quick reference for the skill format

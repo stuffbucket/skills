@@ -16,7 +16,7 @@ const ROOT = path.join(__dirname, "..");
 const README_PATH = path.join(ROOT, "README.md");
 const INDEX_PATH = path.join(
   ROOT,
-  "plugins/stuffbucket/skills/skill-router/index.json",
+  "plugins/stuffbucket/router/index.json",
 );
 const PKG_PATH = path.join(ROOT, "package.json");
 

@@ -76,7 +76,7 @@ function discoverSkills() {
   const skills = [];
 
   for (const plugin of readdirSync(PLUGINS_DIR)) {
-    const skillsDir = join(PLUGINS_DIR, plugin, 'skills');
+    const skillsDir = join(PLUGINS_DIR, plugin, 'catalog');
     if (!existsSync(skillsDir)) continue;
 
     for (const skill of readdirSync(skillsDir)) {
@@ -85,7 +85,6 @@ function discoverSkills() {
 
       if (!statSync(skillDir).isDirectory()) continue;
       if (!existsSync(skillMd)) continue;
-      if (skill === 'skill-router') continue; // infrastructure, not a user-facing skill
 
       const content = readFileSync(skillMd, 'utf8');
       const { fm, body } = parseFrontmatter(content);

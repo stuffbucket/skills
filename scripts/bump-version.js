@@ -75,7 +75,7 @@ for (const target of targets) {
 if (!ciMode) {
   console.log("\nRebuilding derived files...");
   const rebuilds = [
-    ["pnpm run build:index", "skill index", "plugins/stuffbucket/skills/skill-router/index.json"],
+    ["pnpm run build:index", "skill index", "plugins/stuffbucket/router/index.json"],
     ["pnpm run build:llms", "llms.txt", "llms.txt"],
     ["pnpm run build:readme", "README.md", "README.md"],
     ["pnpm run build:mcp", "MCP runtime bundle", "plugins/stuffbucket/runtime/stuffbucket-mcp.cjs"],

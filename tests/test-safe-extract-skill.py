@@ -14,7 +14,7 @@ EXTRACTOR = (
     ROOT
     / "plugins"
     / "stuffbucket"
-    / "skills"
+    / "catalog"
     / "skill-creator"
     / "scripts"
     / "safe_extract_skill.py"
@@ -96,7 +96,7 @@ class SafeExtractSkillTests(unittest.TestCase):
         self.assertIn("permissions:\n      contents: read", validation_job)
         self.assertIn("persist-credentials: false", validation_job)
         self.assertIn(
-            'run: pnpm run validate:one "plugins/stuffbucket/skills/'
+            'run: pnpm run validate:one "plugins/stuffbucket/catalog/'
             '${{ steps.parse.outputs.skill_name }}"\n',
             validation_job,
         )

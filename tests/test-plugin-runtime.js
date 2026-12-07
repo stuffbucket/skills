@@ -4,7 +4,7 @@
 //
 //   - the committed CommonJS bundle and its Fuse.js license notice exist
 //   - the Claude and Agent Plugins 1.0 plugin manifests agree with each other
-//   - the Claude and Agent Plugins 1.0 MCP manifests are equivalent
+//   - the Claude and Agent Plugins 1.0 MCP manifests share one portable launch contract
 //   - repository-local MCP configs are regular files launched through mise
 //   - the skill catalog still contains every pre-migration skill
 //   - staged Claude and Agent Plugins layouts with NO node_modules answer MCP over stdio
@@ -21,6 +21,7 @@ const { setTimeout, clearTimeout } = require("timers");
 const ROOT = path.join(__dirname, "..");
 const PLUGIN = path.join(ROOT, "plugins", "stuffbucket");
 const BUNDLE = path.join(PLUGIN, "runtime", "stuffbucket-mcp.cjs");
+const { ROUTING_POLICY } = require(path.join(PLUGIN, "router", "routing-policy"));
 
 let passed = 0;
 let failed = 0;
@@ -238,11 +239,23 @@ async function main() {
       !JSON.stringify(agentServer).includes("CLAUDE_PLUGIN_ROOT"),
   );
   test(
-    "mcp.json is semantically identical to .mcp.json apart from the root placeholder",
+    ".mcp.json maps Claude plugin configuration into the runtime environment",
+    claudeServer?.env?.STUFFBUCKET_NAMESPACES ===
+      "${user_config.namespaces}",
+  );
+  const { env: claudeOnlyEnvironment, ...portableClaudeServer } =
+    claudeServer || {};
+  test(
+    "MCP launch contracts match apart from host-specific configuration",
     claudeMcp !== null &&
       agentMcp !== null &&
+      claudeOnlyEnvironment !== undefined &&
       same(
-        substitute(claudeMcp.mcpServers, "${CLAUDE_PLUGIN_ROOT}", "${PLUGIN_ROOT}"),
+        substitute(
+          { stuffbucket: portableClaudeServer },
+          "${CLAUDE_PLUGIN_ROOT}",
+          "${PLUGIN_ROOT}",
+        ),
         agentMcp.mcpServers,
       ),
   );
@@ -254,7 +267,7 @@ async function main() {
   // logic was deleted in the runtime-hardening task). Any other difference is
   // an accidental skill addition or loss.
   const fixture = readJSON(path.join(__dirname, "fixtures", "skill-names.json"));
-  const index = readJSON(path.join(PLUGIN, "skills", "skill-router", "index.json"));
+  const index = readJSON(path.join(PLUGIN, "router", "index.json"));
   const names = index ? index.skills.map((s) => s.name).sort() : [];
   test("fixture does not list the removed update-skills skill", fixture && !fixture.includes("update-skills"));
   test(
@@ -324,6 +337,11 @@ async function main() {
         init.result && init.result.serverInfo && typeof init.result.serverInfo.name === "string",
         JSON.stringify(init),
       );
+      test(
+        "bundled runtime publishes the shared routing policy",
+        init.result?.instructions === ROUTING_POLICY,
+        JSON.stringify(init),
+      );
 
       const tools = await session.request("tools/list", {});
       const toolNames = ((tools.result && tools.result.tools) || []).map((t) => t.name).sort();
@@ -354,6 +372,49 @@ async function main() {
           getText.startsWith("---") &&
           /^name: git-workflow-skill$/m.test(getText) &&
           !get.result.isError,
+      );
+
+      const resource = await session.request("tools/call", {
+        name: "get_skill",
+        arguments: {
+          name: "noodle-unslop",
+          resource: "references/patterns.md",
+        },
+      });
+      const resourceText = resource.result?.content?.[0]?.text;
+      test(
+        "staged get_skill retrieves bundled references",
+        typeof resourceText === "string" &&
+          resourceText.includes("# Prose pattern catalog") &&
+          !resource.result.isError,
+      );
+
+      const notes = path.join(stage, "notes");
+      const snapshot = path.join(stage, "snapshot.md");
+      fs.mkdirSync(notes);
+      fs.writeFileSync(path.join(notes, "one.md"), "# One\n");
+      const execution = await session.request("tools/call", {
+        name: "get_skill",
+        arguments: {
+          name: "noodle-meditate",
+          resource: "scripts/snapshot.sh",
+          execute: true,
+          scriptArgs: [notes, snapshot],
+        },
+      });
+      let executionResult;
+      try {
+        executionResult = JSON.parse(execution.result?.content?.[0]?.text || "");
+      } catch {
+        executionResult = null;
+      }
+      test(
+        "staged get_skill executes bundled scripts",
+        executionResult?.exitCode === 0 &&
+          fs.existsSync(snapshot) &&
+          fs.readFileSync(snapshot, "utf8").includes("=== one.md ===") &&
+          !execution.result.isError,
+        JSON.stringify(execution.result),
       );
     }
   } catch (err) {
@@ -396,6 +457,11 @@ async function main() {
         init.result &&
           init.result.serverInfo &&
           init.result.serverInfo.version === agentPlugin.version,
+        JSON.stringify(init),
+      );
+      test(
+        "Agent Plugins-only initialize publishes the shared routing policy",
+        init.result?.instructions === ROUTING_POLICY,
         JSON.stringify(init),
       );
 

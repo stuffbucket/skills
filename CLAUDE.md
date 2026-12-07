@@ -10,9 +10,10 @@ server exposes only two MCP tools (`list_skills`, `get_skill`) so agents can sea
 content on demand instead of registering every skill as its own tool. This keeps context-window cost constant
 as the skill catalog grows.
 
-Each skill is a self-contained directory under `plugins/stuffbucket/skills/<skill-name>/` containing
-a `SKILL.md` (required, with YAML frontmatter `name` + `description`) and optional `scripts/`,
-`references/`, `assets/`.
+Each configurable catalog skill is a self-contained directory under
+`plugins/stuffbucket/catalog/<skill-name>/` containing a `SKILL.md` (required, with YAML frontmatter
+`name` + `description`) and optional `scripts/`, `references/`, `assets/`. The plugin exposes no native
+skills; `plugins/stuffbucket/router/` contains the non-native MCP implementation and generated indexes.
 
 ## Common commands
 
@@ -23,7 +24,7 @@ names like `setup` and `ci` never collide with pnpm built-ins.
 mise install                # install the pinned Node and pnpm
 pnpm install --frozen-lockfile   # install dependencies (no lifecycle scripts run)
 pnpm run setup              # build the skill index and the plugin MCP bundle (run once after clone)
-pnpm run build:index        # rebuild plugins/stuffbucket/skills/skill-router/{index,semantic-index}.json
+pnpm run build:index        # rebuild plugins/stuffbucket/router/{index,semantic-index}.json
 pnpm run build:mcp          # rebuild plugins/stuffbucket/runtime/stuffbucket-mcp.cjs
 pnpm run check:mcp          # fail if the committed MCP bundle is stale
 pnpm test                   # full local test graph (validators, MCP server, runtime, toolchain, active-surface guards)
@@ -31,9 +32,9 @@ pnpm run test:structure     # just the plugin-structure tests (tests/test-plugin
 pnpm run test:repl          # interactive REPL against the MCP server
 pnpm run lint               # markdown + JS (eslint) + JSON schema validation
 pnpm run validate           # validate all skills (frontmatter + content) via Python
-pnpm run validate:one -- plugins/stuffbucket/skills/<name>
+pnpm run validate:one -- plugins/stuffbucket/catalog/<name>
 pnpm run new -- <skill-name>      # scaffold a new skill from template/SKILL.md
-pnpm run package -- plugins/stuffbucket/skills/<name>   # produce a .skill bundle
+pnpm run package -- plugins/stuffbucket/catalog/<name>   # produce a .skill bundle
 pnpm run ci                 # full CI: lint + validate + check:versions + test + check:llms + check:readme
 pnpm run build:llms         # regenerate llms.txt from llms.tmpl.txt
 pnpm run build:readme       # regenerate auto-managed sections in README.md
@@ -41,18 +42,18 @@ pnpm run check:readme       # CI guard — fails if README's auto-sections are s
 pnpm run bump -- <semver>   # bump the version across all plugin and marketplace manifests
 ```
 
-Run a single skill validation: `pnpm run validate:one -- plugins/stuffbucket/skills/<name>`. The
-validator is `plugins/stuffbucket/skills/skill-creator/scripts/quick_validate.py` — invoke it
+Run a single skill validation: `pnpm run validate:one -- plugins/stuffbucket/catalog/<name>`. The
+validator is `plugins/stuffbucket/catalog/skill-creator/scripts/quick_validate.py` — invoke it
 directly for tighter feedback loops.
 
-The MCP server source is `plugins/stuffbucket/skills/skill-router/scripts/mcp-server.js`. Installed plugins run
+The MCP server source is `plugins/stuffbucket/router/scripts/mcp-server.js`. Installed plugins run
 the committed bundle `plugins/stuffbucket/runtime/stuffbucket-mcp.cjs` with plain `node` (Node 24+ on `PATH`).
 
 ## Architecture notes
 
 **Index and bundle builds are required before tests/REPL.** `build-index.js` walks every skill directory, reads
 SKILL.md frontmatter, and emits `index.json` + `semantic-index.json` in
-`plugins/stuffbucket/skills/skill-router/`. `build-mcp-runtime.js` bundles the router server into
+`plugins/stuffbucket/router/`. `build-mcp-runtime.js` bundles the router server into
 `plugins/stuffbucket/runtime/stuffbucket-mcp.cjs`. Both outputs are committed and shipped inside the plugin —
 regenerate them whenever a skill's frontmatter or description, or the router source, changes
 (`pnpm run build:index && pnpm run build:mcp`; `pnpm run check:mcp` verifies the bundle).
@@ -84,7 +85,7 @@ lifecycle scripts (`ignoreScripts` in `pnpm-workspace.yaml`). There are no publi
 **`site/`** is a pnpm workspace member (`@stuffbucket/skills-site`, shares the root `pnpm-lock.yaml`) — it's the
 docs/marketing site and is not part of the plugin. Treat it as a sub-project. Its
 `src/content/skills/` and `src/content/docs/` are **gitignored and regenerated** by
-`site/scripts/sync-skills.js` from canonical `plugins/stuffbucket/skills/*/SKILL.md` and root `docs/`
+`site/scripts/sync-skills.js` from canonical `plugins/stuffbucket/catalog/*/SKILL.md` and root `docs/`
 — never hand-edit those files; edit the canonical source and run `pnpm --filter @stuffbucket/skills-site run sync`.
 
 **Auto-managed README + llms.txt.** `README.md` has `<!-- BEGIN:SKILLS -->`/`<!-- BEGIN:SCRIPTS -->`
@@ -119,7 +120,7 @@ root `eslint.config.mjs` ignores `**/templates/**` for that reason.
 1. `pnpm run new -- my-skill` scaffolds from `template/SKILL.md`.
 2. Edit `SKILL.md` frontmatter and body. The `description` is what the router uses to decide
    relevance — write it as a trigger sentence.
-3. `pnpm run validate:one -- plugins/stuffbucket/skills/my-skill` then `pnpm run build:index` so the
+3. `pnpm run validate:one -- plugins/stuffbucket/catalog/my-skill` then `pnpm run build:index` so the
    router picks it up.
 4. Regenerate derived files: `pnpm run build:readme && pnpm run build:llms`. The README's "Available
    Skills" / "Scripts" tables are auto-managed between `<!-- BEGIN: -->` / `<!-- END: -->` markers

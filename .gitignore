@@ -17,7 +17,8 @@ site/public/semantic-index.json
 # Environment files
 .env*
 
-# IDE files
+# IDE and local agent files
+.claude/settings.local.json
 .vscode/settings.json
 .vscode/launch.json
 .vscode/tasks.json

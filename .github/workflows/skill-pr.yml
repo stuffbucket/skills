@@ -4,7 +4,7 @@ on:
   pull_request:
     types: [opened, synchronize]
     paths:
-      - 'plugins/**/skills/*/SKILL.md'
+      - 'plugins/**/catalog/*/SKILL.md'
 
 permissions:
   contents: read
@@ -36,13 +36,13 @@ jobs:
           NEW_SKILLS=""
           CHANGED_SKILLS=""
 
-          for file in $(git diff --name-only --diff-filter=A "$BASE" "$HEAD" | grep 'plugins/.*/skills/.*/SKILL.md'); do
+          for file in $(git diff --name-only --diff-filter=A "$BASE" "$HEAD" | grep 'plugins/.*/catalog/.*/SKILL.md'); do
             skill_dir=$(dirname "$file")
             skill_name=$(basename "$skill_dir")
             NEW_SKILLS="${NEW_SKILLS}${skill_name}\n"
           done
 
-          for file in $(git diff --name-only --diff-filter=M "$BASE" "$HEAD" | grep 'plugins/.*/skills/.*/SKILL.md'); do
+          for file in $(git diff --name-only --diff-filter=M "$BASE" "$HEAD" | grep 'plugins/.*/catalog/.*/SKILL.md'); do
             skill_dir=$(dirname "$file")
             skill_name=$(basename "$skill_dir")
             CHANGED_SKILLS="${CHANGED_SKILLS}${skill_name}\n"

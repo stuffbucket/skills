@@ -20,9 +20,9 @@ const path = require("path");
 const { spawnSync } = require("child_process");
 
 const ROOT = path.join(__dirname, "..");
-const SCRIPT_REL = path.join("plugins", "stuffbucket", "skills", "skill-router", "scripts", "build-index.js");
+const SCRIPT_REL = path.join("plugins", "stuffbucket", "router", "scripts", "build-index.js");
 const SCRIPT = path.join(ROOT, SCRIPT_REL);
-const TRACKED_INDEX = path.join(ROOT, "plugins", "stuffbucket", "skills", "skill-router", "index.json");
+const TRACKED_INDEX = path.join(ROOT, "plugins", "stuffbucket", "router", "index.json");
 
 let passed = 0;
 let failed = 0;
@@ -67,10 +67,13 @@ console.log("isolated catalog");
     const output = path.join(tmp, "router", "index.json");
 
     const catalog = path.join(tmp, "catalog");
-    const skillDir = path.join(catalog, "plugins", "p", "skills", "demo");
+    const skillDir = path.join(catalog, "plugins", "p", "catalog", "demo");
     fs.mkdirSync(skillDir, { recursive: true });
     const skillMd = path.join(skillDir, "SKILL.md");
-    fs.writeFileSync(skillMd, "---\nname: demo\ndescription: First description\n---\n\nBody\n");
+    fs.writeFileSync(
+      skillMd,
+      "---\nname: demo\ndescription: First description\nmetadata:\n  routing: \"explicit\"\n---\n\nBody\n",
+    );
 
     const missing = run(script, [catalog, "--check"]);
     test("--check fails when the index is missing", missing.status !== 0);
@@ -82,13 +85,20 @@ console.log("isolated catalog");
     const firstBytes = fs.readFileSync(output);
     const firstIndex = JSON.parse(firstBytes.toString("utf8"));
     test("build records an ISO timestamp", !Number.isNaN(Date.parse(firstIndex.generated)));
+    test(
+      "build records explicit-only routing metadata",
+      firstIndex.skills[0].routing === "explicit",
+    );
     test("--check passes right after build", run(script, [catalog, "--check"]).status === 0);
 
     const second = run(script, [catalog]);
     test("rebuild of an unchanged catalog succeeds", second.status === 0, second.stderr);
     test("rebuild of an unchanged catalog preserves bytes", firstBytes.equals(fs.readFileSync(output)));
 
-    fs.writeFileSync(skillMd, "---\nname: demo\ndescription: Second description\n---\n\nBody\n");
+    fs.writeFileSync(
+      skillMd,
+      "---\nname: demo\ndescription: Second description\nmetadata:\n  routing: \"explicit\"\n---\n\nBody\n",
+    );
     const staleBytes = fs.readFileSync(output);
     const stale = run(script, [catalog, "--check"]);
     test("--check fails when the catalog changed", stale.status !== 0);
@@ -118,6 +128,174 @@ console.log("isolated catalog");
   }
 }
 
+console.log("namespace policy");
+{
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "index-namespaces-"));
+  try {
+    const scriptDir = path.join(tmp, "router", "scripts");
+    fs.mkdirSync(scriptDir, { recursive: true });
+    const script = path.join(scriptDir, "build-index.js");
+    fs.copyFileSync(SCRIPT, script);
+    const policyPath = path.join(tmp, "router", "namespaces.json");
+    const catalog = path.join(tmp, "catalog");
+    const output = path.join(tmp, "router", "index.json");
+
+    function writeSkill(plugin, directory, name = directory) {
+      const skillDir = path.join(catalog, "plugins", plugin, "catalog", directory);
+      fs.mkdirSync(skillDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(skillDir, "SKILL.md"),
+        `---\nname: ${name}\ndescription: ${name} description\n---\n`,
+      );
+    }
+
+    writeSkill("p", "react-state");
+    writeSkill("p", "react-widget");
+    writeSkill("p", "special");
+    writeSkill("p", "misc");
+
+    const validPolicy = {
+      version: 1,
+      default: "general",
+      namespaces: [
+        {
+          id: "react",
+          description: "React skills",
+          prefixes: ["react"],
+        },
+        {
+          id: "design",
+          description: "Design skills",
+          skills: ["react-widget", "special"],
+        },
+        { id: "general", description: "General skills" },
+      ],
+    };
+    fs.writeFileSync(policyPath, `${JSON.stringify(validPolicy, null, 2)}\n`);
+
+    const built = run(script, [catalog]);
+    test("build accepts a valid namespace policy", built.status === 0, built.stderr);
+    const index = JSON.parse(fs.readFileSync(output, "utf8"));
+    const byName = new Map(index.skills.map((skill) => [skill.name, skill]));
+    test(
+      "explicit assignment wins over prefix assignment",
+      byName.get("react-widget")?.namespace === "design",
+    );
+    test(
+      "prefix assignment selects a namespace",
+      byName.get("react-state")?.namespace === "react",
+    );
+    test(
+      "unmatched skills use the default namespace",
+      byName.get("misc")?.namespace === "general",
+    );
+    test(
+      "qualified IDs are namespace/name",
+      index.skills.every(
+        (skill) => skill.id === `${skill.namespace}/${skill.name}`,
+      ),
+    );
+
+    const beforePolicyEdit = fs.readFileSync(output);
+    validPolicy.namespaces[0].description = "React application skills";
+    fs.writeFileSync(policyPath, `${JSON.stringify(validPolicy, null, 2)}\n`);
+    const policyStale = run(script, [catalog, "--check"]);
+    test("--check detects a policy-only change", policyStale.status !== 0);
+    test(
+      "--check does not rewrite after a policy-only change",
+      beforePolicyEdit.equals(fs.readFileSync(output)),
+    );
+
+    const unknownSkillPolicy = {
+      version: 1,
+      default: "general",
+      namespaces: [
+        {
+          id: "general",
+          description: "General skills",
+          skills: ["not-in-catalog"],
+        },
+      ],
+    };
+    fs.writeFileSync(
+      policyPath,
+      `${JSON.stringify(unknownSkillPolicy, null, 2)}\n`,
+    );
+    const unknownSkill = run(script, [catalog]);
+    test(
+      "policy rejects unknown explicit skills",
+      unknownSkill.status === 1 &&
+        /unknown explicit skill "not-in-catalog"/.test(unknownSkill.stderr),
+      unknownSkill.stderr,
+    );
+
+    const duplicatePrefixPolicy = {
+      version: 1,
+      default: "general",
+      namespaces: [
+        {
+          id: "one",
+          description: "First owner",
+          prefixes: ["react"],
+        },
+        {
+          id: "two",
+          description: "Second owner",
+          prefixes: ["react"],
+        },
+        { id: "general", description: "General skills" },
+      ],
+    };
+    fs.writeFileSync(
+      policyPath,
+      `${JSON.stringify(duplicatePrefixPolicy, null, 2)}\n`,
+    );
+    const duplicatePrefix = run(script, [catalog]);
+    test(
+      "policy rejects duplicate prefix ownership",
+      duplicatePrefix.status === 1 &&
+        /prefix "react" belongs to multiple namespaces/.test(
+          duplicatePrefix.stderr,
+        ),
+      duplicatePrefix.stderr,
+    );
+
+    fs.writeFileSync(policyPath, "null\n");
+    const invalidRoot = run(script, [catalog]);
+    test(
+      "policy rejects a non-object root cleanly",
+      invalidRoot.status === 1 &&
+        /policy must be an object/.test(invalidRoot.stderr) &&
+        !/TypeError/.test(invalidRoot.stderr),
+      invalidRoot.stderr,
+    );
+
+    writeSkill("second", "duplicate-one", "duplicate");
+    writeSkill("third", "duplicate-two", "duplicate");
+    fs.writeFileSync(
+      policyPath,
+      `${JSON.stringify(
+        {
+          version: 1,
+          default: "general",
+          namespaces: [{ id: "general", description: "General skills" }],
+        },
+        null,
+        2,
+      )}\n`,
+    );
+    const duplicateNames = run(script, [catalog]);
+    test(
+      "build rejects duplicate leaf names until collision storage is supported",
+      duplicateNames.status === 1 &&
+        /duplicate skill name "duplicate"/.test(duplicateNames.stderr),
+      duplicateNames.stderr,
+    );
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
 console.log("portable index paths");
 {
   // Simulate a Windows host: path.sep is a backslash and path.relative joins
@@ -130,7 +308,7 @@ console.log("portable index paths");
     const script = path.join(scriptDir, "build-index.js");
     fs.copyFileSync(SCRIPT, script);
     const catalog = path.join(tmp, "catalog");
-    const skillDir = path.join(catalog, "plugins", "p", "skills", "demo");
+    const skillDir = path.join(catalog, "plugins", "p", "catalog", "demo");
     fs.mkdirSync(skillDir, { recursive: true });
     fs.writeFileSync(path.join(skillDir, "SKILL.md"), "---\nname: demo\ndescription: Demo\n---\n");
     const preload = path.join(tmp, "win32-separators.js");
@@ -149,7 +327,7 @@ console.log("portable index paths");
     const index = JSON.parse(fs.readFileSync(path.join(tmp, "router", "index.json"), "utf8"));
     test(
       "index paths use forward slashes on Windows",
-      index.skills.length === 1 && index.skills[0].path === "plugins/p/skills/demo",
+      index.skills.length === 1 && index.skills[0].path === "plugins/p/catalog/demo",
       JSON.stringify(index.skills.map((s) => s.path)),
     );
   } finally {

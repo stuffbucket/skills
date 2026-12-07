@@ -4,11 +4,13 @@ AI assistant skills for Claude, Copilot, and other LLMs, following the Agent Ski
 
 ## Trigger phrase
 
-Include `use stuffbucket` in a prompt to force-route through `list_skills` before answering.
-Skills also auto-trigger from "Use when..." sentences in each `description`.
-Recommended priming for system prompts: instruct the agent to call `list_skills` early
-for any task that might match a packaged workflow, load matches via `get_skill`, and
-follow the skill's "Use when..." guidance when present.
+Include `use stuffbucket` in a prompt to make catalog consultation unconditional.
+Call `get_skill` directly when the exact skill name or qualified ID is known. Otherwise,
+call `list_skills` with a short task description, select a match, and load it with
+`get_skill`. When a loaded skill names a bundled file, call `get_skill` again with
+its `resource` path. Retrieve by default; set `execute: true` only for a `scripts/`
+resource when the workflow calls for it and current permissions allow it. Follow the
+skill's "Use when..." guidance when present.
 
 ## Quick Start
 

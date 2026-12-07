@@ -13,7 +13,7 @@ SCRIPT = (
     ROOT
     / "plugins"
     / "stuffbucket"
-    / "skills"
+    / "catalog"
     / "skill-creator"
     / "scripts"
     / "validate_schemas.py"
