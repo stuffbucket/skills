@@ -69,6 +69,24 @@
           }
         ]
       }
+    ],
+    "SessionEnd": [
+      {
+        "matcher": "clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/runtime/stuffbucket-mcp",
+            "args": [
+              "hook",
+              "session-end",
+              "--root",
+              "${CLAUDE_PLUGIN_ROOT}"
+            ],
+            "async": false
+          }
+        ]
+      }
     ]
   }
 }

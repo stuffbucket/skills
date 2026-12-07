@@ -54,7 +54,7 @@ console.log("=======================\n");
 // Each host event maps onto one runtime hook event. Copilot's prompt event is
 // userPromptTransformed because Copilot CLI drops userPromptSubmitted output.
 const EVENTS = [
-  { claude: "SessionStart", copilot: "sessionStart", runtime: "session-start", matcher: "startup|resume|clear|compact" },
+  { claude: "SessionStart", copilot: "sessionStart", runtime: "session-start", matcher: "startup|resume|clear|compact", hostPid: true },
   { claude: "UserPromptSubmit", copilot: "userPromptTransformed", runtime: "prompt" },
   {
     claude: "PreToolUse",
@@ -63,6 +63,9 @@ const EVENTS = [
     matcher: "Bash|PowerShell|Edit|Write|MultiEdit|NotebookEdit|mcp__.*stuffbucket.*get_skill",
   },
   { claude: "SubagentStart", copilot: "subagentStart", runtime: "subagent-start" },
+  // Both hosts give /clear a new session id in the same process; the session end hands the mode to the
+  // next session start. Copilot runs hooks through a shell, so its commands pass the host pid explicitly.
+  { claude: "SessionEnd", copilot: "sessionEnd", runtime: "session-end", matcher: "clear", hostPid: true },
 ];
 
 const claudeHooks = readJson(CLAUDE_HOOKS);
@@ -91,9 +94,10 @@ const copilotHooks = readJson(COPILOT_HOOKS);
 test("Copilot hooks file declares version 1", copilotHooks.version === 1);
 test(
   "Copilot hooks declare exactly the runtime's events",
-  JSON.stringify(Object.keys(copilotHooks.hooks).sort()) === JSON.stringify(EVENTS.map((e) => e.copilot).sort()),
+  JSON.stringify(Object.keys(copilotHooks.hooks).sort()) ===
+    JSON.stringify(EVENTS.filter((e) => e.copilot).map((e) => e.copilot).sort()),
 );
-for (const event of EVENTS) {
+for (const event of EVENTS.filter((e) => e.copilot)) {
   const hooks = copilotHooks.hooks?.[event.copilot];
   const hook = hooks?.[0];
   test(
@@ -102,9 +106,12 @@ for (const event of EVENTS) {
       hook.type === "command" &&
       !("command" in hook) &&
       hook.bash ===
-        `"$STUFFBUCKET_PLUGIN_ROOT/runtime/stuffbucket-mcp" hook ${event.runtime} --host copilot --root "$STUFFBUCKET_PLUGIN_ROOT"` &&
+        `"$STUFFBUCKET_PLUGIN_ROOT/runtime/stuffbucket-mcp" hook ${event.runtime} --host copilot --root "$STUFFBUCKET_PLUGIN_ROOT"` +
+          (event.hostPid ? ' --host-pid "$PPID"' : "") &&
       hook.powershell.includes(
-        `'runtime/stuffbucket-mcp.ps1') hook ${event.runtime} --host copilot --root $env:STUFFBUCKET_PLUGIN_ROOT; exit $LASTEXITCODE`,
+        `'runtime/stuffbucket-mcp.ps1') hook ${event.runtime} --host copilot --root $env:STUFFBUCKET_PLUGIN_ROOT` +
+          (event.hostPid ? ' --host-pid ((Get-CimInstance Win32_Process -Filter "ProcessId=$PID").ParentProcessId)' : "") +
+          "; exit $LASTEXITCODE",
       ) &&
       hook.env?.STUFFBUCKET_PLUGIN_ROOT === "${PLUGIN_ROOT}" &&
       hook.timeoutSec === 10,

@@ -33,6 +33,11 @@ func TestParseSwitch(t *testing.T) {
 		{"use turbo mode", Switch{}},
 		{"the mode on this screen is dark", Switch{}},
 		{"see /stuffbucket:mode poteto in the docs", Switch{}},
+		// Copilot CLI's interactive expansion of the command: the argument survives only in the body line.
+		{"The user explicitly invoked the \"/stuffbucket:mode\" skill.\n\n<skill-context name=\"mode\">\nstuffbucket-mode: poteto\n\nThe hook reads the line above.\n</skill-context>", Switch{TurnOn, "poteto"}},
+		{"<skill-context>\nstuffbucket-mode: off\n</skill-context>", Switch{TurnOff, ""}},
+		{"<skill-context>\nstuffbucket-mode: \n</skill-context>", Switch{Status, ""}},
+		{"the stuffbucket-mode: line is documented here", Switch{}},
 	}
 	for _, c := range cases {
 		if got := ParseSwitch(c.prompt, ids); got != c.want {
@@ -229,5 +234,64 @@ func TestFailsOpen(t *testing.T) {
 	}
 	if res := Handle(Request{Event: "session-start", Host: "claude", Root: filepath.Join(root, "missing")}); res.JSON != plain || res.Err == nil {
 		t.Fatal("session-start with a bad root still prints the policy and reports the error")
+	}
+}
+
+func TestModeSurvivesClear(t *testing.T) {
+	t.Setenv(StateDirEnv, t.TempDir())
+	root := repoRoot(t)
+	call := func(event string, pid int, payload string) Response {
+		res := Handle(Request{Event: event, Host: "claude", Root: root, Input: []byte(payload), HostPID: pid})
+		if res.Err != nil {
+			t.Fatalf("%s: %v", event, res.Err)
+		}
+		return res
+	}
+	mode := func(session string) string {
+		s, err := OpenStore("claude", session)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s.Mode()
+	}
+
+	call("prompt", 4242, `{"session_id":"before-clear","prompt":"/stuffbucket:mode poteto"}`)
+	call("session-end", 4242, `{"session_id":"before-clear","reason":"clear"}`)
+	start := call("session-start", 4242, `{"session_id":"after-clear","source":"clear"}`)
+	if mode("after-clear") != "poteto" || !strings.Contains(start.JSON, "Poteto mode is on for this session") {
+		t.Fatalf("/clear in the same host process keeps the mode; got %q", mode("after-clear"))
+	}
+
+	call("session-start", 4242, `{"session_id":"cleared-again","source":"clear"}`)
+	if mode("cleared-again") != "" {
+		t.Fatal("a handoff is taken once")
+	}
+	call("session-end", 4242, `{"session_id":"after-clear","reason":"clear"}`)
+	call("session-start", 9999, `{"session_id":"other-process","source":"clear"}`)
+	if mode("other-process") != "" {
+		t.Fatal("another host process never takes the handoff")
+	}
+	call("session-end", 5151, `{"session_id":"after-clear","reason":"logout"}`)
+	call("session-start", 5151, `{"session_id":"next-start","source":"startup"}`)
+	if mode("next-start") != "" {
+		t.Fatal("only /clear hands the mode on")
+	}
+}
+
+func TestCopilotModeSurvivesClear(t *testing.T) {
+	t.Setenv(StateDirEnv, t.TempDir())
+	root := repoRoot(t)
+	call := func(event string, payload string) {
+		if res := Handle(Request{Event: event, Host: "copilot", Root: root, Input: []byte(payload), HostPID: 777}); res.Err != nil {
+			t.Fatalf("%s: %v", event, res.Err)
+		}
+	}
+	call("prompt", `{"sessionId":"c-1","prompt":"use noodle mode"}`)
+	// Copilot CLI reports /clear as user_exit, then starts the next session as "new" on the next prompt.
+	call("session-end", `{"sessionId":"c-1","reason":"user_exit"}`)
+	call("session-start", `{"sessionId":"c-2","source":"new"}`)
+	s, _ := OpenStore("copilot", "c-2")
+	if s.Mode() != "noodle" {
+		t.Fatalf("copilot /clear keeps the mode in the same process; got %q", s.Mode())
 	}
 }

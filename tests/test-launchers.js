@@ -140,7 +140,13 @@ function hookFlow(label, run, host) {
   const sub = run("subagent-start", payload({}));
   test(`${label}: delegates receive the delegate contract`, String(host.context(sub.output)).includes("## Delegate contract"), sub.detail);
 
-  const off = run("prompt", payload(host.prompt("poteto mode off")));
+  // /clear: the host ends this session and starts a new one in the same process.
+  run("session-end", payload({ reason: host.clearReason }));
+  const cleared = `${session}-cleared`;
+  const next = run("session-start", JSON.stringify({ [host.sessionKey]: cleared, source: host.clearSource }));
+  test(`${label}: the mode survives /clear`, String(host.context(next.output)).includes("Poteto mode is on for this session"), next.detail);
+
+  const off = run("prompt", JSON.stringify({ [host.sessionKey]: cleared, ...host.prompt("poteto mode off") }));
   test(`${label}: a prompt turns the mode off`, String(host.promptContext(off.output)).includes("now off"), off.detail);
 }
 
@@ -152,6 +158,8 @@ const CLAUDE_SHAPE = {
   promptContext: (output) => output?.hookSpecificOutput?.additionalContext,
   denied: (output) => output?.hookSpecificOutput?.permissionDecision === "deny",
   echoesPrompt: false,
+  clearReason: "clear",
+  clearSource: "clear",
 };
 
 const COPILOT_SHAPE = {
@@ -162,6 +170,8 @@ const COPILOT_SHAPE = {
   promptContext: (output) => output?.modifiedTransformedPrompt,
   denied: (output) => output?.permissionDecision === "deny",
   echoesPrompt: true,
+  clearReason: "user_exit",
+  clearSource: "new",
 };
 
 function hasCommand(command) {
@@ -199,7 +209,13 @@ async function main() {
   const stateEnv = { ...process.env, STUFFBUCKET_STATE_DIR: stateDir };
 
   const claudeHooks = readJSON("hooks/hooks.json").hooks;
-  const claudeEvents = { "session-start": "SessionStart", prompt: "UserPromptSubmit", "pre-tool": "PreToolUse", "subagent-start": "SubagentStart" };
+  const claudeEvents = {
+    "session-start": "SessionStart",
+    prompt: "UserPromptSubmit",
+    "pre-tool": "PreToolUse",
+    "subagent-start": "SubagentStart",
+    "session-end": "SessionEnd",
+  };
   hookFlow(
     "Claude hooks (exec form)",
     (event, input) => {
@@ -210,7 +226,13 @@ async function main() {
   );
 
   const copilotHooks = readJSON("com.github.copilot/hooks/hooks.json").hooks;
-  const copilotEvents = { "session-start": "sessionStart", prompt: "userPromptTransformed", "pre-tool": "preToolUse", "subagent-start": "subagentStart" };
+  const copilotEvents = {
+    "session-start": "sessionStart",
+    prompt: "userPromptTransformed",
+    "pre-tool": "preToolUse",
+    "subagent-start": "subagentStart",
+    "session-end": "sessionEnd",
+  };
   const hookEnv = (hook) => ({
     ...stateEnv,
     PLUGIN_ROOT: PLUGIN,

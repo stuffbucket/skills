@@ -11,9 +11,11 @@
 //	stuffbucket-mcp hook <event> [--host H] [--root R]    run a host hook event
 //	stuffbucket-mcp session-start [--host H] [--root R]   same as: hook session-start
 //
-// Hook events are session-start, prompt, pre-tool and subagent-start; H is
+// Hook events are session-start, prompt, pre-tool, subagent-start and
+// session-end; H is
 // claude (the default) or copilot, and R is the plugin root, which enables the
-// session modes. A hook reads the host's JSON payload on stdin and always
+// session modes. --host-pid names the host process when a shell sits between
+// it and this binary (Copilot CLI); it defaults to the parent process. A hook reads the host's JSON payload on stdin and always
 // exits 0 once its arguments are valid, so a failure never blocks the host.
 //
 // <rootDir> is the repository root or an installed plugin root. The server
@@ -27,6 +29,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"strconv"
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -77,10 +80,10 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 }
 
 func hook(event string, args []string, stdin io.Reader, stdout, stderr io.Writer) int {
-	host, root := "claude", ""
+	host, root, hostPID := "claude", "", os.Getppid()
 	for i := 0; i < len(args); i++ {
 		name, value, hasValue := strings.Cut(args[i], "=")
-		if !hasValue && (name == "--host" || name == "--root") {
+		if !hasValue && (name == "--host" || name == "--root" || name == "--host-pid") {
 			if i+1 >= len(args) {
 				fmt.Fprintf(stderr, "stuffbucket: %s: %s requires a value\n", event, name)
 				return 2
@@ -93,6 +96,13 @@ func hook(event string, args []string, stdin io.Reader, stdout, stderr io.Writer
 			host = value
 		case "--root":
 			root = value
+		case "--host-pid":
+			pid, err := strconv.Atoi(strings.TrimSpace(value))
+			if err != nil || pid <= 0 {
+				fmt.Fprintf(stderr, "stuffbucket: %s: --host-pid must be a process id, got %q\n", event, value)
+				return 2
+			}
+			hostPID = pid
 		default:
 			fmt.Fprintf(stderr, "stuffbucket: %s: unexpected argument %q\n", event, args[i])
 			return 2
@@ -106,12 +116,30 @@ func hook(event string, args []string, stdin io.Reader, stdout, stderr io.Writer
 	if f, ok := stdin.(*os.File); !ok || isPipe(f) {
 		input = hooks.ReadInput(stdin)
 	}
-	res := hooks.Handle(hooks.Request{Event: event, Host: host, Root: root, Input: input})
+	logHook(event, host, input)
+	res := hooks.Handle(hooks.Request{Event: event, Host: host, Root: root, Input: input, HostPID: hostPID})
 	if res.Err != nil {
 		fmt.Fprintf(stderr, "stuffbucket: %s: %s\n", event, res.Err.Error())
 	}
 	fmt.Fprintln(stdout, res.JSON)
 	return 0
+}
+
+// hookLogEnv names a file that, when set, receives one line per hook call with
+// the event, host and the host's raw payload, for diagnosing host behaviour.
+const hookLogEnv = "STUFFBUCKET_HOOK_LOG"
+
+func logHook(event, host string, input []byte) {
+	path := os.Getenv(hookLogEnv)
+	if path == "" {
+		return
+	}
+	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	fmt.Fprintf(f, "%s %s %s\n", event, host, strings.TrimSpace(string(input)))
 }
 
 // isPipe reports whether f is not an interactive terminal, so reading it

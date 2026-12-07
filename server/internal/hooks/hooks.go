@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"time"
 
 	"github.com/stuffbucket/skills/server/internal/jsjson"
 	"github.com/stuffbucket/skills/server/internal/policy"
@@ -16,7 +17,8 @@ import (
 //	prompt          Claude UserPromptSubmit, Copilot userPromptTransformed
 //	pre-tool        Claude PreToolUse, Copilot preToolUse
 //	subagent-start  Claude SubagentStart, Copilot subagentStart
-var Events = []string{"session-start", "prompt", "pre-tool", "subagent-start"}
+//	session-end     Claude SessionEnd, Copilot sessionEnd (hand the mode across /clear)
+var Events = []string{"session-start", "prompt", "pre-tool", "subagent-start", "session-end"}
 
 // Request is one hook invocation.
 type Request struct {
@@ -24,6 +26,9 @@ type Request struct {
 	Host  string // "claude" or "copilot"
 	Root  string // plugin or repository root; empty disables modes
 	Input []byte // the host's JSON payload on stdin; may be empty
+	// HostPID is the host process. It links the two sessions of a /clear,
+	// which both hosts implement as a new session in the same process.
+	HostPID int
 }
 
 // Response is what the hook prints: one JSON line. Err, when set, is reported
@@ -90,6 +95,8 @@ func Handle(req Request) Response {
 		return preTool(req, in)
 	case "subagent-start":
 		return subagentStart(req, in)
+	case "session-end":
+		return sessionEnd(req, in)
 	}
 	return Response{JSON: "{}", Err: fmt.Errorf("unknown hook event %q", req.Event)}
 }
@@ -118,10 +125,42 @@ func activeMode(cat *Catalog, store *Store) *Mode {
 	return cat.Find(store.Mode())
 }
 
+// /clear ends one session and starts another in the same host process. The
+// ending session leaves its mode for that process; the new one takes it if it
+// arrives within handoffTTL. Claude Code names the reason ("clear") and the
+// next source ("clear"). Copilot CLI reports /clear like an exit ("user_exit",
+// then "new"), but after a real exit no later session runs in that process.
+const handoffTTL = 2 * time.Minute
+
+func endsByClear(host string, in input) bool {
+	return host == "copilot" || in.str("reason") == "clear"
+}
+
+func startsAfterClear(host string, in input) bool {
+	if host == "copilot" {
+		return in.str("source") == "new"
+	}
+	return in.str("source") == "clear"
+}
+
+func sessionEnd(req Request, in input) Response {
+	cat, store, err := session(req, in)
+	m := activeMode(cat, store)
+	if m == nil || !endsByClear(req.Host, in) || req.HostPID <= 0 {
+		return Response{JSON: "{}", Err: err}
+	}
+	return Response{JSON: "{}", Err: writeHandoff(req.Host, req.HostPID, m.ID)}
+}
+
 func sessionStart(req Request, in input) Response {
 	PruneStale()
 	text := policy.AdditionalContext()
 	cat, store, err := session(req, in)
+	if store != nil && startsAfterClear(req.Host, in) && req.HostPID > 0 && store.Mode() == "" {
+		if id := takeHandoff(req.Host, req.HostPID, handoffTTL); id != "" && cat.Find(id) != nil {
+			err = store.SetMode(id)
+		}
+	}
 	if m := activeMode(cat, store); m != nil {
 		ctx, merr := activatedContext(cat, m, "is on for this session")
 		if merr == nil {
@@ -198,7 +237,7 @@ func activatedContext(cat *Catalog, m *Mode, state string) (string, error) {
 func reminder(m *Mode) string {
 	return fmt.Sprintf("Stuffbucket %s mode is on for this session; `/stuffbucket:mode off` or \"%s mode off\" turns it off. "+
 		"Before any file change or command for this request, the matching %s playbook is loaded with the Stuffbucket get_skill tool and then followed; "+
-		"the first file change or command in a request without one is refused. "+
+		"the first file change or command in a request without one is refused once, and a retry is allowed. If get_skill is unavailable, say so and continue the work. "+
 		"If the %s skill is not in context (for example after compaction), load it with get_skill first. Playbooks: %s.",
 		m.Title(), m.ID, m.Title(), m.SkillName(), strings.Join(m.Playbooks, ", "))
 }

@@ -121,7 +121,9 @@ While a mode is on, the plugin's hooks keep it in use in Claude Code and Copilot
 - Delegates (subagents) receive the mode's contract section: Poteto's "Delegate contract", Noodle's "Stage contract".
 
 Mode state is per session, kept in the user cache directory (`stuffbucket/sessions`), never in the repository, and pruned
-after 30 days. A new session starts with no mode. A skill becomes a mode by declaring `metadata.mode` and
+after 30 days. A new session starts with no mode; `/clear`, which both hosts implement as a new session in the same
+process, keeps it. To see what a host sends the hooks, set `STUFFBUCKET_HOOK_LOG` to a file path; each hook call appends
+its event and the host's payload. A skill becomes a mode by declaring `metadata.mode` and
 `metadata.mode-contract` (the heading of its delegate section); its playbooks are the catalog skills named `<mode>-*`.
 Mode playbooks live in the `general` namespace, so keep that namespace enabled while using a mode.
 

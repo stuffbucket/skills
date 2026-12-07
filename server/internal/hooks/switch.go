@@ -27,14 +27,24 @@ type Switch struct {
 // expands the command.
 var commandRe = regexp.MustCompile(`(?i)^\s*/(?:stuffbucket:)?mode(?:\s+([^\s]+))?\s*$`)
 
+// directiveRe matches the mode command's own body line, "stuffbucket-mode: <arg>".
+// Copilot CLI's interactive mode expands the command before the prompt hook runs,
+// so the argument reaches the hook only through this line.
+var directiveRe = regexp.MustCompile(`(?im)^[ \t]*stuffbucket-mode:[ \t]*([^\s]*)[ \t]*$`)
+
 // ParseSwitch reads a mode request from a prompt. The command form takes
 // precedence; then turning a mode off; then turning one on.
 //
 //	/stuffbucket:mode poteto | off | (no argument: status)
+//	stuffbucket-mode: poteto | off | (empty: status)     the expanded command body
 //	use|enable|start|enter|switch to|turn on <mode> mode,  <mode> mode on
 //	disable|stop|exit|leave|end|turn off <mode> mode,  <mode> mode off,  mode off
 func ParseSwitch(prompt string, ids []string) Switch {
-	if m := commandRe.FindStringSubmatch(prompt); m != nil {
+	m := commandRe.FindStringSubmatch(prompt)
+	if m == nil {
+		m = directiveRe.FindStringSubmatch(prompt)
+	}
+	if m != nil {
 		arg := strings.ToLower(m[1])
 		switch {
 		case arg == "":
