@@ -364,6 +364,51 @@ test("reports direct literal token bypass even when the value equals a token", a
   assert.equal(findings.length, 5);
 });
 
+test("validates resolved var() colors and compares them to the canonical palette once", async () => {
+  const design = await loadDesignContract(contractPath);
+  const stylesheet = sheet(`:root {
+  --color-bg: #ffffff;
+  --value-copy: #111111;
+  --value-off: #123456;
+  --value-bad: #ggg;
+  --value-nonsense: nonsense;
+}
+.copy { color: var(--value-copy); }
+.off { color: var(--value-off); }
+.bad { color: var(--value-bad); }
+.direct-bad { color: nonsense; }
+.resolved-bad { color: var(--value-nonsense); }
+.fallback { color: var(--missing, #ff00ff); }
+.mixed { background: linear-gradient(#123456, var(--color-bg)); }
+.valid-gradient { background-image: linear-gradient(red, blue); }
+.valid-multi { border-color: red blue; }
+`);
+  const target = { stylesheets: [stylesheet], styleAttributes: [], capabilities: { unavailableStylesheets: [] } };
+  const findings = analyzeColors({ target, design });
+  findings.forEach(assertActionable);
+  const usage = findings.filter((finding) =>
+    [".copy", ".off", ".bad", ".direct-bad", ".resolved-bad", ".fallback", ".mixed"].includes(finding.selector),
+  );
+
+  assert.deepEqual(
+    usage.map((finding) => [finding.rule, finding.selector, finding.scheme, finding.evidence, finding.actual.value, finding.actual.resolved]),
+    [
+      ["colors/token-bypass", ".copy", "light", "resolved", "var(--value-copy)", "rgb(17, 17, 17)"],
+      ["colors/token-bypass", ".copy", "dark", "resolved", "var(--value-copy)", "rgb(17, 17, 17)"],
+      ["colors/off-design", ".off", null, "resolved", "var(--value-off)", "rgb(18, 52, 86)"],
+      ["colors/invalid-color", ".bad", null, "resolved", "var(--value-bad)", "#ggg"],
+      ["colors/invalid-color", ".direct-bad", null, "source", "nonsense", null],
+      ["colors/invalid-color", ".resolved-bad", null, "resolved", "var(--value-nonsense)", "nonsense"],
+      ["colors/off-design", ".fallback", null, "resolved", "var(--missing, #ff00ff)", "rgb(255, 0, 255)"],
+      ["colors/off-design", ".mixed", null, "source", "#123456", "rgb(18, 52, 86)"],
+    ],
+  );
+  assert.equal(usage.filter((finding) => finding.selector === ".fallback").length, 1, "a used var() fallback is validated exactly once");
+  assert.equal(usage.filter((finding) => finding.selector === ".mixed").length, 1, "the authored literal is not reported again after resolution");
+  assert.ok(!findings.some((finding) => [".valid-gradient", ".valid-multi"].includes(finding.selector) && finding.rule === "colors/invalid-color"));
+  assert.deepEqual(usage.slice(0, 2).map((finding) => finding.token), ["--color-fg", "--color-bg"]);
+});
+
 test("reports configured identity token backgrounds without geometry", async () => {
   for (const design of [undefined, createDiscoveryDesign()]) {
     const { findings } = await analyze("identity.html", { design, identityToken: "--color-brand" });

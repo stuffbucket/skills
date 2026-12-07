@@ -2016,6 +2016,31 @@ var NAMESPACE_CONFIG_ENV = "STUFFBUCKET_NAMESPACES";
 var MAX_RESOURCE_BYTES = 1024 * 1024;
 var SCRIPT_TIMEOUT_MS = 3e4;
 var MAX_SCRIPT_OUTPUT_BYTES = 1024 * 1024;
+var RESOURCE_MIME_TYPES = /* @__PURE__ */ new Map([
+  [".avif", "image/avif"],
+  [".bin", "application/octet-stream"],
+  [".bmp", "image/bmp"],
+  [".gif", "image/gif"],
+  [".gz", "application/gzip"],
+  [".ico", "image/x-icon"],
+  [".jpeg", "image/jpeg"],
+  [".jpg", "image/jpeg"],
+  [".mp3", "audio/mpeg"],
+  [".mp4", "video/mp4"],
+  [".ogg", "audio/ogg"],
+  [".otf", "font/otf"],
+  [".pdf", "application/pdf"],
+  [".png", "image/png"],
+  [".tar", "application/x-tar"],
+  [".ttf", "font/ttf"],
+  [".wasm", "application/wasm"],
+  [".wav", "audio/wav"],
+  [".webm", "video/webm"],
+  [".webp", "image/webp"],
+  [".woff", "font/woff"],
+  [".woff2", "font/woff2"],
+  [".zip", "application/zip"]
+]);
 var TOOLS = [
   {
     name: "list_skills",
@@ -2039,7 +2064,7 @@ var TOOLS = [
   },
   {
     name: "get_skill",
-    description: "Load skill instructions, retrieve a bundled resource, or explicitly run a bundled script by globally unique name or namespace/name.",
+    description: "Load skill instructions, retrieve a bundled text or binary resource, or explicitly run a bundled script by globally unique name or namespace/name. Binary resources use an MCP embedded resource block with a base64 blob and MIME type when known.",
     inputSchema: {
       type: "object",
       properties: {
@@ -2442,7 +2467,7 @@ function buildRelatedFooter(skill) {
     return "";
   }
 }
-function readTextResource(resourcePath) {
+function readSkillResource(resourcePath) {
   const stat = fs.statSync(resourcePath);
   if (stat.size > MAX_RESOURCE_BYTES) {
     throw new Error(
@@ -2450,11 +2475,29 @@ function readTextResource(resourcePath) {
     );
   }
   const bytes = fs.readFileSync(resourcePath);
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  } catch {
-    throw new Error("Resource is not valid UTF-8 text");
+  const mimeType = RESOURCE_MIME_TYPES.get(
+    path.extname(resourcePath).toLowerCase()
+  );
+  if (!mimeType) {
+    try {
+      return {
+        text: new TextDecoder("utf-8", { fatal: true }).decode(bytes)
+      };
+    } catch {
+    }
   }
+  return {
+    blob: bytes.toString("base64"),
+    ...mimeType ? { mimeType } : {}
+  };
+}
+function skillResourceUri(skill, resourceName) {
+  const segments = [
+    skill.namespace || "general",
+    skill.name,
+    ...resourceName.split("/")
+  ];
+  return `stuffbucket://skills/${segments.map(encodeURIComponent).join("/")}`;
 }
 function scriptCommand(resourcePath) {
   switch (path.extname(resourcePath).toLowerCase()) {
@@ -2632,10 +2675,24 @@ function handleGetSkill(params) {
             params.scriptArgs || []
           );
         }
-        const content2 = readTextResource(resourcePath);
-        return {
-          content: [{ type: "text", text: resolved + content2 }]
-        };
+        const resource = readSkillResource(resourcePath);
+        if (resource.text !== void 0) {
+          return {
+            content: [{ type: "text", text: resolved + resource.text }]
+          };
+        }
+        const content2 = [];
+        if (resolved) {
+          content2.push({ type: "text", text: resolved.trimEnd() });
+        }
+        content2.push({
+          type: "resource",
+          resource: {
+            uri: skillResourceUri(exact, resourceName),
+            ...resource
+          }
+        });
+        return { content: content2 };
       } catch (err) {
         return {
           content: [

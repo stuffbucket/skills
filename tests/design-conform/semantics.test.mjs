@@ -35,6 +35,16 @@ async function analyze(name, design = createDiscoveryDesign()) {
   return { target, htmlValidation, design, components, findings };
 }
 
+async function analyzeSource(source, design) {
+  const target = await loadTarget("https://fixture.invalid/semantics.html", {
+    fetchImpl: async () => ({ status: 200, ok: true, headers: { get: () => null }, text: async () => source }),
+  });
+  const htmlValidation = await validateHtmlSource({ source: target.html, file: target.input.identity });
+  const components = discoverComponents(target, design);
+  const findings = analyzeSemantics({ target, htmlValidation, design, components });
+  return { target, findings };
+}
+
 const one = (target, selector) => {
   const nodes = queryAll(target.document, selector);
   assert.equal(nodes.length, 1, `expected exactly one match for ${selector}`);
@@ -455,6 +465,97 @@ test("emits project component verdicts for reviewed contract mappings", async ()
   assert.deepEqual(components.unresolved.map((entry) => entry.name), ["legacy-widget"]);
   // Mapped selectors are not re-suggested.
   assert.ok(!components.suggestions.some((suggestion) => suggestion.selector === ".promo-panel"));
+});
+
+test("rejects component names prohibited by the element's effective role", async () => {
+  const design = {
+    ...createDiscoveryDesign(),
+    mode: "conformance",
+    source: "/virtual/.design-conform.json",
+    components: [
+      { name: "generic", selector: ".named-generic", requires: ["accessible-name"] },
+      { name: "presentational", selector: ".named-none", requires: ["accessible-name"] },
+      { name: "true-presentational", selector: ".true-presentational", requires: ["accessible-name"] },
+      { name: "presentational-anchor", selector: ".presentational-anchor", requires: ["accessible-name"] },
+      { name: "presentational-button", selector: ".presentational-button", requires: ["accessible-name"] },
+      { name: "presentational-select", selector: ".presentational-select", requires: ["accessible-name"] },
+      { name: "presentational-nav", selector: ".presentational-nav", requires: ["accessible-name"] },
+      { name: "region", selector: ".named-region", requires: ["accessible-name"] },
+    ],
+  };
+  const { target, findings } = await analyzeSource(`<!doctype html>
+<html lang="en"><head><title>Names</title></head><body><main>
+  <div class="named-generic" aria-label="Ignored generic name"></div>
+  <div class="named-none" role="none" aria-labelledby="none-label"></div>
+  <span id="none-label">Ignored generic name after role conflict</span>
+  <div class="true-presentational" role="presentation">Visible but unnamed</div>
+  <a class="presentational-anchor" role="none" aria-label="Label"></a>
+  <button class="presentational-button" role="none" aria-label="Save"></button>
+  <select class="presentational-select" role="none" aria-label="Plan"><option>Basic</option></select>
+  <nav class="presentational-nav" role="none" aria-label="Primary"></nav>
+  <section class="named-region" aria-label="Supported region name"></section>
+</main></body></html>`, design);
+  findings.forEach(assertActionable);
+
+  assert.deepEqual(
+    byRule(findings, "component/missing-accessible-name").map((finding) => [finding.nodeId, finding.component.name]),
+    [
+      [idOf(target, ".named-generic"), "generic"],
+      [idOf(target, ".named-none"), "presentational"],
+      [idOf(target, ".true-presentational"), "true-presentational"],
+      [idOf(target, ".presentational-anchor"), "presentational-anchor"],
+    ],
+  );
+  for (const selector of [".presentational-button", ".presentational-select", ".presentational-nav", ".named-region"]) {
+    assert.deepEqual(byRule(atNode(findings, idOf(target, selector)), "component/missing-accessible-name"), [], selector);
+  }
+});
+
+test("restores authoritative implicit roles after presentational-role conflicts", async () => {
+  const cases = [
+    ["datalist", '<datalist class="case-datalist" role="none" aria-label="Choices"><option value="one"></option></datalist>', false],
+    ["address", '<address class="case-address" role="none" aria-label="Contact"></address>', false],
+    ["separator", '<hr class="case-separator" role="none" aria-label="Topics">', false],
+    ["math", '<math class="case-math" role="none" aria-label="Equation"></math>', false],
+    ["listitem", '<ul><li class="case-listitem" role="none" aria-label="Entry"></li></ul>', false],
+    ["optgroup", '<select aria-label="Plan"><optgroup class="case-optgroup" role="none" aria-label="Paid"><option>Pro</option></optgroup></select>', false],
+    ["gridcell", '<table role="grid" aria-label="Grid"><tbody><tr><td class="case-gridcell" role="none" aria-label="Value"></td></tr></tbody></table>', false],
+    ["treegridcell", '<table role="treegrid" aria-label="Tree"><tbody><tr><td class="case-treegridcell" role="none" aria-label="Value"></td></tr></tbody></table>', false],
+    ["ignored-table-presentation", '<table role="none" aria-label="Data"><tbody><tr><td class="case-ignored-table-presentation" role="none" aria-label="Value"></td></tr></tbody></table>', false],
+    ["effective-table-presentation", '<table role="none"><tbody><tr><td class="case-effective-table-presentation" role="none" aria-label="Ignored"></td></tr></tbody></table>', true],
+    ["rowheader", '<table aria-label="Rows"><tbody><tr><th class="case-rowheader" scope="row" role="none" aria-label="Name"></th></tr></tbody></table>', false],
+    ["listed-input", '<datalist id="values"><option value="one"></option></datalist><input class="case-listed-input" type="color" list="values" role="none" aria-label="Value">', false],
+    ["password-input", '<input class="case-password-input" type="password" role="none" aria-label="Password">', false],
+    ["multiple-select", '<select class="case-multiple-select" multiple role="none" aria-label="Plans"><option>Pro</option></select>', false],
+    ["sized-select", '<select class="case-sized-select" size="2" role="none" aria-label="Plans"><option>Pro</option></select>', false],
+    ["linked-anchor", '<a class="case-linked-anchor" href="/target" role="none" aria-label="Target"></a>', false],
+    ["named-section", '<section class="case-named-section" role="none" aria-label="Updates"></section>', false],
+    ["scoped-header", '<article><header class="case-scoped-header" role="none" aria-label="Article"></header></article>', true],
+    ["role-scoped-footer", '<div role="region"><footer class="case-role-scoped-footer" role="none" aria-label="Region"></footer></div>', true],
+    ["unlinked-anchor", '<a class="case-unlinked-anchor" role="none" aria-label="Ignored"></a>', true],
+    ["orphan-listitem", '<li class="case-orphan-listitem" role="none" aria-label="Ignored"></li>', true],
+    ["unnamed-section", '<section class="case-unnamed-section" role="none" tabindex="0" title="Ignored"></section>', true],
+  ];
+  const design = {
+    ...createDiscoveryDesign(),
+    mode: "conformance",
+    source: "/virtual/.design-conform.json",
+    components: cases.map(([name]) => ({
+      name,
+      selector: `.case-${name}`,
+      requires: ["accessible-name"],
+    })),
+  };
+  const source = `<!doctype html><html lang="en"><head><title>Roles</title></head><body><main>${cases.map(([, html]) => html).join("")}</main></body></html>`;
+  const { target, findings } = await analyzeSource(source, design);
+  findings.forEach(assertActionable);
+
+  const missing = new Set(byRule(findings, "component/missing-accessible-name").map((finding) => finding.component.name));
+  for (const [name, , expectedMissing] of cases) {
+    assert.equal(missing.has(name), expectedMissing, name);
+    const selector = `.case-${name}`;
+    assert.equal(queryAll(target.document, selector).length, 1, selector);
+  }
 });
 
 test("accepts only static standard CSS as contract selector authority", async () => {

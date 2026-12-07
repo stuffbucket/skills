@@ -229,7 +229,7 @@ Tools:
 - `list_skills` — Search enabled packaged skills by namespace and intent.
   - `query` (string, optional) — Keyword to filter skills by name, description, or tags. Omit to return all in the selected namespaces.
   - `namespaces` (array, optional) — Enabled namespace IDs to include as a union. Omit to search all enabled namespaces.
-- `get_skill` — Load skill instructions, retrieve a bundled resource, or explicitly run a bundled script by globally unique name or namespace/name.
+- `get_skill` — Load skill instructions, retrieve a bundled text or binary resource, or explicitly run a bundled script by globally unique name or namespace/name. Binary resources use an MCP embedded resource block with a base64 blob and MIME type when known.
   - `name` (string, required) — Skill name or qualified namespace/name, e.g. git-workflow-skill or general/git-workflow-skill.
   - `namespace` (string, optional) — Optional namespace used to disambiguate a skill name.
   - `resource` (string, optional) — Optional relative file under references/, scripts/, assets/, or templates/. Omit to load SKILL.md.

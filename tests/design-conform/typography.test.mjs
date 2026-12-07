@@ -4,6 +4,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { analyzeColors, inventoryColors } from "../../plugins/stuffbucket/catalog/design-conform/scripts/lib/colors.mjs";
+import { parseStylesheet } from "../../plugins/stuffbucket/catalog/design-conform/scripts/lib/css-model.mjs";
 import {
   createDiscoveryDesign,
   loadDesignContract,
@@ -394,6 +395,53 @@ test("validates variation-axis syntax without claiming the font loaded", async (
   assert.match(malformed.impact, /not verified/);
   // Unregistered custom axes are valid syntax; the analyzer does not claim the font lacks them.
   assert.ok(!discovery.findings.some((finding) => [".v1", ".v6", ".v7", ".v9"].includes(finding.selector)));
+});
+
+test("applies dynamic, scale, and variation checks after var() resolution", async () => {
+  const design = await loadDesignContract(contractPath);
+  const source = "/virtual/resolved-typography.css";
+  const stylesheet = parseStylesheet({
+    id: "resolved-typography",
+    source,
+    text: `:root {
+  --value-dynamic: env(safe-area-inset-top);
+  --value-off-scale: 15px;
+  --value-copy: 1.25rem;
+  --value-axes: "wght" 650;
+}
+.dynamic { font-size: var(--value-dynamic); }
+.off { font-size: var(--value-off-scale); }
+.copy { font-size: var(--value-copy); }
+.axes { font-weight: 700; font-variation-settings: var(--value-axes); }
+`,
+  });
+  const target = {
+    stylesheets: [stylesheet],
+    styleAttributes: [],
+    capabilities: { unavailableStylesheets: [], applicationShell: { probable: false } },
+  };
+  const findings = analyzeTypography({ target, design });
+  findings.forEach(assertActionable);
+
+  assert.deepEqual(
+    findings
+      .filter((finding) => [".dynamic", ".off", ".copy"].includes(finding.selector) || finding.rule === "typography/contradictory-variation")
+      .map((finding) => [
+        finding.rule,
+        finding.selector,
+        finding.scheme,
+        finding.evidence,
+        finding.actual.value,
+        finding.actual.resolved,
+      ]),
+    [
+      ["typography/unresolved-value", ".dynamic", null, "unresolved", "var(--value-dynamic)", "env(safe-area-inset-top)"],
+      ["typography/off-scale", ".off", null, "resolved", "var(--value-off-scale)", "15px"],
+      ["typography/token-bypass", ".copy", null, "resolved", "var(--value-copy)", "1.25rem"],
+      ["typography/contradictory-variation", ".axes", null, "resolved", "var(--value-axes)", '"wght" 650'],
+    ],
+  );
+  assert.equal(byRule(findings, "typography/token-bypass")[0].token, "--text-lg");
 });
 
 test("discovery mode inventories typography without off-design verdicts", async () => {

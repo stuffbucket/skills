@@ -94,26 +94,135 @@ function attributeValueLocation(html, location) {
   };
 }
 
+const NUMERIC_REFERENCE = /&#(?:x[\da-f]+|\d+);?/iy;
+// The longest HTML named character reference is far shorter than this bound.
+// Bounding the probe keeps malformed ampersand-heavy attributes linear.
+const NAMED_REFERENCE = /&[\da-z]{1,64};?/iy;
+
+/** Decode a possible character reference using the same HTML parser as the document. */
+function decodeCharacterReference(raw, start) {
+  if (raw[start] !== "&") return null;
+  NUMERIC_REFERENCE.lastIndex = start;
+  NAMED_REFERENCE.lastIndex = start;
+  const numeric = NUMERIC_REFERENCE.exec(raw)?.[0] ?? null;
+  const named = numeric ? null : NAMED_REFERENCE.exec(raw)?.[0] ?? null;
+  const candidate = numeric ?? named;
+  if (!candidate) return null;
+
+  // Named references need longest-prefix probing for legacy semicolon-less
+  // spellings. Numeric references have an unambiguous digit run.
+  const minimum = numeric ? candidate.length : 2;
+  for (let length = candidate.length; length >= minimum; length -= 1) {
+    const encoded = raw.slice(start, start + length);
+    const next = raw[start + length] ?? "";
+    const context = named && /[\da-z=]/i.test(next) ? next : "";
+    const fragment = parse5.parseFragment(`<x data-value="${encoded}${context}"></x>`, { treeAdapter: adapter });
+    const decoded = getAttribute(fragment.children[0], "data-value");
+    if (decoded !== `${encoded}${context}` && decoded.endsWith(context)) {
+      return { rawLength: length, decoded: context ? decoded.slice(0, -context.length) : decoded };
+    }
+  }
+  return null;
+}
+
+/** Map boundaries in a decoded attribute value back to boundaries in its raw source. */
+function attributeBoundaryMap(raw, decoded) {
+  const boundaries = [0];
+  const rebuilt = [];
+  let source = 0;
+  let value = 0;
+  const append = (text, rawLength) => {
+    rebuilt.push(text);
+    for (let index = 1; index <= text.length; index += 1) {
+      boundaries[value + index] = index === text.length ? source + rawLength : source;
+    }
+    source += rawLength;
+    value += text.length;
+  };
+
+  while (source < raw.length) {
+    const reference = decodeCharacterReference(raw, source);
+    if (reference) {
+      append(reference.decoded, reference.rawLength);
+    } else if (raw[source] === "\r" && raw[source + 1] === "\n") {
+      append("\n", 2);
+    } else if (raw[source] === "\r") {
+      append("\n", 1);
+    } else {
+      append(raw[source], 1);
+    }
+  }
+  return rebuilt.join("") === decoded ? boundaries : null;
+}
+
+/** Index raw line starts once so remapped source points need only binary search. */
+function lineStartOffsets(html) {
+  const starts = [0];
+  for (let index = 0; index < html.length; index += 1) {
+    if (html[index] === "\r") {
+      if (html[index + 1] === "\n") index += 1;
+      starts.push(index + 1);
+    } else if (html[index] === "\n") {
+      starts.push(index + 1);
+    }
+  }
+  return starts;
+}
+
+/** Build a source point for an exact raw HTML offset. */
+function pointAtOffset(lineStarts, offset) {
+  let low = 0;
+  let high = lineStarts.length;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (lineStarts[middle] <= offset) low = middle + 1;
+    else high = middle;
+  }
+  const lineIndex = low - 1;
+  return { line: lineIndex + 1, column: offset - lineStarts[lineIndex] + 1, offset };
+}
+
+function remapAttributeSpan(span, lineStarts, rawStart, boundaries) {
+  if (!span || !boundaries) return span;
+  const start = boundaries[span.start.offset];
+  const end = boundaries[span.end.offset];
+  if (start === undefined || end === undefined) return span;
+  return { ...span, start: pointAtOffset(lineStarts, rawStart + start), end: pointAtOffset(lineStarts, rawStart + end) };
+}
+
 /** Parse every non-empty `style` attribute once, in document order. */
 function collectStyleAttributes(nodes, html, identity, diagnostics) {
   const models = [];
+  let lineStarts = null;
   for (const element of nodes) {
     const value = getAttribute(element, "style");
     if (value === null || value.trim() === "") {
       continue;
     }
     const located = attributeValueLocation(html, element.sourceCodeLocation?.attrs?.style);
+    // Raw values without HTML decoding use the parser's constant-offset path.
+    // Build a boundary map only when references or newline normalization changed
+    // the value, and share one document line index across all remapped spans.
+    const boundaries = located && located.raw !== value ? attributeBoundaryMap(located.raw, value) : null;
     const model = parseStyleAttribute({
       id: `style-${models.length}`,
       text: value,
       source: identity,
-      // Spans are exact when the decoded value equals its source text (no character references).
-      offset: located?.offset ?? null,
+      offset: boundaries ? null : located?.offset ?? null,
       nodeId: nodeId(element),
       element: element.name,
       selector: selectorPath(element),
       span: sourceOf(element),
     });
+    if (boundaries) {
+      lineStarts ??= lineStartOffsets(html);
+      for (const declaration of model.declarations) {
+        declaration.source = remapAttributeSpan(declaration.source, lineStarts, located.offset.offset, boundaries);
+      }
+      for (const diagnostic of model.diagnostics) {
+        diagnostic.source = remapAttributeSpan(diagnostic.source, lineStarts, located.offset.offset, boundaries);
+      }
+    }
     for (const diagnostic of model.diagnostics) {
       diagnostics.push(diagnostic);
     }
@@ -189,9 +298,46 @@ async function fetchText(url, fetchImpl, allowedOrigin) {
     if (!response.ok) {
       return { ok: false, reason: "http-error", status: response.status, message: `HTTP ${response.status}` };
     }
-    return { ok: true, text: await response.text() };
+    return { ok: true, text: await response.text(), url: current };
   }
   return { ok: false, reason: "network-error", message: "too many redirects" };
+}
+
+function splitConditionList(text) {
+  const parts = [];
+  let depth = 0;
+  let start = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    if (text[index] === "(") depth += 1;
+    else if (text[index] === ")") depth -= 1;
+    else if (text[index] === "," && depth === 0) {
+      parts.push(text.slice(start, index).trim());
+      start = index + 1;
+    }
+  }
+  parts.push(text.slice(start).trim());
+  return parts.filter(Boolean);
+}
+
+function combineMedia(parent, child) {
+  if (!parent || parent.trim().toLowerCase() === "all") return child;
+  if (!child || child.trim().toLowerCase() === "all") return parent;
+  return splitConditionList(parent)
+    .flatMap((outer) => splitConditionList(child).map((inner) => `${outer} and ${inner}`))
+    .join(", ");
+}
+
+function combineConditions(parent, own) {
+  const outer = parent ?? { media: null, supports: null, layer: null };
+  const inner = own ?? { media: null, supports: null, layer: null };
+  const supports = outer.supports && inner.supports
+    ? `(${outer.supports}) and (${inner.supports})`
+    : outer.supports ?? inner.supports;
+  let layer = outer.layer ?? inner.layer;
+  if (outer.layer !== null && outer.layer !== undefined && inner.layer !== null && inner.layer !== undefined) {
+    layer = outer.layer === "" || inner.layer === "" ? "" : `${outer.layer}.${inner.layer}`;
+  }
+  return { media: combineMedia(outer.media, inner.media), supports, layer };
 }
 
 function isConditional({ media, supports }) {
@@ -319,6 +465,8 @@ export async function loadTarget(input, { extraStylesheets = [], fetchImpl = glo
         identity,
       });
     }
+    targetUrl = fetched.url;
+    identity = targetUrl.href;
     htmlText = fetched.text;
   } else {
     kind = "file";
@@ -381,7 +529,9 @@ export async function loadTarget(input, { extraStylesheets = [], fetchImpl = glo
 
   // ---- Stylesheet graph ---------------------------------------------------
   const stylesheets = [];
-  const loaded = new Map();
+  const successfulResources = new Set();
+  const seenResources = new Set();
+  const resourceCache = new Map();
   const inProgress = new Set();
   let counter = 0;
 
@@ -439,7 +589,11 @@ export async function loadTarget(input, { extraStylesheets = [], fetchImpl = glo
         });
         continue;
       }
-      const conditions = { media: parsed.media, supports: parsed.supports, layer: parsed.layer };
+      const conditions = combineConditions(sheet.conditions, {
+        media: parsed.media,
+        supports: parsed.supports,
+        layer: parsed.layer,
+      });
       const child = await loadExternal({
         href: parsed.href,
         resolveBase: sheetBase,
@@ -455,7 +609,7 @@ export async function loadTarget(input, { extraStylesheets = [], fetchImpl = glo
     }
   };
 
-  /** Load an external sheet; returns the sheet, an existing duplicate, or null. */
+  /** Load one external stylesheet occurrence while sharing only its resource bytes. */
   const loadExternal = async ({ href, resolveBase, kind: sheetKind, referrer, referrerSpan, conditions, conditional, resource: preResolved }) => {
     const noConditions = conditions ?? { media: null, supports: null, layer: null };
     let resource = preResolved ?? null;
@@ -481,6 +635,7 @@ export async function loadTarget(input, { extraStylesheets = [], fetchImpl = glo
       }
     }
 
+    const requestedResource = resource;
     if (inProgress.has(resource.key)) {
       diagnostics.push({
         severity: "notice",
@@ -490,15 +645,15 @@ export async function loadTarget(input, { extraStylesheets = [], fetchImpl = glo
       });
       return null;
     }
-    if (loaded.has(resource.key)) {
+    if (seenResources.has(resource.key)) {
       diagnostics.push({
         severity: "notice",
         code: "duplicate-stylesheet",
-        message: `Stylesheet ${resource.identity} is referenced more than once and was loaded once`,
+        message: `Stylesheet ${resource.identity} is referenced more than once; preserving this occurrence`,
         source: referrerSpan,
       });
-      return loaded.get(resource.key);
     }
+    seenResources.add(resource.key);
 
     const isSupplied = supplied.has(resource.key) || sheetKind === "supplied";
     if (!isSupplied && !sameOrigin(resource)) {
@@ -536,67 +691,93 @@ export async function loadTarget(input, { extraStylesheets = [], fetchImpl = glo
     const required = !conditional;
     let text;
     let realPath = null;
-    if (resource.kind === "file") {
-      const unreadable = (error) =>
-        record({
-          href,
-          resource,
-          reason: error.code === "ENOENT" || error.code === "ENOTDIR" ? "not-found" : "read-error",
-          message: error.message,
-          referrer,
-          referrerSpan,
-          conditions: noConditions,
-          conditional,
-          required,
-        });
-      try {
-        realPath = await realpath(resource.identity);
-      } catch (error) {
-        return unreadable(error);
-      }
-      // Containment: only an explicit --stylesheet may read a local file outside the
-      // target root. Anything else is refused before its bytes are read.
-      if (!isSupplied && !(kind === "file" && isWithin(root, realPath))) {
-        return record({
-          href,
-          resource,
-          reason: "outside-root",
-          message: "outside the analysis root; supply it with --stylesheet to analyze it",
-          referrer,
-          referrerSpan,
-          conditions: noConditions,
-          conditional,
-          required: false,
-        });
-      }
-      try {
-        text = (await readFile(realPath)).toString("utf8");
-      } catch (error) {
-        return unreadable(error);
-      }
-    } else {
-      const fetched = await fetchText(resource.url, fetchImpl, resource.url.origin);
-      if (!fetched.ok) {
-        const offOrigin = fetched.reason === "cross-origin-redirect";
-        return record({
-          href,
-          resource,
-          reason: fetched.reason,
-          status: fetched.status,
-          message: fetched.message,
-          referrer,
-          referrerSpan,
-          conditions: noConditions,
-          conditional,
-          required: required && !offOrigin,
-        });
-      }
-      text = fetched.text;
-    }
-
-    const id = `css-${counter++}`;
+    const progressKeys = new Set([resource.key]);
     inProgress.add(resource.key);
     try {
+      if (resource.kind === "file") {
+        const unreadable = (error) =>
+          record({
+            href,
+            resource,
+            reason: error.code === "ENOENT" || error.code === "ENOTDIR" ? "not-found" : "read-error",
+            message: error.message,
+            referrer,
+            referrerSpan,
+            conditions: noConditions,
+            conditional,
+            required,
+          });
+        try {
+          realPath = await realpath(resource.identity);
+        } catch (error) {
+          return unreadable(error);
+        }
+        // Containment: only an explicit --stylesheet may read a local file outside the
+        // target root. Anything else is refused before its bytes are read.
+        if (!isSupplied && !(kind === "file" && isWithin(root, realPath))) {
+          return record({
+            href,
+            resource,
+            reason: "outside-root",
+            message: "outside the analysis root; supply it with --stylesheet to analyze it",
+            referrer,
+            referrerSpan,
+            conditions: noConditions,
+            conditional,
+            required: false,
+          });
+        }
+        const cached = resourceCache.get(resource.key);
+        if (cached) {
+          text = cached.text;
+        } else {
+          try {
+            text = (await readFile(realPath)).toString("utf8");
+          } catch (error) {
+            return unreadable(error);
+          }
+          resourceCache.set(resource.key, { ok: true, text, resource, realPath });
+        }
+      } else {
+        let fetched = resourceCache.get(resource.key);
+        if (!fetched) {
+          fetched = await fetchText(resource.url, fetchImpl, resource.url.origin);
+          resourceCache.set(resource.key, fetched);
+        }
+        if (!fetched.ok) {
+          const offOrigin = fetched.reason === "cross-origin-redirect";
+          return record({
+            href,
+            resource,
+            reason: fetched.reason,
+            status: fetched.status,
+            message: fetched.message,
+            referrer,
+            referrerSpan,
+            conditions: noConditions,
+            conditional,
+            required: required && !offOrigin,
+          });
+        }
+        text = fetched.text;
+        resource = describeUrl(fetched.url);
+        resourceCache.set(resource.key, fetched);
+        if (resource.key !== requestedResource.key) {
+          if (inProgress.has(resource.key)) {
+            diagnostics.push({
+              severity: "notice",
+              code: "import-cycle",
+              message: `Skipped @import cycle back to ${resource.identity}`,
+              source: referrerSpan,
+            });
+            return null;
+          }
+          inProgress.add(resource.key);
+          progressKeys.add(resource.key);
+        }
+      }
+
+      const id = `css-${counter++}`;
       const model = parseStylesheet({ id, text, source: resource.identity });
       const withinRoot = resource.kind === "file" ? kind === "file" && isWithin(root, realPath) : kind === "url" && resource.url.origin === targetOrigin;
       const sheet = registerSheet(model, {
@@ -614,10 +795,12 @@ export async function loadTarget(input, { extraStylesheets = [], fetchImpl = glo
       });
       await followImports(sheet, resource.url);
       stylesheets.push(sheet);
-      loaded.set(resource.key, sheet);
+      successfulResources.add(requestedResource.key);
+      successfulResources.add(resource.key);
+      seenResources.add(resource.key);
       return sheet;
     } finally {
-      inProgress.delete(resource.key);
+      for (const key of progressKeys) inProgress.delete(key);
     }
   };
 
@@ -713,7 +896,7 @@ export async function loadTarget(input, { extraStylesheets = [], fetchImpl = glo
 
   // Supplied stylesheets the document did not reference are still analyzed.
   for (const [key, entry] of supplied) {
-    if (!loaded.has(key)) {
+    if (!successfulResources.has(key)) {
       await loadExternal({
         href: entry.raw,
         resource: entry.resource,

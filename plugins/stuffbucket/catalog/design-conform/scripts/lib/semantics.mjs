@@ -351,14 +351,91 @@ const NAME_FROM_CONTENT = new Set([
   "menuitemcheckbox", "menuitemradio", "option", "radio", "row", "rowheader", "switch", "tab",
   "tooltip", "treeitem",
 ]);
+/** WAI-ARIA roles whose accessible-name source is prohibited. */
+const NAME_PROHIBITED_ROLES = new Set([
+  "caption", "code", "definition", "deletion", "emphasis", "generic", "insertion", "none",
+  "paragraph", "presentation", "strong", "subscript", "superscript", "term", "time",
+]);
+/** Global ARIA states and properties trigger presentational-role conflict resolution. */
+const GLOBAL_ARIA_ATTRIBUTES = new Set([
+  "aria-atomic", "aria-busy", "aria-controls", "aria-current", "aria-describedby", "aria-description",
+  "aria-details", "aria-disabled", "aria-dropeffect", "aria-errormessage", "aria-flowto", "aria-grabbed",
+  "aria-haspopup", "aria-hidden", "aria-invalid", "aria-keyshortcuts", "aria-label", "aria-labelledby",
+  "aria-live", "aria-owns", "aria-relevant", "aria-roledescription",
+]);
 const POINTER_HANDLERS = [
   "onclick", "ondblclick", "onmousedown", "onmouseup", "onpointerdown", "onpointerup",
   "onkeydown", "onkeyup", "onkeypress", "ontouchstart", "ontouchend",
 ];
 const LABELABLE = new Set(["button", "meter", "output", "progress", "select", "textarea"]);
 
+/** Unconditional implicit roles from the HTML accessibility mappings. */
+const IMPLICIT_ROLES = new Map([
+  ["address", "group"],
+  ["article", "article"],
+  ["aside", "complementary"],
+  ["blockquote", "blockquote"],
+  ["button", "button"],
+  ["caption", "caption"],
+  ["code", "code"],
+  ["datalist", "listbox"],
+  ["dd", "definition"],
+  ["del", "deletion"],
+  ["details", "group"],
+  ["dfn", "term"],
+  ["dialog", "dialog"],
+  ["em", "emphasis"],
+  ["fieldset", "group"],
+  ["figure", "figure"],
+  ["form", "form"],
+  ["hgroup", "group"],
+  ["hr", "separator"],
+  ["html", "document"],
+  ["ins", "insertion"],
+  ["main", "main"],
+  ["math", "math"],
+  ["menu", "list"],
+  ["meter", "meter"],
+  ["nav", "navigation"],
+  ["ol", "list"],
+  ["optgroup", "group"],
+  ["option", "option"],
+  ["output", "status"],
+  ["p", "paragraph"],
+  ["progress", "progressbar"],
+  ["s", "deletion"],
+  ["search", "search"],
+  ["strong", "strong"],
+  ["sub", "subscript"],
+  ["summary", "button"],
+  ["sup", "superscript"],
+  ["svg", "graphics-document"],
+  ["table", "table"],
+  ["tbody", "rowgroup"],
+  ["textarea", "textbox"],
+  ["tfoot", "rowgroup"],
+  ["thead", "rowgroup"],
+  ["time", "time"],
+  ["tr", "row"],
+  ["ul", "list"],
+]);
+const LANDMARK_SCOPING_ELEMENTS = new Set(["article", "aside", "main", "nav", "section"]);
+const LANDMARK_SCOPING_ROLES = new Set(["article", "complementary", "main", "navigation", "region"]);
+
 function isLabelable(element) {
   return LABELABLE.has(element.name) || (element.name === "input" && inputType(element) !== "hidden");
+}
+
+function closestAncestor(element, predicate) {
+  for (let current = element.parent; current && current.type !== "root"; current = current.parent) {
+    if (predicate(current)) return current;
+  }
+  return null;
+}
+
+function tableRole(element) {
+  const table = closestAncestor(element, (ancestor) => ancestor.name === "table");
+  return table ? effectiveRole(table) : null;
 }
 
 function implicitRole(element) {
@@ -367,28 +444,96 @@ function implicitRole(element) {
     return "heading";
   }
   switch (tag) {
-    case "button":
-    case "summary":
-      return "button";
     case "a":
     case "area":
-      return getAttribute(element, "href") === null ? null : "link";
-    case "option":
-      return "option";
-    case "td":
-      return "cell";
-    case "th":
-      return "columnheader";
-    case "input":
-      return { checkbox: "checkbox", radio: "radio", button: "button", submit: "button", reset: "button", image: "button" }[inputType(element)] ?? null;
+      return getAttribute(element, "href") === null ? "generic" : "link";
+    case "header":
+    case "footer": {
+      const scoped = closestAncestor(element, (ancestor) => (
+        LANDMARK_SCOPING_ELEMENTS.has(ancestor.name)
+        || LANDMARK_SCOPING_ROLES.has(explicitRole(ancestor))
+      ));
+      return scoped ? "generic" : tag === "header" ? "banner" : "contentinfo";
+    }
+    case "img": {
+      const decorative = getAttribute(element, "alt") === ""
+        && !getAttribute(element, "aria-label")
+        && !getAttribute(element, "aria-labelledby")
+        && !getAttribute(element, "title");
+      return decorative ? "none" : "img";
+    }
+    case "input": {
+      if (getAttribute(element, "list") !== null) return "combobox";
+      return {
+        button: "button",
+        checkbox: "checkbox",
+        email: "textbox",
+        image: "button",
+        number: "spinbutton",
+        radio: "radio",
+        range: "slider",
+        reset: "button",
+        search: "searchbox",
+        submit: "button",
+        tel: "textbox",
+        text: "textbox",
+        url: "textbox",
+      }[inputType(element)] ?? null;
+    }
+    case "li":
+      return closestAncestor(element, (ancestor) => ["ul", "ol", "menu"].includes(ancestor.name)) ? "listitem" : "generic";
+    case "select": {
+      const size = Number.parseInt(getAttribute(element, "size") ?? "", 10);
+      return getAttribute(element, "multiple") !== null || size > 1 ? "listbox" : "combobox";
+    }
+    case "section":
+      return getAttribute(element, "aria-label")?.trim() || tokens(getAttribute(element, "aria-labelledby")).length > 0 ? "region" : "generic";
+    case "td": {
+      const parentRole = tableRole(element);
+      if (parentRole === "table") return "cell";
+      return ["grid", "treegrid"].includes(parentRole) ? "gridcell" : null;
+    }
+    case "th": {
+      const parentRole = tableRole(element);
+      if (!["table", "grid", "treegrid"].includes(parentRole)) return null;
+      const scope = getAttribute(element, "scope")?.trim().toLowerCase();
+      if (scope === "col") return "columnheader";
+      if (scope === "row") return "rowheader";
+      return parentRole === "table" ? "cell" : "gridcell";
+    }
+    case "div":
+    case "span":
+      return "generic";
+    case "dt":
+      return "term";
     default:
-      return null;
+      return IMPLICIT_ROLES.get(tag) ?? null;
   }
 }
 
-/** First explicit role, else the implicit role relevant to naming and interactivity. */
+/** Whether ARIA presentational-role conflict resolution restores native semantics. */
+function ignoresPresentationalRole(element) {
+  if (isNativeInteractive(element)) return true;
+  const tabindex = getAttribute(element, "tabindex");
+  if (tabindex !== null && /^[-+]?\d+$/.test(tabindex.trim())) return true;
+  return Object.keys(element.attribs ?? {}).some((name) => GLOBAL_ARIA_ATTRIBUTES.has(name.toLowerCase()));
+}
+
+/** First effective explicit role, else the implicit role relevant to naming and interactivity. */
 function effectiveRole(element) {
-  return explicitRole(element) ?? implicitRole(element);
+  const role = explicitRole(element);
+  if ((role === "none" || role === "presentation") && ignoresPresentationalRole(element)) {
+    // Standard non-interactive elements whose more specific mapping is absent
+    // fall back to generic semantics, not to a nameable role-less state. Native
+    // controls and custom elements keep null because host semantics may still
+    // provide their naming behavior.
+    const implicit = implicitRole(element);
+    if (implicit !== null || isCustomElementName(element.name) || isNativeInteractive(element)) {
+      return implicit;
+    }
+    return "generic";
+  }
+  return role ?? implicitRole(element);
 }
 
 function isInteractiveRole(role) {
@@ -494,6 +639,12 @@ function createNamer(elements) {
     const ids = tokens(getAttribute(element, "aria-labelledby"));
     const brokenLabelledby = ids.length > 0 && ids.every((id) => !byId.has(id));
     const result = (text) => ({ name: collapse(text), unresolved: state.unresolved, brokenLabelledby });
+
+    // ARIA naming attributes do not create an accessible name when the
+    // element's effective role prohibits naming.
+    if (NAME_PROHIBITED_ROLES.has(effectiveRole(element))) {
+      return result("");
+    }
 
     // Missing ids are a markup finding; here they simply contribute nothing.
     const referenced = ids

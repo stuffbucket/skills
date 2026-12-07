@@ -395,23 +395,26 @@ function stackOutcome(model, record, base, value, evidence) {
   };
 }
 
-/** Token bypass / off-scale verdicts for a direct literal in one scheme. */
-function scaleOutcome(model, record, base, property, scheme) {
-  if (!model.canonicalSchemes.includes(scheme) || isCssWide(record.value)) return null;
-  if ((property === "line-height" || property === "letter-spacing") && record.value.trim().toLowerCase() === "normal") return null;
+/** Token bypass / off-scale verdicts for a statically known value in one scheme. */
+function scaleOutcome(model, record, base, property, scheme, value = record.value, evidence = "source", chain = []) {
+  if (!model.canonicalSchemes.includes(scheme) || isCssWide(value)) return null;
+  if ((property === "line-height" || property === "letter-spacing") && value.trim().toLowerCase() === "normal") return null;
   const candidates = model.scale.get(scheme).filter((entry) => entry.kind === property);
   if (candidates.length === 0) return null;
-  const normalized = normalizeTypographyValue(record.value, property);
+  const normalized = normalizeTypographyValue(value, property);
   const match = candidates.find((entry) => entry.normalized === normalized);
   if (match) {
+    // A reference to the canonical token, directly or through an alias, uses the
+    // scale rather than bypassing it. Other aliases that merely copy its value do bypass it.
+    if (chain.some((link) => link.name === match.name)) return null;
     return {
       ...base,
       rule: "typography/token-bypass",
-      evidence: "source",
+      evidence,
       token: match.name,
       expected: expectedOf(match),
       actual: actualOf(record, record.value, normalized),
-      message: `${record.prop}: literal ${record.value} duplicates ${match.name} instead of referencing it`,
+      message: `${record.prop}: ${evidence === "source" ? `literal ${record.value}` : `${record.value} resolves to ${value}`} duplicates ${match.name} instead of referencing it`,
       recommendation: `Replace ${record.value} with var(${match.name}).`,
     };
   }
@@ -425,21 +428,21 @@ function scaleOutcome(model, record, base, property, scheme) {
       DOMAIN,
       { ...base, actual: actualOf(record, record.value, normalized) },
       null,
-      `${record.value} matches no resolved canonical ${property} token, but canonical ${names.length === 1 ? "token" : "tokens"} ${shown} cannot be resolved`,
+      `${value} matches no resolved canonical ${property} token, but canonical ${names.length === 1 ? "token" : "tokens"} ${shown} cannot be resolved`,
     );
   }
   return {
     ...base,
     rule: "typography/off-scale",
-    evidence: "source",
+    evidence,
     actual: actualOf(record, record.value, normalized),
-    message: `${record.prop}: ${record.value} is not a value of the canonical ${property} scale`,
+    message: `${record.prop}: ${evidence === "source" ? record.value : `${record.value} resolves to ${value}`} is not a value of the canonical ${property} scale`,
     recommendation: `Use the closest canonical ${property} token, or propose this value for the design contract.`,
   };
 }
 
-function variationOutcomes(record, base, block) {
-  const { axes } = parseVariationSettings(record.value);
+function variationOutcomes(record, base, block, value = record.value, evidence = "source") {
+  const { axes } = parseVariationSettings(value);
   const outcomes = [];
   const seen = new Map();
   for (const axis of axes) {
@@ -448,7 +451,7 @@ function variationOutcomes(record, base, block) {
       outcomes.push({
         ...base,
         rule: "typography/contradictory-variation",
-        evidence: "source",
+        evidence,
         message: `font-variation-settings sets axis "${axis.tag}" twice (${previous.authored}, ${axis.authored}); only the last value applies`,
         recommendation: `Keep one "${axis.tag}" entry.`,
       });
@@ -464,7 +467,7 @@ function variationOutcomes(record, base, block) {
     outcomes.push({
       ...base,
       rule: "typography/contradictory-variation",
-      evidence: "source",
+      evidence,
       message: `font-variation-settings sets "${tag}" ${axis.value} but ${property}: ${declaration.value} in the same rule asks for ${value}`,
       recommendation: `Express the ${tag} axis through ${property} only, or make both values agree.`,
     });
@@ -514,13 +517,29 @@ function analyzeTypographyProperty(model, collector, position, record, declarati
   for (const scheme of schemes) {
     const resolution = resolveValue(model.graph, record.value, scheme);
     if (resolution.status === "resolved") {
+      const resolvedBase = { ...base, actual: actualOf(record, record.value, resolution.value) };
       const validation = validateTypographyValue(property, resolution.value);
       if (validation.status === "invalid") {
-        collector.add(position, scheme, invalidOutcome({ ...base, actual: actualOf(record, record.value, resolution.value) }, record, validation.reason, "resolved"));
-      } else if (property === "font-family" && model.conformance) {
-        const stack = stackOutcome(model, record, base, resolution.value, "resolved");
-        if (stack) collector.add(position, scheme, stack);
+        collector.add(position, scheme, invalidOutcome(resolvedBase, record, validation.reason, "resolved"));
+        continue;
       }
+      if (validation.status === "dynamic") {
+        collector.add(position, scheme, unresolvedOutcome(DOMAIN, resolvedBase, null, validation.reason));
+        continue;
+      }
+      if (property === "font-variation-settings") {
+        variationOutcomes(record, resolvedBase, block, resolution.value, "resolved").forEach((outcome, index) =>
+          collector.add([...position.slice(0, 2), index], scheme, outcome),
+        );
+        continue;
+      }
+      if (!model.conformance || isCssWide(resolution.value)) continue;
+      if (property === "font-family") {
+        const stack = stackOutcome(model, record, resolvedBase, resolution.value, "resolved");
+        if (stack) collector.add([...position.slice(0, 2), 0], scheme, stack);
+      }
+      const verdict = scaleOutcome(model, record, resolvedBase, property, scheme, resolution.value, "resolved", resolution.chain);
+      if (verdict) collector.add([...position.slice(0, 2), 1], scheme, verdict);
       continue;
     }
     const reference = referenceOutcome(DOMAIN, resolution, record, base);

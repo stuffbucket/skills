@@ -131,22 +131,85 @@ test("loads file HTML, inline CSS, linked CSS, and recursive same-origin imports
   assert.equal(snapshot.capabilities.applicationShell.probable, false);
 });
 
-test("deduplicates stylesheet URLs and terminates import cycles", async () => {
+test("preserves repeated stylesheet occurrences and terminates import cycles", async () => {
   const snapshot = await loadTarget(fixture("cycle", "index.html"), { fetchImpl: neverFetch });
 
   assert.deepEqual(
     snapshot.stylesheets.map((sheet) => path.basename(sheet.identity)),
-    ["b.css", "a.css"],
+    ["b.css", "a.css", "b.css", "a.css", "a.css", "b.css"],
   );
-  const [b, a] = snapshot.stylesheets;
-  assert.deepEqual(a.imports, [b.id]);
-  assert.deepEqual(b.imports, []);
+  assert.equal(new Set(snapshot.stylesheets.map((sheet) => sheet.id)).size, 6);
+  for (let index = 0; index < snapshot.stylesheets.length; index += 2) {
+    const [imported, importer] = snapshot.stylesheets.slice(index, index + 2);
+    assert.deepEqual(importer.imports, [imported.id]);
+    assert.deepEqual(imported.imports, []);
+  }
 
-  const codes = snapshot.diagnostics.map((diagnostic) => diagnostic.code).sort();
-  assert.deepEqual(codes, ["duplicate-stylesheet", "duplicate-stylesheet", "import-cycle"]);
-  const cycle = snapshot.diagnostics.find((diagnostic) => diagnostic.code === "import-cycle");
-  assert.equal(cycle.severity, "notice");
-  assert.equal(path.basename(cycle.source.file), "b.css");
+  const cycles = snapshot.diagnostics.filter((diagnostic) => diagnostic.code === "import-cycle");
+  assert.equal(cycles.length, 3);
+  assert.ok(snapshot.diagnostics.some((diagnostic) => diagnostic.code === "duplicate-stylesheet"));
+  assert.ok(cycles.every((diagnostic) => diagnostic.severity === "notice"));
+});
+
+test("inherits link and import conditions through the imported stylesheet graph", async () => {
+  const fetchImpl = fakeFetch({
+    "https://site.test/index.html": {
+      body: '<link rel="stylesheet" href="parent.css" media="screen"><p>x</p>',
+    },
+    "https://site.test/parent.css": {
+      body: '@import "child.css" layer(theme) supports(display: grid) (prefers-color-scheme: dark);',
+    },
+    "https://site.test/child.css": {
+      body: '@import "leaf.css" layer(colors) supports(color: red) print;',
+    },
+    "https://site.test/leaf.css": { body: ".leaf { color: red; }" },
+  });
+
+  const snapshot = await loadTarget("https://site.test/index.html", { fetchImpl });
+  const [leaf, child, parent] = snapshot.stylesheets;
+  assert.deepEqual(parent.conditions, { media: "screen", supports: null, layer: null });
+  assert.deepEqual(child.conditions, {
+    media: "screen and (prefers-color-scheme: dark)",
+    supports: "display: grid",
+    layer: "theme",
+  });
+  assert.deepEqual(leaf.conditions, {
+    media: "screen and (prefers-color-scheme: dark) and print",
+    supports: "(display: grid) and (color: red)",
+    layer: "theme.colors",
+  });
+});
+
+test("keeps repeated URL occurrences in cascade order while caching network reads", async () => {
+  const fetchImpl = fakeFetch({
+    "https://site.test/index.html": {
+      body: [
+        '<link rel="stylesheet" href="shared.css" media="(prefers-color-scheme: light)">',
+        "<style>.between { color: black; }</style>",
+        '<link rel="stylesheet" href="shared.css" media="(prefers-color-scheme: dark)">',
+      ].join("\n"),
+    },
+    "https://site.test/shared.css": { body: '@import "base.css"; .shared { color: red; }' },
+    "https://site.test/base.css": { body: ".base { color: blue; }" },
+  });
+
+  const snapshot = await loadTarget("https://site.test/index.html", { fetchImpl });
+  assert.deepEqual(snapshot.stylesheets.map((sheet) => sheet.kind), ["import", "link", "inline", "import", "link"]);
+  const links = snapshot.stylesheets.filter((sheet) => sheet.kind === "link");
+  const imports = snapshot.stylesheets.filter((sheet) => sheet.kind === "import");
+  assert.deepEqual(links.map((sheet) => sheet.conditions.media), [
+    "(prefers-color-scheme: light)",
+    "(prefers-color-scheme: dark)",
+  ]);
+  assert.deepEqual(imports.map((sheet) => sheet.conditions.media), [
+    "(prefers-color-scheme: light)",
+    "(prefers-color-scheme: dark)",
+  ]);
+  assert.notEqual(links[0].id, links[1].id);
+  assert.notEqual(links[0].referrerSpan.start.offset, links[1].referrerSpan.start.offset);
+  assert.deepEqual(links.map((sheet) => sheet.imports), [[imports[0].id], [imports[1].id]]);
+  assert.equal(fetchImpl.calls.filter((call) => call.url === "https://site.test/shared.css").length, 1);
+  assert.equal(fetchImpl.calls.filter((call) => call.url === "https://site.test/base.css").length, 1);
 });
 
 test("records cross-origin CSS as unavailable unless explicitly supplied", async () => {
@@ -265,6 +328,33 @@ test("loads URL targets through the injected fetch and never follows redirects o
     snapshot.capabilities.unavailableStylesheets.map(({ href, reason }) => ({ href, reason })),
     [{ href: "hop.css", reason: "cross-origin-redirect" }],
   );
+});
+
+test("resolves page resources and CSS imports from same-origin redirect destinations", async () => {
+  const fetchImpl = fakeFetch({
+    "https://site.test/start": { status: 302, headers: { location: "/final/page.html" } },
+    "https://site.test/final/page.html": {
+      body: '<link rel="stylesheet" href="assets/entry.css"><script src="app.js"></script><p>x</p>',
+    },
+    "https://site.test/final/assets/entry.css": {
+      status: 302,
+      headers: { location: "../styles/main.css" },
+    },
+    "https://site.test/final/styles/main.css": { body: '@import "nested.css"; .main { color: red; }' },
+    "https://site.test/final/styles/nested.css": { body: ".nested { color: blue; }" },
+  });
+
+  const snapshot = await loadTarget("https://site.test/start", { fetchImpl });
+  assert.equal(snapshot.input.identity, "https://site.test/final/page.html");
+  assert.equal(snapshot.input.base, "https://site.test/final/page.html");
+  assert.equal(snapshot.scripts[0].resolved, "https://site.test/final/app.js");
+  assert.deepEqual(snapshot.stylesheets.map((sheet) => sheet.identity), [
+    "https://site.test/final/styles/nested.css",
+    "https://site.test/final/styles/main.css",
+  ]);
+  assert.ok(fetchImpl.calls.some((call) => call.url === "https://site.test/final/assets/entry.css"));
+  assert.ok(fetchImpl.calls.some((call) => call.url === "https://site.test/final/styles/nested.css"));
+  assert.ok(!fetchImpl.calls.some((call) => call.url === "https://site.test/final/assets/nested.css"));
 });
 
 test("preserves source locations for UTF-8 BOM and CRLF input", async () => {
@@ -448,6 +538,54 @@ test("parses style attributes once with node, selector, and source provenance", 
   // Values are parsed from the decoded attribute value.
   assert.equal(models[3].declarations[0].value, '"quoted"');
   assert.equal(models[0].declarations[0].custom, true);
+});
+
+test("maps decoded style-attribute declarations back to raw HTML character references", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "dc-style-refs-"));
+  try {
+    const file = path.join(dir, "index.html");
+    const html = '<p style="color: red&#59; background: url(&quot;x&amp;y&quot;)">x</p>';
+    await writeFile(file, html);
+    const snapshot = await loadTarget(file, { fetchImpl: neverFetch });
+    const [color, background] = snapshot.styleAttributes[0].declarations;
+
+    assert.equal(snapshot.styleAttributes[0].text, 'color: red; background: url("x&y")');
+    assert.equal(html.slice(color.source.start.offset, color.source.end.offset), "color: red&#59;");
+    assert.equal(
+      html.slice(background.source.start.offset, background.source.end.offset),
+      "background: url(&quot;x&amp;y&quot;)",
+    );
+    assert.deepEqual(
+      { line: background.source.start.line, column: background.source.start.column },
+      { line: 1, column: html.indexOf("background") + 1 },
+    );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("uses direct offsets for unchanged style values and indexed remapping for entities and CRLF", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "dc-style-offsets-"));
+  try {
+    const file = path.join(dir, "index.html");
+    const ordinary = Array.from({ length: 128 }, (_, index) => `<i style="color: rgb(${index} 0 0)"></i>`).join("");
+    const html = `${"x".repeat(65_536)}${ordinary}\r\n<p style="color: red&#59;\r\n background: blue">x</p>`;
+    await writeFile(file, html);
+    const snapshot = await loadTarget(file, { fetchImpl: neverFetch });
+
+    assert.equal(snapshot.styleAttributes.length, 129);
+    const first = snapshot.styleAttributes[0].declarations[0];
+    assert.equal(html.slice(first.source.start.offset, first.source.end.offset), "color: rgb(0 0 0)");
+    const [color, background] = snapshot.styleAttributes.at(-1).declarations;
+    assert.equal(html.slice(color.source.start.offset, color.source.end.offset), "color: red&#59;");
+    assert.equal(html.slice(background.source.start.offset, background.source.end.offset), "background: blue");
+    assert.deepEqual(
+      { line: background.source.start.line, column: background.source.start.column },
+      { line: 3, column: 2 },
+    );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 test("DOM helpers give stable ids, case-insensitive attributes, and skip template contents", async () => {

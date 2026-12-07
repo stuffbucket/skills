@@ -391,6 +391,19 @@ function documentDomainState(domain, schemes, gaps) {
 function buildCapabilities(target, htmlValidation, checks, schemes) {
   const capabilities = target.capabilities ?? {};
   const sheetIdentity = new Map((target.stylesheets ?? []).map((sheet) => [sheet.id, sheet.identity]));
+  const outsideRootStylesheets = [];
+  const outsideRootIdentities = new Set();
+  for (const sheet of target.stylesheets ?? []) {
+    if (sheet.withinRoot !== false || outsideRootIdentities.has(sheet.identity)) continue;
+    outsideRootIdentities.add(sheet.identity);
+    outsideRootStylesheets.push({
+      identity: sheet.identity,
+      kind: sheet.kind,
+      href: sheet.href ?? null,
+      referrer: sheet.referrer === null || sheet.referrer === undefined ? null : (sheetIdentity.get(sheet.referrer) ?? sheet.referrer),
+      supplied: Boolean(sheet.supplied),
+    });
+  }
   return {
     staticDocument: true,
     runtimeDom: false,
@@ -413,16 +426,9 @@ function buildCapabilities(target, htmlValidation, checks, schemes) {
       source: entry.source ?? null,
       schemes: affectedSchemes({ conditions: entry.conditions ?? null }, schemes),
     })),
-    // Loaded but outside the target root: security and provenance evidence, never silently dropped.
-    outsideRootStylesheets: (target.stylesheets ?? [])
-      .filter((sheet) => sheet.withinRoot === false)
-      .map((sheet) => ({
-        identity: sheet.identity,
-        kind: sheet.kind,
-        href: sheet.href ?? null,
-        referrer: sheet.referrer === null || sheet.referrer === undefined ? null : (sheetIdentity.get(sheet.referrer) ?? sheet.referrer),
-        supplied: Boolean(sheet.supplied),
-      })),
+    // Loaded but outside the target root: resource-level security and provenance
+    // evidence. Repeated cascade occurrences remain in target.stylesheets.
+    outsideRootStylesheets,
     unsupportedFeatures: (capabilities.unsupportedFeatures ?? []).map((feature) => ({ ...feature })),
   };
 }

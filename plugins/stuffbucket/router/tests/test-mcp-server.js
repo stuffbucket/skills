@@ -8,6 +8,7 @@
 // Exit code: 0 = all tests pass, 1 = failures
 
 const { spawn, spawnSync } = require("child_process");
+const { Buffer } = require("buffer");
 const os = require("os");
 const fs = require("fs");
 const path = require("path");
@@ -35,13 +36,13 @@ function serverEnv(namespaceConfiguration) {
   return env;
 }
 
-function runConfiguredServer(namespaceConfiguration, calls) {
+function runConfiguredServer(namespaceConfiguration, calls, root = ROOT) {
   const input = calls
     .map((call, index) =>
       JSON.stringify({ jsonrpc: "2.0", id: index + 1, ...call }),
     )
     .join("\n");
-  const result = spawnSync("node", [SERVER_PATH, ROOT], {
+  const result = spawnSync("node", [SERVER_PATH, root], {
     input: `${input}\n`,
     encoding: "utf8",
     env: serverEnv(namespaceConfiguration),
@@ -54,6 +55,64 @@ function runConfiguredServer(namespaceConfiguration, calls) {
       .filter(Boolean)
       .map((line) => JSON.parse(line)),
   };
+}
+
+function createResourceFixture() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "stuffbucket-resource-test-"));
+  const routerDir = path.join(root, "router");
+  const skillDir = path.join(root, "catalog", "resource-fixture");
+  const assetsDir = path.join(skillDir, "assets");
+  const referencesDir = path.join(skillDir, "references");
+  fs.mkdirSync(routerDir, { recursive: true });
+  fs.mkdirSync(assetsDir, { recursive: true });
+  fs.mkdirSync(referencesDir, { recursive: true });
+
+  const skill = {
+    name: "resource-fixture",
+    namespace: "general",
+    id: "general/resource-fixture",
+    description: "Fixture skill for MCP resource response tests.",
+    path: "plugins/stuffbucket/catalog/resource-fixture",
+    tags: ["fixture"],
+    "allowed-tools": [],
+    lines: 4,
+  };
+  fs.writeFileSync(
+    path.join(routerDir, "index.json"),
+    JSON.stringify({
+      generated: "test",
+      description: "Test index",
+      count: 1,
+      namespaces: [
+        { id: "general", description: "General skills", count: 1 },
+      ],
+      skills: [skill],
+    }),
+  );
+  fs.writeFileSync(
+    path.join(root, "plugin.json"),
+    JSON.stringify({ name: "resource-fixture", version: "0.0.0-test" }),
+  );
+  fs.writeFileSync(
+    path.join(skillDir, "SKILL.md"),
+    "---\nname: resource-fixture\ndescription: Test fixture.\n---\n",
+  );
+  fs.writeFileSync(
+    path.join(referencesDir, "sample.txt"),
+    "plain UTF-8 resource\n",
+  );
+
+  const binary = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+    "base64",
+  );
+  fs.writeFileSync(path.join(assetsDir, "pixel.png"), binary);
+  fs.writeFileSync(
+    path.join(assetsDir, "too-large.bin"),
+    Buffer.alloc(1024 * 1024 + 1),
+  );
+
+  return { root, binary };
 }
 
 let requestId = 0;
@@ -463,10 +522,12 @@ async function run() {
   });
   const resourceResp = await waitForResponse();
   test(
-    "get_skill retrieves a bundled reference",
-    resourceResp.result.content[0].text.includes("# Prose pattern catalog") &&
+    "get_skill preserves text resource responses",
+    resourceResp.result.content.length === 1 &&
+      resourceResp.result.content[0].type === "text" &&
+      resourceResp.result.content[0].text.includes("# Prose pattern catalog") &&
       !resourceResp.result.isError,
-    "reference content",
+    "single text content block with reference content",
   );
 
   send(proc, "tools/call", {
@@ -483,6 +544,85 @@ async function run() {
       /Invalid skill path/.test(traversalResp.result.content[0].text),
     "contained resource error",
   );
+
+  const resourceFixture = createResourceFixture();
+  try {
+    const fixtureResponses = runConfiguredServer(undefined, [
+      {
+        method: "tools/call",
+        params: {
+          name: "get_skill",
+          arguments: {
+            name: "resource-fixture",
+            resource: "references/sample.txt",
+          },
+        },
+      },
+      {
+        method: "tools/call",
+        params: {
+          name: "get_skill",
+          arguments: {
+            name: "resource-fixture",
+            resource: "assets/pixel.png",
+          },
+        },
+      },
+      {
+        method: "tools/call",
+        params: {
+          name: "get_skill",
+          arguments: {
+            name: "resource-fixture",
+            resource: "assets/too-large.bin",
+          },
+        },
+      },
+    ], resourceFixture.root);
+    test(
+      "resource fixture server starts successfully",
+      fixtureResponses.status === 0,
+      fixtureResponses.stderr,
+    );
+
+    const fixtureTextResult = fixtureResponses.responses[0]?.result;
+    test(
+      "UTF-8 fixture remains a text content block",
+      fixtureTextResult?.content?.length === 1 &&
+        fixtureTextResult.content[0].type === "text" &&
+        fixtureTextResult.content[0].text === "plain UTF-8 resource\n" &&
+        !fixtureTextResult.isError,
+      "unchanged text block",
+    );
+
+    const binaryResult = fixtureResponses.responses[1]?.result;
+    const binaryBlock = binaryResult?.content?.[0];
+    test(
+      "binary asset uses an MCP blob resource block",
+      binaryResult?.content?.length === 1 &&
+        binaryBlock?.type === "resource" &&
+        binaryBlock.resource?.uri ===
+          "stuffbucket://skills/general/resource-fixture/assets/pixel.png" &&
+        binaryBlock.resource?.mimeType === "image/png" &&
+        Buffer.from(binaryBlock.resource?.blob || "", "base64").equals(
+          resourceFixture.binary,
+        ) &&
+        !binaryResult.isError,
+      "BlobResourceContents-compatible base64 image/png block",
+    );
+
+    const oversizedResult = fixtureResponses.responses[2]?.result;
+    test(
+      "binary resources retain the retrieval size limit",
+      oversizedResult?.isError === true &&
+        /maximum retrievable size is 1048576 bytes/.test(
+          oversizedResult.content?.[0]?.text || "",
+        ),
+      "bounded binary response error",
+    );
+  } finally {
+    fs.rmSync(resourceFixture.root, { recursive: true, force: true });
+  }
 
   const executionDir = fs.mkdtempSync(
     path.join(os.tmpdir(), "stuffbucket-script-test-"),

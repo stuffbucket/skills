@@ -61,6 +61,34 @@ const MAX_RESOURCE_BYTES = 1024 * 1024;
 const SCRIPT_TIMEOUT_MS = 30_000;
 const MAX_SCRIPT_OUTPUT_BYTES = 1024 * 1024;
 
+// MCP BlobResourceContents uses base64 for binary resource data. Keep MIME
+// detection local so the shipped server does not need another runtime package.
+const RESOURCE_MIME_TYPES = new Map([
+  [".avif", "image/avif"],
+  [".bin", "application/octet-stream"],
+  [".bmp", "image/bmp"],
+  [".gif", "image/gif"],
+  [".gz", "application/gzip"],
+  [".ico", "image/x-icon"],
+  [".jpeg", "image/jpeg"],
+  [".jpg", "image/jpeg"],
+  [".mp3", "audio/mpeg"],
+  [".mp4", "video/mp4"],
+  [".ogg", "audio/ogg"],
+  [".otf", "font/otf"],
+  [".pdf", "application/pdf"],
+  [".png", "image/png"],
+  [".tar", "application/x-tar"],
+  [".ttf", "font/ttf"],
+  [".wasm", "application/wasm"],
+  [".wav", "audio/wav"],
+  [".webm", "video/webm"],
+  [".webp", "image/webp"],
+  [".woff", "font/woff"],
+  [".woff2", "font/woff2"],
+  [".zip", "application/zip"],
+]);
+
 // --- Tool definitions (these are what go into the model's context) ---
 // Keep the static definitions generator-readable. buildTools adds the enabled
 // namespace choices without changing the documented two-tool contract.
@@ -90,7 +118,7 @@ const TOOLS = [
   {
     name: "get_skill",
     description:
-      "Load skill instructions, retrieve a bundled resource, or explicitly run a bundled script by globally unique name or namespace/name.",
+      "Load skill instructions, retrieve a bundled text or binary resource, or explicitly run a bundled script by globally unique name or namespace/name. Binary resources use an MCP embedded resource block with a base64 blob and MIME type when known.",
     inputSchema: {
       type: "object",
       properties: {
@@ -620,19 +648,42 @@ function buildRelatedFooter(skill) {
   }
 }
 
-function readTextResource(resourcePath) {
+function readSkillResource(resourcePath) {
   const stat = fs.statSync(resourcePath);
   if (stat.size > MAX_RESOURCE_BYTES) {
     throw new Error(
       `Resource is ${stat.size} bytes; maximum retrievable size is ${MAX_RESOURCE_BYTES} bytes`,
     );
   }
+
   const bytes = fs.readFileSync(resourcePath);
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  } catch {
-    throw new Error("Resource is not valid UTF-8 text");
+  const mimeType = RESOURCE_MIME_TYPES.get(
+    path.extname(resourcePath).toLowerCase(),
+  );
+  if (!mimeType) {
+    try {
+      return {
+        text: new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+      };
+    } catch {
+      // An unknown extension can still hold binary data. BlobResourceContents
+      // permits omitting mimeType when it cannot be inferred safely.
+    }
   }
+
+  return {
+    blob: bytes.toString("base64"),
+    ...(mimeType ? { mimeType } : {}),
+  };
+}
+
+function skillResourceUri(skill, resourceName) {
+  const segments = [
+    skill.namespace || "general",
+    skill.name,
+    ...resourceName.split("/"),
+  ];
+  return `stuffbucket://skills/${segments.map(encodeURIComponent).join("/")}`;
 }
 
 function scriptCommand(resourcePath) {
@@ -839,10 +890,25 @@ function handleGetSkill(params) {
             params.scriptArgs || [],
           );
         }
-        const content = readTextResource(resourcePath);
-        return {
-          content: [{ type: "text", text: resolved + content }],
-        };
+        const resource = readSkillResource(resourcePath);
+        if (resource.text !== undefined) {
+          return {
+            content: [{ type: "text", text: resolved + resource.text }],
+          };
+        }
+
+        const content = [];
+        if (resolved) {
+          content.push({ type: "text", text: resolved.trimEnd() });
+        }
+        content.push({
+          type: "resource",
+          resource: {
+            uri: skillResourceUri(exact, resourceName),
+            ...resource,
+          },
+        });
+        return { content };
       } catch (err) {
         return {
           content: [

@@ -92,6 +92,15 @@ test("reports outside-root stylesheets as partial evidence without leaking their
 
 test("reads an outside-root local stylesheet only when supplied, without echoing non-CSS content", async (t) => {
   const scratch = secretSite(t);
+  const supplied = path.join(scratch, ".env");
+  const snapshot = await loadTarget(path.join(scratch, "site", "index.html"), {
+    extraStylesheets: [supplied],
+    fetchImpl: neverFetch,
+  });
+  const outsideOccurrences = snapshot.stylesheets.filter((sheet) => sheet.identity === supplied);
+  assert.equal(outsideOccurrences.length, 2, "link and import occurrences remain distinct in cascade order");
+  assert.equal(new Set(outsideOccurrences.map((sheet) => sheet.id)).size, 2);
+
   const json = await run(["site/index.html", "--stylesheet", ".env", "--json"], scratch);
   assert.equal(json.code, 0, json.stderr);
   const text = await run(["site/index.html", "--stylesheet", ".env"], scratch);

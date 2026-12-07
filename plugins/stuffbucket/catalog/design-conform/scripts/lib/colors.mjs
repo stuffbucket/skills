@@ -119,6 +119,9 @@ const COLOR_SHORTHANDS = new Set([
   "-webkit-text-stroke",
 ]);
 const BACKGROUND_PROPERTIES = new Set(["background", "background-color", "background-image"]);
+/** Color-list longhands whose whole value is not a single <color>. */
+const MULTI_COLOR_PROPERTIES = new Set(["border-color", "border-block-color", "border-inline-color", "scrollbar-color"]);
+const CSS_WIDE_KEYWORDS = new Set(["inherit", "initial", "revert", "revert-layer", "unset"]);
 
 const isColorProperty = (prop) => {
   const name = prop.toLowerCase();
@@ -324,6 +327,41 @@ function scanLiterals(value) {
     return { literals: [], invalid: [], dynamicColors: [], dynamic: true };
   }
   return { literals, invalid, dynamicColors, dynamic };
+}
+
+/** Whether this longhand requires one whole <color>, rather than a list, paint, image, or shorthand. */
+function isSingleColorProperty(prop) {
+  const name = prop.toLowerCase();
+  return (name === "color" || name.endsWith("-color")) && !MULTI_COLOR_PROPERTIES.has(name);
+}
+
+/** Runtime-dependent and property-specific keywords valid where one whole color is required. */
+function isValidDynamicWholeColor(prop, value) {
+  let nodes;
+  try {
+    nodes = parseValue(value).filter((node) => !isWhiteSpaceOrCommentNode(node));
+  } catch {
+    return false;
+  }
+  if (nodes.length !== 1) return false;
+  const [node] = nodes;
+  if (isDynamicKeyword(node)) return true;
+  if (isTokenNode(node) && isTokenIdent(node.value)) {
+    const keyword = node.value[4].value.toLowerCase();
+    if (CSS_WIDE_KEYWORDS.has(keyword)) return true;
+    if (keyword === "auto" && ["accent-color", "caret-color"].includes(prop.toLowerCase())) return true;
+    if (keyword === "invert" && prop.toLowerCase() === "outline-color") return true;
+  }
+  if (isFunctionNode(node) && RUNTIME_FUNCTIONS.has(node.getName().toLowerCase())) return true;
+  return isDynamicColorFunction(node);
+}
+
+/** True when a statically resolved whole-value color longhand is invalid. */
+function isInvalidWholeColor(prop, value, scheme) {
+  if (!isSingleColorProperty(prop)) return false;
+  const branch = applyLightDark(value, scheme);
+  if (branch === null) return true;
+  return parseCssColor(branch, { scheme }) === null && !isValidDynamicWholeColor(prop, branch);
 }
 
 // ---- Model ------------------------------------------------------------------
@@ -584,7 +622,19 @@ function literalOutcomes(model, collector, position, record, sheetApplicability,
     });
     return;
   }
+  const refs = findVarReferences(record.value);
   for (const scheme of applicableSchemes(sheetApplicability, model.schemes)) {
+    if (reportInvalid && refs.length === 0 && isInvalidWholeColor(record.prop, record.value, scheme)) {
+      collector.add([...position.slice(0, 2), 250], scheme, {
+        rule: "colors/invalid-color",
+        evidence: "source",
+        selector,
+        actual: actualOf(record, record.value),
+        message: `${record.prop}: "${record.value}" is not a valid color`,
+        recommendation: "Correct the color syntax or reference a design token.",
+      });
+      continue;
+    }
     // light-dark() contributes only its branch for this scheme.
     const branch = applyLightDark(record.value, scheme);
     if (branch === null) continue;
@@ -633,6 +683,108 @@ function literalOutcomes(model, collector, position, record, sheetApplicability,
       }
     });
   }
+}
+
+/** Remove occurrences already present in the authored value, preserving duplicates introduced by var() substitution. */
+function introducedValues(resolved, authored, key) {
+  const counts = new Map();
+  for (const item of authored) {
+    const id = key(item);
+    counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  return resolved.filter((item) => {
+    const id = key(item);
+    const count = counts.get(id) ?? 0;
+    if (count === 0) return true;
+    counts.set(id, count - 1);
+    return false;
+  });
+}
+
+/**
+ * What the authored-value pass can report for one scheme. `scanLiterals` skips
+ * whole var() functions, including their fallbacks, because a fallback is used
+ * only when substitution fails. Those hidden fallback colors therefore remain
+ * introduced when the resolved value is compared with this scan.
+ */
+function sourceReportedColors(value, scheme) {
+  const branch = applyLightDark(value, scheme);
+  return branch === null ? { literals: [], invalid: [], dynamicColors: [] } : scanLiterals(branch);
+}
+
+/** Validate and compare only colors introduced by resolved var() references. */
+function resolvedColorOutcomes(model, collector, position, record, selector, scheme, resolution) {
+  const resolvedValue = resolution.value;
+  const sourceReported = sourceReportedColors(record.value, scheme);
+  const resolved = scanLiterals(resolvedValue);
+  const invalid = introducedValues(resolved.invalid, sourceReported.invalid, (value) => value);
+  if (invalid.length === 0 && isInvalidWholeColor(record.prop, resolvedValue, scheme)) invalid.push(resolvedValue);
+  const dynamicColors = introducedValues(resolved.dynamicColors, sourceReported.dynamicColors, (value) => value);
+  const literals = introducedValues(resolved.literals, sourceReported.literals, (literal) => literal.key);
+  const actual = actualOf(record, record.value, resolvedValue);
+
+  if (invalid.length > 0) {
+    invalid.forEach((value, index) => {
+      collector.add([...position.slice(0, 2), 300 + index], scheme, {
+        rule: "colors/invalid-color",
+        evidence: "resolved",
+        selector,
+        actual,
+        message: `${record.prop}: ${record.value} resolves to invalid color "${value}"`,
+        recommendation: "Correct the referenced color syntax or reference a design token.",
+      });
+    });
+    return;
+  }
+  dynamicColors.forEach((value, index) => {
+    collector.add(
+      [...position.slice(0, 2), 400 + index],
+      scheme,
+      unresolvedOutcome({ selector, actual }, null, `${record.value} resolves to ${value}, which depends on currentColor, system colors, or other runtime inputs`),
+    );
+  });
+  if (!model.conformance || !model.canonicalSchemes.includes(scheme)) return;
+  // Expressions composed exclusively from canonical token references use the
+  // palette; their computed mix need not itself equal a palette swatch.
+  if (resolution.chain.length > 0 && resolution.chain.every((link) => model.canonicalNames.has(link.name))) return;
+
+  literals.forEach((literal, index) => {
+    const at = [...position.slice(0, 2), 500 + index];
+    const match = model.palette.get(scheme).find((entry) => entry.parsed.key === literal.key);
+    const literalActual = actualOf(record, record.value, literal.serialized);
+    if (match && resolution.chain.some((link) => link.name === match.name)) return;
+    if (match) {
+      collector.add(at, scheme, {
+        rule: "colors/token-bypass",
+        evidence: "resolved",
+        selector,
+        token: match.name,
+        expected: expectedOf(match),
+        actual: literalActual,
+        message: `${record.prop}: ${record.value} resolves to ${literal.authored}, duplicating ${match.name} instead of referencing it`,
+        recommendation: `Replace the referenced value with var(${match.name}).`,
+      });
+    } else if (model.canonicalUnresolved.get(scheme).length > 0 || model.palette.get(scheme).length === 0) {
+      collector.add(
+        at,
+        scheme,
+        unresolvedOutcome(
+          { selector, actual: literalActual },
+          null,
+          `${literal.authored} matches no resolved canonical color, but ${incompleteAuthority(model, scheme)}`,
+        ),
+      );
+    } else {
+      collector.add(at, scheme, {
+        rule: "colors/off-design",
+        evidence: "resolved",
+        selector,
+        actual: literalActual,
+        message: `${record.prop}: ${record.value} resolves to ${literal.authored}, which is not a canonical color value`,
+        recommendation: "Use the closest canonical color token, or propose this color for the design contract.",
+      });
+    }
+  });
 }
 
 function analyzeCustomProperty(model, collector, position, record, declaration, sheetApplicability) {
@@ -761,6 +913,8 @@ function analyzeColorProperty(model, collector, position, record, declaration, a
     const reference = referenceOutcome(resolution, record, base);
     if (reference) {
       collector.add(position, scheme, reference);
+    } else if (resolution.status === "resolved") {
+      resolvedColorOutcomes(model, collector, position, record, selector, scheme, resolution);
     } else if (resolution.status === "unsupported" && (dynamic || (background && !direct))) {
       collector.add(position, scheme, unresolvedOutcome(base, null, resolution.reason));
     }
