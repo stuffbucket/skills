@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "name": "Duplicate Authority",
+  "themes": ["light", "dark"],
+  "sources": [
+    {
+      "id": "colors-a",
+      "role": "canonical",
+      "type": "css",
+      "path": "../valid/tokens.css",
+      "domains": ["color"]
+    },
+    {
+      "id": "colors-b",
+      "role": "canonical",
+      "type": "inline",
+      "domains": ["color"],
+      "tokens": { "--color-action": "#ff0000" }
+    },
+    {
+      "id": "type-only",
+      "role": "canonical",
+      "type": "inline",
+      "domains": ["typography"],
+      "tokens": { "--font-body": "Inter, system-ui, sans-serif" }
+    }
+  ],
+  "typography": { "families": ["Inter, system-ui, sans-serif"] }
+}

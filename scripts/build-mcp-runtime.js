@@ -20,8 +20,7 @@ const ENTRY = path.join(
   ROOT,
   "plugins",
   "stuffbucket",
-  "skills",
-  "skill-router",
+  "router",
   "scripts",
   "mcp-server.js",
 );

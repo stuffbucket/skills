@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Valid generic containers</title>
+</head>
+<body>
+<div class="layout">
+  <div class="card">
+    <span class="eyebrow">Label</span>
+    <h1>Heading</h1>
+    <p>Paragraph with <span class="em">inline</span> text.</p>
+    <a href="#main"><div class="chip">Block in a transparent anchor</div></a>
+  </div>
+  <form>
+    <label for="email">Email</label>
+    <input id="email" type="email" aria-describedby="hint">
+    <span id="hint">We never share it.</span>
+    <button type="submit">Send</button>
+  </form>
+  <div id="main" aria-controls="main"></div>
+</div>
+</body>
+</html>

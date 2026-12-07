@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "name": "Unknown Property",
+  "sources": [
+    {
+      "id": "core-colors",
+      "role": "canonical",
+      "type": "css",
+      "path": "../valid/tokens.css",
+      "domains": ["color"]
+    }
+  ],
+  "palette": {}
+}

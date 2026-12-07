@@ -1,0 +1,26 @@
+:root {
+  --color-bg: #fff;
+  --color-fg: rgb(17 17 17);
+  --color-action: #287cff;
+  --color-brand: #ff3366;
+  --color-link: var(--color-action);
+  --color-hover: color-mix(in srgb, var(--color-action) 80%, black);
+  --color-promo: #ff9900;
+  --font-body: Inter, sans-serif;
+  --space-1: 4px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #000000;
+    --color-fg: #f5f5f5;
+  }
+}
+
+main .promo {
+  --color-action: #287cff;
+}
+
+main .panel {
+  --color-bg: var(--color-fg);
+}

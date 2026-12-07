@@ -6,7 +6,10 @@
       "args": [
         "${CLAUDE_PLUGIN_ROOT}/runtime/stuffbucket-mcp.cjs",
         "${CLAUDE_PLUGIN_ROOT}"
-      ]
+      ],
+      "env": {
+        "STUFFBUCKET_NAMESPACES": "${user_config.namespaces}"
+      }
     }
   }
 }

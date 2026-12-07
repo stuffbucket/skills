@@ -68,7 +68,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          DEST="plugins/stuffbucket/skills/${SKILL_NAME}"
+          DEST="plugins/stuffbucket/catalog/${SKILL_NAME}"
 
           if [ -d "$DEST" ]; then
             echo "::error::Skill directory already exists: ${DEST}"
@@ -85,12 +85,12 @@ jobs:
             "$SKILL_URL"
 
           echo "archive_sha256=$(shasum -a 256 "$ARCHIVE" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
-          python3 -I plugins/stuffbucket/skills/skill-creator/scripts/safe_extract_skill.py \
+          python3 -I plugins/stuffbucket/catalog/skill-creator/scripts/safe_extract_skill.py \
             "$ARCHIVE" "$SKILL_NAME" "$DEST"
 
       - name: Validate skill
         if: steps.parse.outputs.has_attachment == 'true'
-        run: pnpm run validate:one "plugins/stuffbucket/skills/${{ steps.parse.outputs.skill_name }}"
+        run: pnpm run validate:one "plugins/stuffbucket/catalog/${{ steps.parse.outputs.skill_name }}"
 
       - name: Build index and generated files
         if: steps.parse.outputs.has_attachment == 'true'
@@ -133,7 +133,7 @@ jobs:
                   '',
                   'No `.skill` package was attached. To automate PR creation:',
                   `1. Build your skill locally with \`pnpm run new ${skillName}\``,
-                  `2. Package it with \`pnpm run package plugins/stuffbucket/skills/${skillName}\``,
+                  `2. Package it with \`pnpm run package plugins/stuffbucket/catalog/${skillName}\``,
                   '3. Edit this issue and attach the `.skill` file',
                 ];
             await github.rest.issues.createComment({
@@ -167,7 +167,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          DEST="plugins/stuffbucket/skills/${SKILL_NAME}"
+          DEST="plugins/stuffbucket/catalog/${SKILL_NAME}"
           TMP_DIR=$(mktemp -d)
           trap 'rm -rf "$TMP_DIR"' EXIT
           ARCHIVE="${TMP_DIR}/${SKILL_NAME}.skill"
@@ -183,10 +183,10 @@ jobs:
             exit 1
           fi
 
-          python3 -I plugins/stuffbucket/skills/skill-creator/scripts/safe_extract_skill.py \
+          python3 -I plugins/stuffbucket/catalog/skill-creator/scripts/safe_extract_skill.py \
             "$ARCHIVE" "$SKILL_NAME" "$DEST"
-          node plugins/stuffbucket/skills/skill-router/scripts/build-index.js
-          python3 -I plugins/stuffbucket/skills/skill-creator/scripts/generate_llms_txt.py
+          node plugins/stuffbucket/router/scripts/build-index.js
+          python3 -I plugins/stuffbucket/catalog/skill-creator/scripts/generate_llms_txt.py
           node scripts/build-readme.js
 
       - name: Create pull request
@@ -215,8 +215,8 @@ jobs:
             execSync('git config user.name "github-actions[bot]"');
             execSync('git config user.email "github-actions[bot]@users.noreply.github.com"');
             execSync(`git checkout -b ${branchName}`);
-            execSync(`git add plugins/stuffbucket/skills/${skillName}/`);
-            execSync('git add plugins/stuffbucket/skills/skill-router/index.json llms.txt README.md');
+            execSync(`git add plugins/stuffbucket/catalog/${skillName}/`);
+            execSync('git add plugins/stuffbucket/router/index.json llms.txt README.md');
             execSync(`git commit -m "feat: add ${skillName} skill\n\nSubmitted via #${context.issue.number}"`);
             execSync(`git push origin ${branchName}`);
 

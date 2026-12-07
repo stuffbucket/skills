@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "name": "CLI Fixture With Broken Colors",
+  "themes": ["light", "dark"],
+  "sources": [
+    {
+      "id": "broken-colors",
+      "role": "canonical",
+      "type": "css",
+      "path": "broken.css",
+      "domains": ["color"]
+    },
+    {
+      "id": "core-type",
+      "role": "canonical",
+      "type": "css",
+      "path": "../design/type.css",
+      "domains": ["typography"]
+    }
+  ],
+  "tokenPatterns": {
+    "color": ["--color-*"],
+    "typography": ["--font-*", "--text-*"]
+  },
+  "typography": {
+    "families": ["Brand Sans, system-ui, sans-serif"]
+  }
+}

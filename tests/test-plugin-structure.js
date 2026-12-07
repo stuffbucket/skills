@@ -217,29 +217,58 @@ for (const dir of pluginDirs) {
         `got type: ${typeof pluginJson.author}`,
       );
     }
+
+    const namespaceConfig = pluginJson.userConfig?.namespaces;
+    test(
+      "Claude manifest exposes persistent namespace configuration",
+      namespaceConfig?.type === "string" && namespaceConfig.default === "*",
+      "userConfig.namespaces must be a string defaulting to *",
+    );
+    const claudeMcp = readJSON(`${dir}/.mcp.json`);
+    test(
+      "Claude MCP maps namespace configuration into the runtime environment",
+      claudeMcp?.mcpServers?.stuffbucket?.env?.STUFFBUCKET_NAMESPACES ===
+        "${user_config.namespaces}",
+      "STUFFBUCKET_NAMESPACES must reference user_config.namespaces",
+    );
   }
 
   // ──────────────────────────────────────────────
-  // 4. Skills directory structure
+  // 4. Non-native router and configurable catalog structure
   // ──────────────────────────────────────────────
   const skillsDir = path.join(ROOT, dir, "skills");
-  if (fs.existsSync(skillsDir)) {
-    console.log(`\n4. Skills: ${dir}/skills/`);
+  const routerDir = path.join(ROOT, dir, "router");
+  const catalogDir = path.join(ROOT, dir, "catalog");
+  console.log(`\n4. MCP router and catalog: ${dir}/`);
 
-    const skillFolders = fs
-      .readdirSync(skillsDir, { withFileTypes: true })
-      .filter((d) => d.isDirectory())
-      .map((d) => d.name);
+  test(
+    "plugin exposes no native skills/ directory",
+    !fs.existsSync(skillsDir),
+    "catalog skills must remain MCP-only",
+  );
+  test(
+    "router/ is a real non-native implementation directory",
+    fs.existsSync(routerDir) &&
+      fs.lstatSync(routerDir).isDirectory() &&
+      !fs.lstatSync(routerDir).isSymbolicLink() &&
+      !exists(`${dir}/router/SKILL.md`),
+    "router/ must not contain a native SKILL.md",
+  );
 
-    test("has at least one skill", skillFolders.length > 0);
-
-    for (const skill of skillFolders) {
-      test(
-        `${skill}/ has SKILL.md`,
-        exists(`${dir}/skills/${skill}/SKILL.md`),
-        "every skill directory must contain SKILL.md",
-      );
-    }
+  test("catalog/ exists", fs.existsSync(catalogDir));
+  const catalogEntries = fs.existsSync(catalogDir)
+    ? fs.readdirSync(catalogDir, { withFileTypes: true })
+    : [];
+  test("catalog/ has at least one skill", catalogEntries.length > 0);
+  for (const entry of catalogEntries) {
+    const skillPath = path.join(catalogDir, entry.name);
+    test(
+      `catalog/${entry.name}/ is a real skill directory`,
+      entry.isDirectory() &&
+        !fs.lstatSync(skillPath).isSymbolicLink() &&
+        exists(`${dir}/catalog/${entry.name}/SKILL.md`),
+      "catalog children must be non-symlink directories containing SKILL.md",
+    );
   }
 }
 
@@ -291,7 +320,7 @@ if (ghMarketplace) {
 // ──────────────────────────────────────────────
 // 7. Generated skill index content
 // ──────────────────────────────────────────────
-const skillIndex = readJSON("plugins/stuffbucket/skills/skill-router/index.json");
+const skillIndex = readJSON("plugins/stuffbucket/router/index.json");
 if (skillIndex) {
   console.log("\n7. Generated skill index content");
   const quotedDescriptions = skillIndex.skills.filter(
@@ -308,56 +337,108 @@ if (skillIndex) {
 // 8. Runtime index resources ship with the plugin
 // ──────────────────────────────────────────────
 // The MCP runtime cannot start without these files, so a clean clone or an
-// installed marketplace plugin must contain them: they must be tracked by Git
-// and must not be matched by an ignore rule.
-console.log("\n8. Runtime index resources are tracked and current");
+// installed marketplace plugin must contain them. Presence is sufficient to
+// prove packaging in CI; the files must also remain outside ignore rules.
+console.log("\n8. Runtime index resources are present and current");
 {
   const { spawnSync } = require("child_process");
   const git = (...args) =>
     spawnSync("git", args, { cwd: ROOT, encoding: "utf8" });
-  const routerDir = "plugins/stuffbucket/skills/skill-router";
+  const routerDir = "plugins/stuffbucket/router";
   const files = ["index.json", "semantic-index.json"].map(
     (f) => `${routerDir}/${f}`,
   );
+  const namespacePolicyFile = `${routerDir}/namespaces.json`;
 
   for (const file of files) {
-    test(
-      `${file} is tracked by Git`,
-      git("ls-files", "--error-unmatch", "--", file).status === 0,
-      "not in the Git index",
-    );
+    test(`${file} exists`, exists(file), "runtime resource missing");
     test(
       `${file} is not matched by an ignore rule`,
       git("check-ignore", "--no-index", "-q", "--", file).status === 1,
       "ignored by .gitignore",
     );
     test(
-      `${file} does not mention the removed update-skills skill`,
+      `${file} does not mention removed catalog skills`,
       exists(file) &&
-        !fs.readFileSync(path.join(ROOT, file), "utf8").includes("update-skills"),
+        !fs
+          .readFileSync(path.join(ROOT, file), "utf8")
+          .match(/(?:update-skills|example-skill)/),
       "stale generated output",
     );
   }
 
+  test(
+    `${namespacePolicyFile} exists`,
+    exists(namespacePolicyFile),
+    "namespace policy missing",
+  );
+  test(
+    `${namespacePolicyFile} is not matched by an ignore rule`,
+    git("check-ignore", "--no-index", "-q", "--", namespacePolicyFile).status === 1,
+    "ignored by .gitignore",
+  );
+
   const index = readJSON(files[0]);
   const semantic = readJSON(files[1]);
-  const skillsDir = path.join(ROOT, "plugins/stuffbucket/skills");
+  const catalogDir = path.join(ROOT, "plugins/stuffbucket/catalog");
   const dirNames = fs
-    .readdirSync(skillsDir, { withFileTypes: true })
+    .readdirSync(catalogDir, { withFileTypes: true })
     .filter(
-      (e) =>
-        e.isDirectory() &&
-        fs.existsSync(path.join(skillsDir, e.name, "SKILL.md")),
+      (entry) =>
+        entry.isDirectory() &&
+        !fs.lstatSync(path.join(catalogDir, entry.name)).isSymbolicLink() &&
+        fs.existsSync(path.join(catalogDir, entry.name, "SKILL.md")),
     )
-    .map((e) => e.name)
-    // build-index.js deliberately leaves the router itself out of the catalog.
-    .filter((name) => name !== "skill-router")
+    .map((entry) => entry.name)
     .sort();
-  const indexNames = index ? index.skills.map((sk) => sk.name).sort() : [];
+  const indexNames = index ? index.skills.map((skill) => skill.name).sort() : [];
   test(
-    "index.json lists exactly the skill directories (minus skill-router)",
+    "index.json lists exactly the configurable catalog directories",
     JSON.stringify(indexNames) === JSON.stringify(dirNames),
-    `index has ${indexNames.length}, directories have ${dirNames.length}`,
+    `index has ${indexNames.length}, catalog has ${dirNames.length}`,
+  );
+  const badIndexPaths = (index?.skills || []).filter(
+    (skill) => skill.path !== `plugins/stuffbucket/catalog/${skill.name}`,
+  );
+  test(
+    "every index path targets the non-native catalog",
+    badIndexPaths.length === 0,
+    badIndexPaths.map((skill) => skill.path).join(", "),
+  );
+
+  const policy = readJSON(namespacePolicyFile);
+  const declaredNamespaces = new Set(
+    (policy && Array.isArray(policy.namespaces) ? policy.namespaces : []).map(
+      (namespace) => namespace.id,
+    ),
+  );
+  const badNamespaceEntries = index
+    ? index.skills.filter(
+        (skill) =>
+          !declaredNamespaces.has(skill.namespace) ||
+          skill.id !== `${skill.namespace}/${skill.name}`,
+      )
+    : [];
+  test(
+    "every indexed skill has a declared namespace and qualified ID",
+    index !== null && policy !== null && badNamespaceEntries.length === 0,
+    badNamespaceEntries.map((skill) => skill.name).join(", "),
+  );
+  const namespaceCounts = new Map(
+    (index?.skills || []).map((skill) => [
+      skill.namespace,
+      (index.skills || []).filter(
+        (candidate) => candidate.namespace === skill.namespace,
+      ).length,
+    ]),
+  );
+  const badNamespaceCounts = (index?.namespaces || []).filter(
+    (namespace) => namespace.count !== (namespaceCounts.get(namespace.id) || 0),
+  );
+  test(
+    "index namespace counts match indexed skills",
+    badNamespaceCounts.length === 0,
+    badNamespaceCounts.map((namespace) => namespace.id).join(", "),
   );
 
   const known = new Set(indexNames);
@@ -373,9 +454,9 @@ console.log("\n8. Runtime index resources are tracked and current");
 }
 
 // ──────────────────────────────────────────────
-// 9. Names are stable across the runtime migration
+// 9. Plugin names and catalog-name contract
 // ──────────────────────────────────────────────
-console.log("\n9. Plugin and skill names are unchanged");
+console.log("\n9. Plugin and catalog names match the expected contract");
 {
   // Marketplace/plugin names are part of the install contract.
   test(
@@ -396,14 +477,15 @@ console.log("\n9. Plugin and skill names are unchanged");
       "stuffbucket",
   );
 
-  // tests/fixtures/skill-names.json is the pre-migration catalog minus the
-  // single intentional removal of `update-skills`.
+  // tests/fixtures/skill-names.json is the intentional catalog-name contract.
+  // Removed native-only examples must stay absent when the catalog grows.
   const fixture = readJSON("tests/fixtures/skill-names.json") || [];
   const current = skillIndex ? skillIndex.skills.map((s) => s.name).sort() : [];
   test(
-    "skill names equal the pre-migration fixture (update-skills removed)",
+    "skill names equal the expected fixture",
     JSON.stringify(current) === JSON.stringify(fixture) &&
-      !current.includes("update-skills"),
+      !current.includes("update-skills") &&
+      !current.includes("example-skill"),
     `index has ${current.length}, fixture has ${fixture.length}`,
   );
 }

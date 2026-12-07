@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "name": "Improvement Fixture",
+  "themes": ["light", "dark"],
+  "sources": [
+    {
+      "id": "core-colors",
+      "role": "canonical",
+      "type": "css",
+      "path": "tokens.css",
+      "domains": ["color"]
+    }
+  ],
+  "tokenPatterns": {
+    "color": ["--color-*"]
+  }
+}

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>Interactive semantics</title>
+</head>
+<body>
+  <main>
+    <div class="layout"><span class="note">Valid generic containers are not findings.</span></div>
+    <div onclick="openMenu()">Open menu</div>
+    <span tabindex="0" onkeydown="move(event)">Move</span>
+    <div role="button">Not focusable</div>
+    <div role="buton" tabindex="0">Typo role</div>
+    <a href="/cart"><div role="button" tabindex="0">Nested ARIA button</div></a>
+    <div role="link" tabindex="0"><button type="button">Nested native button</button></div>
+    <a href="/native"><button type="button">Native in native</button></a>
+    <button type="button" onclick="save()">Native button with handler</button>
+    <ul role="tablist">
+      <li role="tab" aria-selected="true" tabindex="0">One</li>
+      <li role="tab" aria-selected="false" tabindex="-1">Two</li>
+    </ul>
+    <label><input type="checkbox" onclick="toggle()"> Remember me</label>
+  </main>
+</body>
+</html>

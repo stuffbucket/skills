@@ -1,0 +1,22 @@
+{
+  "verdict": "pass",
+  "mode": "live",
+  "nodeVersion": "v24.22.3",
+  "piVersion": "1.7.0",
+  "platform": "linux/arm64",
+  "inference": {
+    "baseUrl": "http://host.docker.internal:4141/v1",
+    "provider": "stuffbucket-host",
+    "api": "openai-responses",
+    "model": "gpt-5.6-sol-fast"
+  },
+  "mcp": {
+    "server": "stuffbucket",
+    "tool": "mcp__stuffbucket__get_skill",
+    "arguments": {
+      "name": "git-workflow-skill",
+      "namespace": "general"
+    }
+  },
+  "response": "STUFFBUCKET_PI_LIVE_OK"
+}

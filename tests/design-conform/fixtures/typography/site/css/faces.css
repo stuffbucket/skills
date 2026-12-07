@@ -1,0 +1,17 @@
+@font-face {
+  font-family: "Brand Sans";
+  src: url("../fonts/brand-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Brand Sans";
+  src: url("../fonts/brand-700.woff2") format("woff2");
+  font-weight: bold;
+}
+@font-face {
+  font-family: "Brand Mono";
+  src: url("../fonts/mono.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-style: oblique 0deg 12deg;
+}

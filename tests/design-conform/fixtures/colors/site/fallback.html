@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Fallbacks</title>
+    <link rel="stylesheet" href="../design/tokens.css">
+    <style>
+      main .scope { --scoped-only: #000000; }
+      @supports (color: red) { :root { --supported-only: #000000; } }
+      :root {
+        --color-action: var(--scoped-only, #287cff);
+        --color-brand: var(--supported-only, #00ff00);
+        --color-fg: var(--truly-missing, #222222);
+      }
+    </style>
+  </head>
+  <body>
+    <main><p class="scope">Fallbacks</p></main>
+  </body>
+</html>

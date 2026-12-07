@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>References</title>
+</head>
+<body>
+<h1 id="page-title">References</h1>
+<div id="dup">one</div>
+<div id="dup">two</div>
+<label for="missing-input">Name</label>
+<input id="present" type="text" aria-labelledby="lab present gone" aria-describedby="nodesc" aria-controls="nopanel">
+<label for="present" id="lab">Present</label>
+<a href="#present">resolves</a>
+<a href="#nowhere">broken</a>
+<a href="#">top</a>
+<a href="#top">also top</a>
+<a name="legacy"></a>
+<a href="#legacy">legacy name anchor</a>
+<a href="#caf%C3%A9">percent-encoded</a>
+<p id="café">encoded target</p>
+<template><span id="inert-only">template content is not in the rendered tree</span></template>
+<a href="#inert-only">template target</a>
+</body>
+</html>

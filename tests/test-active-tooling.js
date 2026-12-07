@@ -81,7 +81,7 @@ for (const rel of [
   "tests/test-mcp-launch-command.js",
   "tests/runners",
   ".github/workflows/cli-runners.yml",
-  "plugins/stuffbucket/skills/skill-router/scripts/cli.js",
+  "plugins/stuffbucket/router/scripts/cli.js",
 ]) {
   test(`${rel} is absent`, !exists(rel));
 }
@@ -123,7 +123,7 @@ for (const step of [
   "pnpm run test:index",
   "pnpm run check:index",
   "pnpm run test:paths",
-  "node plugins/stuffbucket/skills/skill-router/tests/test-mcp-server.js",
+  "node plugins/stuffbucket/router/tests/test-mcp-server.js",
   "pnpm run test:structure",
   "pnpm run test:toolchain",
   "pnpm run test:runtime",
@@ -136,11 +136,11 @@ test("test runs each step once", new Set(testSteps).size === testSteps.length);
 test("declares test:index", scripts["test:index"] === "node tests/test-index-build.js");
 test(
   "declares non-writing check:index",
-  scripts["check:index"] === "node plugins/stuffbucket/skills/skill-router/scripts/build-index.js --check",
+  scripts["check:index"] === "node plugins/stuffbucket/router/scripts/build-index.js --check",
 );
 test(
   "declares mutating build:index without --check",
-  scripts["build:index"] === "node plugins/stuffbucket/skills/skill-router/scripts/build-index.js",
+  scripts["build:index"] === "node plugins/stuffbucket/router/scripts/build-index.js",
 );
 test(
   "test graph never runs mutating build:index",
@@ -406,8 +406,8 @@ test("2026-11-23 design keeps its Phase 1 record", priorDesign.includes("Phase 1
 //
 // Scanned: root config and docs, first-party scripts, workflows, the skill
 // template, both marketplace manifests, the site (excluding generated
-// content), router and creator tooling, and the router and creator skills'
-// own text (both describe this repository's workflow, not a catalog subject).
+// content), router and creator tooling, the session bootstrap hook, and the
+// creator skill's own text (these describe repository workflow, not a catalog subject).
 //
 // Excluded: tests (they assert the absence of these tokens), historical
 // specs and plans, generated catalog indexes, the generated skill tables in
@@ -437,8 +437,8 @@ function listFiles(relDir, accept, { recurse = true, skipDirs = [] } = {}) {
 }
 
 const CODE_OR_DOC = (n) => /\.(js|mjs|py|sh|md|ya?ml|json|jsonc|toml|astro|txt|ts)$/.test(n);
-const ROUTER = "plugins/stuffbucket/skills/skill-router";
-const CREATOR = "plugins/stuffbucket/skills/skill-creator";
+const ROUTER = "plugins/stuffbucket/router";
+const CREATOR = "plugins/stuffbucket/catalog/skill-creator";
 const activeFiles = [
   ...[
     "package.json",
@@ -456,7 +456,8 @@ const activeFiles = [
     ".vscode/mcp.json",
     "site/package.json",
     "site/astro.config.mjs",
-    `${ROUTER}/SKILL.md`,
+    "plugins/stuffbucket/hooks/session-start.cjs",
+    `${ROUTER}/routing-policy.js`,
     `${CREATOR}/SKILL.md`,
   ],
   ...listFiles("template", CODE_OR_DOC),
@@ -514,7 +515,8 @@ for (const rel of [
   "scripts/bump-version.js",
   ".github/workflows/lint.yml",
   "site/src/pages/index.astro",
-  `${ROUTER}/SKILL.md`,
+  "plugins/stuffbucket/hooks/session-start.cjs",
+  `${ROUTER}/routing-policy.js`,
   `${CREATOR}/SKILL.md`,
   `${CREATOR}/scripts/generate_llms_txt.py`,
   `${CREATOR}/scripts/init_skill.py`,
@@ -527,7 +529,7 @@ for (const rel of [
 }
 test(
   "scan still exempts catalog skills whose subject is npm",
-  !activeFiles.some((rel) => rel.startsWith("plugins/stuffbucket/skills/npm-trusted-publishing/")),
+  !activeFiles.some((rel) => rel.startsWith("plugins/stuffbucket/catalog/npm-trusted-publishing/")),
 );
 const offenders = [];
 for (const rel of activeFiles) {

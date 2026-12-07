@@ -26,12 +26,13 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CREATOR = ROOT / "plugins" / "stuffbucket" / "skills" / "skill-creator" / "scripts"
+CREATOR = ROOT / "plugins" / "stuffbucket" / "catalog" / "skill-creator" / "scripts"
 INIT = CREATOR / "init_skill.py"
 PACKAGE = CREATOR / "package_skill.py"
 VALIDATE = CREATOR / "quick_validate.py"
-BUILD_INDEX = ROOT / "plugins" / "stuffbucket" / "skills" / "skill-router" / "scripts" / "build-index.js"
-SAMPLE_SKILL = ROOT / "plugins" / "stuffbucket" / "skills" / "example-skill"
+BUILD_INDEX = ROOT / "plugins" / "stuffbucket" / "router" / "scripts" / "build-index.js"
+SAMPLE_SKILL = ROOT / "plugins" / "stuffbucket" / "catalog" / "file-management-skill"
+SAMPLE_SKILL_NAME = SAMPLE_SKILL.name
 
 
 def python(script, *args, cwd=None):
@@ -67,12 +68,12 @@ def sandbox_init(base):
     """Copy init_skill.py into a sandbox whose default skills root is inside it.
 
     init_skill.py falls back to the nearest ancestor holding package.json and
-    plugins/stuffbucket/skills, so a misparsed name lands in the sandbox, never
+    plugins/stuffbucket/catalog, so a misparsed name lands in the sandbox, never
     in this checkout.
     """
     base.mkdir(parents=True)
     (base / "package.json").write_text("{}\n")
-    default = base / "plugins" / "stuffbucket" / "skills"
+    default = base / "plugins" / "stuffbucket" / "catalog"
     default.mkdir(parents=True)
     script = base / "scripts" / "init_skill.py"
     script.parent.mkdir()
@@ -149,10 +150,10 @@ class PackageSkillArgsTests(TempDirTestCase):
     def test_leading_separator_packages_the_named_skill(self):
         result = python(PACKAGE, "--", str(SAMPLE_SKILL), str(self.tmp))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        archive = self.tmp / "example-skill.skill"
+        archive = self.tmp / f"{SAMPLE_SKILL_NAME}.skill"
         self.assertTrue(archive.is_file())
         with zipfile.ZipFile(archive) as bundle:
-            self.assertIn("example-skill/SKILL.md", bundle.namelist())
+            self.assertIn(f"{SAMPLE_SKILL_NAME}/SKILL.md", bundle.namelist())
 
     def test_unknown_flags_fail_closed(self):
         for argv in (["--bogus"], ["--", "--bogus"], ["--", "--", str(SAMPLE_SKILL)], ["--"]):
@@ -167,13 +168,13 @@ class BuildIndexArgsTests(TempDirTestCase):
 
     def setUp(self):
         super().setUp()
-        skills = self.tmp / "plugins" / "stuffbucket" / "skills"
-        router = skills / "skill-router"
+        router = self.tmp / "plugins" / "stuffbucket" / "router"
         (router / "scripts").mkdir(parents=True)
         self.script = router / "scripts" / "build-index.js"
         shutil.copy2(BUILD_INDEX, self.script)
-        (router / "SKILL.md").write_text("---\nname: skill-router\ndescription: Router\n---\n")
-        demo = skills / "demo"
+        catalog = self.tmp / "plugins" / "stuffbucket" / "catalog"
+        catalog.mkdir()
+        demo = catalog / "demo"
         demo.mkdir()
         (demo / "SKILL.md").write_text("---\nname: demo\ndescription: Demo skill\n---\n\nBody\n")
         self.index = router / "index.json"
@@ -229,7 +230,7 @@ class BuildIndexArgsTests(TempDirTestCase):
                 self.assertIndexUntouched()
 
     def test_build_refuses_to_write_an_empty_catalog(self):
-        shutil.rmtree(self.tmp / "plugins" / "stuffbucket" / "skills" / "demo")
+        shutil.rmtree(self.tmp / "plugins" / "stuffbucket" / "catalog" / "demo")
         result = node(self.script, cwd=self.tmp)
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertIn("no skills", result.stderr)
@@ -294,7 +295,7 @@ class RealPnpmForwardingTests(TempDirTestCase):
                 out = self.tmp / ("legacy" if prefix else "plain")
                 result = self.pnpm("package", *prefix, str(SAMPLE_SKILL), str(out))
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                self.assertTrue((out / "example-skill.skill").is_file())
+                self.assertTrue((out / f"{SAMPLE_SKILL_NAME}.skill").is_file())
 
 
 if __name__ == "__main__":

@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "default": "general",
+  "namespaces": [
+    {
+      "id": "tauri",
+      "description": "Tauri v2 desktop and mobile application development",
+      "prefixes": ["tauri"]
+    },
+    {
+      "id": "design",
+      "description": "Interface design, frontend implementation, typography, review, and polish",
+      "prefixes": ["design"],
+      "skills": ["figma-make-to-vite"]
+    },
+    {
+      "id": "boundary",
+      "description": "Differential closure analysis, drift detection, and generation control",
+      "prefixes": ["boundary"]
+    },
+    {
+      "id": "pages",
+      "description": "GitHub Pages and Vite publishing workflows",
+      "prefixes": ["pages"]
+    },
+    {
+      "id": "react",
+      "description": "React performance and component composition",
+      "prefixes": ["react"]
+    },
+    {
+      "id": "skills",
+      "description": "Authoring and evaluating Agent Skills",
+      "prefixes": ["skill"]
+    },
+    {
+      "id": "general",
+      "description": "Git, code review, testing, developer setup, and other workflows"
+    }
+  ]
+}

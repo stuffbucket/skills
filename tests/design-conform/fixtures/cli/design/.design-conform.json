@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "name": "CLI Fixture",
+  "themes": ["light", "dark"],
+  "sources": [
+    {
+      "id": "core-colors",
+      "role": "canonical",
+      "type": "css",
+      "path": "tokens.css",
+      "domains": ["color"]
+    },
+    {
+      "id": "core-type",
+      "role": "canonical",
+      "type": "css",
+      "path": "type.css",
+      "domains": ["typography"]
+    }
+  ],
+  "tokenPatterns": {
+    "color": ["--color-*"],
+    "typography": ["--font-*", "--text-*"]
+  },
+  "typography": {
+    "families": ["Brand Sans, system-ui, sans-serif"]
+  }
+}

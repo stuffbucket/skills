@@ -14,7 +14,8 @@ const path = require("path");
 const {
   resolveCatalogLayout,
   resolveSkillManifestPath,
-} = require("../plugins/stuffbucket/skills/skill-router/scripts/runtime-paths");
+  resolveSkillResourcePath,
+} = require("../plugins/stuffbucket/router/scripts/runtime-paths");
 
 let passed = 0;
 let failed = 0;
@@ -54,16 +55,28 @@ function write(file, content) {
   fs.writeFileSync(file, content);
 }
 
-// Populate a plugin directory (the directory holding `skills/` and both
+// Populate a plugin directory (the directory holding `router/` and both
 // host manifest families) with a minimal catalog.
 function populatePlugin(pluginRoot) {
   const manifest = JSON.stringify({ name: "stuffbucket", version: "9.9.9" });
   write(path.join(pluginRoot, "plugin.json"), manifest);
   write(path.join(pluginRoot, ".claude-plugin", "plugin.json"), manifest);
-  const router = path.join(pluginRoot, "skills", "skill-router");
+  const router = path.join(pluginRoot, "router");
   write(path.join(router, "index.json"), JSON.stringify({ skills: [] }));
   write(path.join(router, "semantic-index.json"), JSON.stringify({}));
-  write(path.join(pluginRoot, "skills", "alpha", "SKILL.md"), "# alpha\n");
+  write(path.join(pluginRoot, "catalog", "alpha", "SKILL.md"), "# alpha\n");
+  write(
+    path.join(pluginRoot, "catalog", "alpha", "references", "note.md"),
+    "# note\n",
+  );
+  write(
+    path.join(pluginRoot, "catalog", "alpha", "scripts", "echo.sh"),
+    "#!/bin/sh\nprintf '%s\\n' \"$1\"\n",
+  );
+  write(
+    path.join(pluginRoot, "catalog", "alpha", "templates", "sample.txt"),
+    "sample\n",
+  );
 }
 
 function makeRepo() {
@@ -88,7 +101,7 @@ function symlinkOrSkip(target, link, type) {
   }
 }
 
-const ENTRY = "plugins/stuffbucket/skills/alpha";
+const ENTRY = "plugins/stuffbucket/catalog/alpha";
 
 function main() {
   console.log("Router Path Boundary Tests");
@@ -106,13 +119,13 @@ function main() {
     test(
       "repo layout indexPath",
       layout.indexPath ===
-        path.join(pluginRoot, "skills", "skill-router", "index.json"),
+        path.join(pluginRoot, "router", "index.json"),
       layout.indexPath,
     );
     test(
       "repo layout semanticPath",
       layout.semanticPath ===
-        path.join(pluginRoot, "skills", "skill-router", "semantic-index.json"),
+        path.join(pluginRoot, "router", "semantic-index.json"),
       layout.semanticPath,
     );
     test(
@@ -132,13 +145,13 @@ function main() {
     test("plugin layout pluginRoot", pl.pluginRoot === plugin);
     test(
       "plugin layout indexPath",
-      pl.indexPath === path.join(plugin, "skills", "skill-router", "index.json"),
+      pl.indexPath === path.join(plugin, "router", "index.json"),
       pl.indexPath,
     );
     test(
       "plugin layout semanticPath",
       pl.semanticPath ===
-        path.join(plugin, "skills", "skill-router", "semantic-index.json"),
+        path.join(plugin, "router", "semantic-index.json"),
     );
     test(
       "plugin layout prefers the Agent Plugins manifest",
@@ -196,7 +209,7 @@ function main() {
     );
 
     const missingIndexTarget = makePlugin();
-    fs.rmSync(path.join(missingIndexTarget, "skills", "skill-router", "index.json"));
+    fs.rmSync(path.join(missingIndexTarget, "router", "index.json"));
     throwsError(
       "missing index",
       () => resolveCatalogLayout(missingIndexTarget),
@@ -211,7 +224,7 @@ function main() {
     write(path.join(outside, "elsewhere.json"), "{}");
 
     const idx = makePlugin();
-    const idxPath = path.join(idx, "skills", "skill-router", "index.json");
+    const idxPath = path.join(idx, "router", "index.json");
     fs.rmSync(idxPath);
     if (symlinkOrSkip(path.join(outside, "elsewhere.json"), idxPath)) {
       throwsError(
@@ -222,7 +235,7 @@ function main() {
     }
 
     const sem = makePlugin();
-    const semPath = path.join(sem, "skills", "skill-router", "semantic-index.json");
+    const semPath = path.join(sem, "router", "semantic-index.json");
     fs.rmSync(semPath);
     if (symlinkOrSkip(path.join(outside, "elsewhere.json"), semPath)) {
       throwsError(
@@ -292,7 +305,7 @@ function main() {
       repo,
       "plugins",
       "stuffbucket",
-      "skills",
+      "catalog",
       "alpha",
       "SKILL.md",
     );
@@ -307,7 +320,7 @@ function main() {
     test(
       "plugin layout strips one plugins/stuffbucket/ prefix",
       resolveSkillManifestPath(pl, ENTRY) ===
-        path.join(plugin, "skills", "alpha", "SKILL.md"),
+        path.join(plugin, "catalog", "alpha", "SKILL.md"),
       resolveSkillManifestPath(pl, ENTRY),
     );
     throwsError(
@@ -315,14 +328,29 @@ function main() {
       () =>
         resolveSkillManifestPath(
           pl,
-          "plugins/stuffbucket/plugins/stuffbucket/skills/alpha",
+          "plugins/stuffbucket/plugins/stuffbucket/catalog/alpha",
         ),
       /invalid skill path/i,
     );
     throwsError(
       "plugin layout rejects already-stripped entries",
-      () => resolveSkillManifestPath(pl, "skills/alpha"),
+      () => resolveSkillManifestPath(pl, "catalog/alpha"),
       /invalid skill path/i,
+    );
+    test(
+      "plugin layout resolves a bundled reference",
+      resolveSkillResourcePath(pl, ENTRY, "references/note.md") ===
+        path.join(plugin, "catalog", "alpha", "references", "note.md"),
+    );
+    test(
+      "plugin layout resolves a bundled script",
+      resolveSkillResourcePath(pl, ENTRY, "scripts/echo.sh") ===
+        path.join(plugin, "catalog", "alpha", "scripts", "echo.sh"),
+    );
+    test(
+      "plugin layout resolves a bundled template",
+      resolveSkillResourcePath(pl, ENTRY, "templates/sample.txt") ===
+        path.join(plugin, "catalog", "alpha", "templates", "sample.txt"),
     );
   }
 
@@ -345,29 +373,29 @@ function main() {
           root,
           "plugins",
           "stuffbucket",
-          "skills",
+          "catalog",
           "alpha",
         ),
-        "parent segment": "plugins/stuffbucket/skills/../skills/alpha",
-        "trailing parent segment": "plugins/stuffbucket/skills/alpha/..",
+        "parent segment": "plugins/stuffbucket/catalog/../catalog/alpha",
+        "trailing parent segment": "plugins/stuffbucket/catalog/alpha/..",
         "escape through parent segments":
-          "plugins/stuffbucket/skills/../../../..",
-        "dot segment": "plugins/stuffbucket/skills/./alpha",
-        "empty segment": "plugins/stuffbucket/skills//alpha",
-        "trailing slash": "plugins/stuffbucket/skills/alpha/",
-        "leading slash": "/plugins/stuffbucket/skills/alpha",
-        "backslash separators": "plugins\\stuffbucket\\skills\\alpha",
-        "backslash within name": "plugins/stuffbucket/skills/alpha\\..",
-        "wrong prefix": "vendor/stuffbucket/skills/alpha",
-        "wrong plugin": "plugins/other/skills/alpha",
-        "missing skills segment": "plugins/stuffbucket/alpha",
-        "extra nesting": "plugins/stuffbucket/skills/alpha/nested",
-        "NUL byte": "plugins/stuffbucket/skills/alpha\0",
-        "NUL byte mid-path": "plugins/stuffbucket/skills/al\0pha",
+          "plugins/stuffbucket/catalog/../../../..",
+        "dot segment": "plugins/stuffbucket/catalog/./alpha",
+        "empty segment": "plugins/stuffbucket/catalog//alpha",
+        "trailing slash": "plugins/stuffbucket/catalog/alpha/",
+        "leading slash": "/plugins/stuffbucket/catalog/alpha",
+        "backslash separators": "plugins\\stuffbucket\\catalog\\alpha",
+        "backslash within name": "plugins/stuffbucket/catalog/alpha\\..",
+        "wrong prefix": "vendor/stuffbucket/catalog/alpha",
+        "wrong plugin": "plugins/other/catalog/alpha",
+        "legacy skills segment": "plugins/stuffbucket/skills/alpha",
+        "extra nesting": "plugins/stuffbucket/catalog/alpha/nested",
+        "NUL byte": "plugins/stuffbucket/catalog/alpha\0",
+        "NUL byte mid-path": "plugins/stuffbucket/catalog/al\0pha",
         "empty string": "",
-        "prefix only": "plugins/stuffbucket/skills",
-        "drive-like name": "plugins/stuffbucket/skills/C:",
-        "skill-router scripts dir": "plugins/stuffbucket/skills/skill-router/scripts",
+        "prefix only": "plugins/stuffbucket/catalog",
+        "drive-like name": "plugins/stuffbucket/catalog/C:",
+        "skill-router scripts dir": "plugins/stuffbucket/router/scripts",
       };
       for (const [label, entry] of Object.entries(cases)) {
         throwsError(
@@ -381,7 +409,7 @@ function main() {
         ["null", null],
         ["number", 42],
         ["object", {}],
-        ["array", ["plugins/stuffbucket/skills/alpha"]],
+        ["array", ["plugins/stuffbucket/catalog/alpha"]],
       ]) {
         throwsError(
           `${kind}: non-string (${label})`,
@@ -392,26 +420,46 @@ function main() {
     }
   }
 
+  console.log("\n5a. Malformed resource paths");
+  {
+    const plugin = makePlugin();
+    const layout = resolveCatalogLayout(plugin);
+    for (const [label, resource] of [
+      ["absolute", "/etc/passwd"],
+      ["parent traversal", "scripts/../SKILL.md"],
+      ["dot segment", "references/./note.md"],
+      ["backslash", "references\\note.md"],
+      ["undeclared root", "SKILL.md"],
+      ["missing file", "references/missing.md"],
+    ]) {
+      throwsError(
+        `resource: ${label}`,
+        () => resolveSkillResourcePath(layout, ENTRY, resource),
+        /invalid skill path|not found/i,
+      );
+    }
+  }
+
   // --- Symlink containment ---
   console.log("\n6. Symlinked skill directories and SKILL.md");
   {
     const outside = mkTmp();
     write(path.join(outside, "SKILL.md"), "# secret\n");
 
-    for (const [kind, make, skillsDir] of [
-      ["repo", makeRepo, (r) => path.join(r, "plugins", "stuffbucket", "skills")],
-      ["plugin", makePlugin, (r) => path.join(r, "skills")],
+    for (const [kind, make, catalogDir] of [
+      ["repo", makeRepo, (r) => path.join(r, "plugins", "stuffbucket", "catalog")],
+      ["plugin", makePlugin, (r) => path.join(r, "catalog")],
     ]) {
       const root = make();
       const layout = resolveCatalogLayout(root);
-      const skills = skillsDir(root);
+      const skills = catalogDir(root);
 
       // Skill directory symlinked outside the catalog.
       const outsideLink = path.join(skills, "linked-out");
       if (symlinkOrSkip(outside, outsideLink, "dir")) {
         throwsError(
           `${kind}: skill directory symlinked outside catalog`,
-          () => resolveSkillManifestPath(layout, "plugins/stuffbucket/skills/linked-out"),
+          () => resolveSkillManifestPath(layout, "plugins/stuffbucket/catalog/linked-out"),
           /symlink|outside/i,
         );
       }
@@ -421,7 +469,7 @@ function main() {
       if (symlinkOrSkip(path.join(skills, "alpha"), insideLink, "dir")) {
         throwsError(
           `${kind}: skill directory symlinked within catalog`,
-          () => resolveSkillManifestPath(layout, "plugins/stuffbucket/skills/linked-in"),
+          () => resolveSkillManifestPath(layout, "plugins/stuffbucket/catalog/linked-in"),
           /symlink/i,
         );
       }
@@ -432,13 +480,13 @@ function main() {
       if (symlinkOrSkip(path.join(outside, "SKILL.md"), path.join(evil, "SKILL.md"))) {
         throwsError(
           `${kind}: SKILL.md symlinked outside catalog`,
-          () => resolveSkillManifestPath(layout, "plugins/stuffbucket/skills/evil"),
+          () => resolveSkillManifestPath(layout, "plugins/stuffbucket/catalog/evil"),
           /outside/i,
         );
       }
 
       // SKILL.md symlinked to a file elsewhere inside the selected root but
-      // outside the skills catalog.
+      // outside the skill catalog.
       const sneaky = path.join(skills, "sneaky");
       fs.mkdirSync(sneaky);
       const rootFile = path.join(root, "README.md");
@@ -446,7 +494,7 @@ function main() {
       if (symlinkOrSkip(rootFile, path.join(sneaky, "SKILL.md"))) {
         throwsError(
           `${kind}: SKILL.md symlinked to non-catalog file in root`,
-          () => resolveSkillManifestPath(layout, "plugins/stuffbucket/skills/sneaky"),
+          () => resolveSkillManifestPath(layout, "plugins/stuffbucket/catalog/sneaky"),
           /outside/i,
         );
       }
@@ -457,8 +505,24 @@ function main() {
       if (symlinkOrSkip(path.join(root, "nope"), path.join(dangling, "SKILL.md"))) {
         throwsError(
           `${kind}: dangling SKILL.md symlink`,
-          () => resolveSkillManifestPath(layout, "plugins/stuffbucket/skills/dangling"),
+          () => resolveSkillManifestPath(layout, "plugins/stuffbucket/catalog/dangling"),
           /not found|SKILL\.md/i,
+        );
+      }
+
+      // Bundled resources cannot traverse a symlink, even when its target is a
+      // regular file elsewhere in the catalog or outside it.
+      const linkedResource = path.join(
+        skills,
+        "alpha",
+        "references",
+        "linked.md",
+      );
+      if (symlinkOrSkip(path.join(outside, "SKILL.md"), linkedResource)) {
+        throwsError(
+          `${kind}: resource symlinked outside skill directory`,
+          () => resolveSkillResourcePath(layout, ENTRY, "references/linked.md"),
+          /symlink/i,
         );
       }
 
@@ -466,14 +530,14 @@ function main() {
       fs.mkdirSync(path.join(skills, "empty"));
       throwsError(
         `${kind}: missing SKILL.md`,
-        () => resolveSkillManifestPath(layout, "plugins/stuffbucket/skills/empty"),
+        () => resolveSkillManifestPath(layout, "plugins/stuffbucket/catalog/empty"),
         /not found/i,
       );
 
       // Nonexistent skill directory.
       throwsError(
         `${kind}: missing skill directory`,
-        () => resolveSkillManifestPath(layout, "plugins/stuffbucket/skills/ghost"),
+        () => resolveSkillManifestPath(layout, "plugins/stuffbucket/catalog/ghost"),
         /not found/i,
       );
 
@@ -482,7 +546,7 @@ function main() {
       fs.mkdirSync(path.join(dirManifest, "SKILL.md"), { recursive: true });
       throwsError(
         `${kind}: SKILL.md is a directory`,
-        () => resolveSkillManifestPath(layout, "plugins/stuffbucket/skills/dirmanifest"),
+        () => resolveSkillManifestPath(layout, "plugins/stuffbucket/catalog/dirmanifest"),
         /not a file|not found/i,
       );
 
@@ -495,19 +559,18 @@ function main() {
     }
   }
 
-  // The skills directory itself being a symlink out of the plugin root.
-  console.log("\n7. Skills directory symlinked outside the plugin root");
+  // The router directory itself being a symlink out of the plugin root.
+  console.log("\n7. Router directory symlinked outside the plugin root");
   {
     const outside = mkTmp();
-    write(path.join(outside, "alpha", "SKILL.md"), "# outside\n");
-    write(path.join(outside, "skill-router", "index.json"), "{}");
+    write(path.join(outside, "index.json"), "{}");
     const plugin = makePlugin();
-    const skills = path.join(plugin, "skills");
-    // Swap `skills/` for a symlink to an external tree that has an index.
-    fs.rmSync(skills, { recursive: true });
-    if (symlinkOrSkip(outside, skills, "dir")) {
+    const router = path.join(plugin, "router");
+    // Swap `router/` for a symlink to an external tree that has an index.
+    fs.rmSync(router, { recursive: true });
+    if (symlinkOrSkip(outside, router, "dir")) {
       throwsError(
-        "layout with skills/ symlinked outside plugin root",
+        "layout with router/ symlinked outside plugin root",
         () => {
           const layout = resolveCatalogLayout(plugin);
           resolveSkillManifestPath(layout, ENTRY);
@@ -517,13 +580,12 @@ function main() {
     }
   }
 
-  // The skills catalog itself escaping the plugin root, with every marker
-  // file still valid and inside. The layout is resolved while the catalog is
-  // legitimate, then `skills/` is swapped for a symlink to an external tree
-  // that holds a well-formed skill. Only the catalog-containment check in
-  // resolveSkillManifestPath can reject this; it is independent of the
-  // marker-escape checks in resolveCatalogLayout.
-  console.log("\n8. Skills catalog resolving outside the plugin root");
+  // The configurable catalog itself escaping the plugin root, with every
+  // router marker still valid and inside. The layout is resolved while the
+  // catalog is legitimate, then `catalog/` is swapped for a symlink to an
+  // external tree that holds a well-formed skill. Only the catalog-containment
+  // check in resolveSkillManifestPath can reject this.
+  console.log("\n8. Skill catalog resolving outside the plugin root");
   for (const [kind, make, pluginDir] of [
     ["repo", makeRepo, (r) => path.join(r, "plugins", "stuffbucket")],
     ["plugin", makePlugin, (r) => r],
@@ -531,21 +593,21 @@ function main() {
     const root = make();
     const layout = resolveCatalogLayout(root);
     const pluginRoot = pluginDir(root);
-    const skills = path.join(pluginRoot, "skills");
+    const catalog = path.join(pluginRoot, "catalog");
     test(
       `${kind}: skill resolves before the catalog is swapped`,
       resolveSkillManifestPath(layout, ENTRY) ===
-        path.join(skills, "alpha", "SKILL.md"),
+        path.join(catalog, "alpha", "SKILL.md"),
     );
 
     const outside = mkTmp();
     write(path.join(outside, "alpha", "SKILL.md"), "# outside alpha\n");
-    fs.renameSync(skills, path.join(pluginRoot, "skills-moved"));
-    if (symlinkOrSkip(outside, skills, "dir")) {
+    fs.renameSync(catalog, path.join(pluginRoot, "catalog-moved"));
+    if (symlinkOrSkip(outside, catalog, "dir")) {
       throwsError(
-        `${kind}: skills/ symlinked outside the plugin root is rejected`,
+        `${kind}: catalog/ symlinked outside the plugin root is rejected`,
         () => resolveSkillManifestPath(layout, ENTRY),
-        /skills catalog resolves outside/i,
+        /skill catalog resolves outside/i,
       );
     }
   }

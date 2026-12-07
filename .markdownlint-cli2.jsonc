@@ -17,6 +17,8 @@
   "ignores": [
     "node_modules/**",
     "site/node_modules/**",
+    ".claude/worktrees/**",
+    ".superpowers/sdd/**",
     "THIRD_PARTY_NOTICES.md"
   ]
 }

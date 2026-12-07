@@ -18,12 +18,12 @@ export default defineConfig({
     plugins: [codeInspectorPlugin({ bundler: 'vite' })],
     resolve: {
       alias: {
-        '@skill-search': resolve('../plugins/stuffbucket/skills/skill-router/scripts/search.js'),
+        '@skill-search': resolve('../plugins/stuffbucket/router/scripts/search.js'),
       },
     },
     build: {
       commonjsOptions: {
-        include: [/node_modules/, /skill-router\/scripts\/search/],
+        include: [/node_modules/, /router\/scripts\/search/],
       },
     },
   },

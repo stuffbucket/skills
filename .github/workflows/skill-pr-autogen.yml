@@ -90,8 +90,8 @@ jobs:
           set -euo pipefail
           git restore --source=origin/main --worktree -- \
             mise.toml \
-            plugins/stuffbucket/skills/skill-router/scripts/build-index.js \
-            plugins/stuffbucket/skills/skill-creator/scripts/generate_llms_txt.py \
+            plugins/stuffbucket/router/scripts/build-index.js \
+            plugins/stuffbucket/catalog/skill-creator/scripts/generate_llms_txt.py \
             scripts/build-readme.js
 
       # No cache in a write-token job: the post-step save would let code in
@@ -128,8 +128,8 @@ jobs:
         if: steps.pr.outputs.should_run == 'true'
         run: |
           set -euo pipefail
-          node plugins/stuffbucket/skills/skill-router/scripts/build-index.js
-          python3 -I plugins/stuffbucket/skills/skill-creator/scripts/generate_llms_txt.py
+          node plugins/stuffbucket/router/scripts/build-index.js
+          python3 -I plugins/stuffbucket/catalog/skill-creator/scripts/generate_llms_txt.py
           node scripts/build-readme.js
 
       # Restore tooling to PR branch versions (don't commit main's copies)
@@ -139,8 +139,8 @@ jobs:
           set -euo pipefail
           for path in \
             mise.toml \
-            plugins/stuffbucket/skills/skill-router/scripts/build-index.js \
-            plugins/stuffbucket/skills/skill-creator/scripts/generate_llms_txt.py \
+            plugins/stuffbucket/router/scripts/build-index.js \
+            plugins/stuffbucket/catalog/skill-creator/scripts/generate_llms_txt.py \
             scripts/build-readme.js; do
             if git cat-file -e "HEAD:${path}" 2>/dev/null; then
               git restore --source=HEAD --worktree -- "$path"
@@ -156,10 +156,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-          git add plugins/stuffbucket/skills/skill-router/index.json llms.txt README.md
+          git add plugins/stuffbucket/router/index.json llms.txt README.md
 
           unexpected=$(git diff --cached --name-only | grep -Fvx \
-            -e plugins/stuffbucket/skills/skill-router/index.json \
+            -e plugins/stuffbucket/router/index.json \
             -e llms.txt \
             -e README.md || true)
           if [ -n "$unexpected" ]; then

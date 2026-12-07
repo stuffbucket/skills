@@ -9,6 +9,14 @@
   "license": "MIT",
   "homepage": "https://github.com/stuffbucket/skills",
   "repository": "https://github.com/stuffbucket/skills.git",
+  "userConfig": {
+    "namespaces": {
+      "type": "string",
+      "title": "Stuffbucket catalog namespaces",
+      "description": "Comma- or space-separated namespace IDs, * for all, or none",
+      "default": "*"
+    }
+  },
   "keywords": [
     "mcp",
     "skills",

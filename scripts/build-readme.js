@@ -16,7 +16,7 @@ const ROOT = path.join(__dirname, "..");
 const README_PATH = path.join(ROOT, "README.md");
 const INDEX_PATH = path.join(
   ROOT,
-  "plugins/stuffbucket/skills/skill-router/index.json",
+  "plugins/stuffbucket/router/index.json",
 );
 const PKG_PATH = path.join(ROOT, "package.json");
 
@@ -42,11 +42,13 @@ function buildScriptsSection() {
 
   // Script descriptions — keep in sync with package.json
   const descriptions = {
-    setup: "Build the skill index and the plugin MCP bundle (run after `pnpm install --frozen-lockfile`)",
+    setup: "Build the skill index and committed plugin runtimes (run after `pnpm install --frozen-lockfile`)",
     "build:index": "Rebuild the skill-router index",
     "build:llms": "Regenerate llms.txt from template",
     "build:mcp": "Rebuild the committed plugin MCP bundle",
+    "build:design-conform": "Rebuild the standalone design-conform bundle and license notices",
     "check:mcp": "Verify the committed plugin MCP bundle is up to date",
+    "check:design-conform": "Verify the committed design-conform bundle and license notices are up to date",
     "build:readme": "Regenerate README.md auto-generated sections",
     bump: "Bump the version across all plugin and marketplace manifests",
     test: "Run the full local test graph (validators, MCP server, plugin runtime, active-surface guards)",

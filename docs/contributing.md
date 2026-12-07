@@ -5,7 +5,7 @@
 1. Create a skill with `pnpm run new my-new-skill` (set up the toolchain first with `mise install`, `pnpm install --frozen-lockfile`, and `pnpm run setup`)
 2. Edit the generated SKILL.md and resource files
 3. Run `pnpm run validate` to check your work
-4. Package with `pnpm run package plugins/stuffbucket/skills/my-new-skill`
+4. Package with `pnpm run package plugins/stuffbucket/catalog/my-new-skill`
 5. Open a **New skill** issue and attach the `.skill` file
 6. A workflow will validate the package and open a PR automatically
 

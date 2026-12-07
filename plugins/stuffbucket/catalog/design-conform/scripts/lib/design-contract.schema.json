@@ -1,0 +1,131 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://stuffbucket.dev/schemas/design-conform/design-contract-1.json",
+  "title": "design-conform design contract (version 1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "name", "sources"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "themes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "enum": ["light", "dark"] }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/source" }
+    },
+    "tokenPatterns": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "color": { "$ref": "#/definitions/tokenPatternList" },
+        "typography": { "$ref": "#/definitions/tokenPatternList" }
+      }
+    },
+    "themeSelectors": {
+      "description": "Selectors that apply at the root element in a scheme, such as :root[data-theme=\"dark\"]. Resolved like :root for that scheme only.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "light": { "$ref": "#/definitions/selectorList" },
+        "dark": { "$ref": "#/definitions/selectorList" }
+      }
+    },
+    "typography": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "families": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "selector"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
+          "selector": { "type": "string", "minLength": 1 },
+          "allowedElements": {
+            "description": "Element names a matched node may use. Absent means no element requirement.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9._]+)*$" }
+          },
+          "requires": {
+            "description": "Semantic requirements checked on every matched node. Absent means none.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "enum": ["accessible-name"] }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "selectorList": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "tokenPatternList": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^--[A-Za-z0-9_*-]+$" }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "role", "type", "domains"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$" },
+        "role": { "enum": ["canonical", "generated", "supplemental"] },
+        "type": { "enum": ["css", "inline"] },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "not": { "pattern": "^[A-Za-z][A-Za-z0-9+.-]+:" }
+        },
+        "tokens": {
+          "type": "object",
+          "propertyNames": { "pattern": "^--[A-Za-z0-9_-]+$" },
+          "additionalProperties": { "type": "string" }
+        },
+        "domains": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["color", "typography"] }
+        },
+        "themes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["light", "dark"] }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "css" } } },
+          "then": { "required": ["path"], "properties": { "path": true, "tokens": false } },
+          "else": { "required": ["tokens"], "properties": { "tokens": true, "path": false } }
+        }
+      ]
+    }
+  }
+}

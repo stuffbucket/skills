@@ -81,14 +81,14 @@ var require_fuse = __commonJS({
       }
     };
     function createKey(key) {
-      let path = null;
+      let path2 = null;
       let id = null;
       let src = null;
       let weight = 1;
       let getFn = null;
       if (isString(key) || isArray(key)) {
         src = key;
-        path = createKeyPath(key);
+        path2 = createKeyPath(key);
         id = createKeyId(key);
       } else {
         if (!hasOwn.call(key, "name")) throw new Error(MISSING_KEY_PROPERTY("name"));
@@ -98,12 +98,12 @@ var require_fuse = __commonJS({
           weight = key.weight;
           if (weight <= 0) throw new Error(INVALID_KEY_WEIGHT_VALUE(createKeyId(name)));
         }
-        path = createKeyPath(name);
+        path2 = createKeyPath(name);
         id = createKeyId(name);
         getFn = key.getFn ?? null;
       }
       return {
-        path,
+        path: path2,
         id,
         weight,
         src,
@@ -116,29 +116,29 @@ var require_fuse = __commonJS({
     function createKeyId(key) {
       return isArray(key) ? key.join(".") : key;
     }
-    function get(obj, path) {
+    function get(obj, path2) {
       const list = [];
       let arr = false;
-      const deepGet = (obj2, path2, index, arrayIndex) => {
+      const deepGet = (obj2, path3, index, arrayIndex) => {
         if (!isDefined(obj2)) return;
-        if (!path2[index]) list.push(arrayIndex !== void 0 ? {
+        if (!path3[index]) list.push(arrayIndex !== void 0 ? {
           v: obj2,
           i: arrayIndex
         } : obj2);
         else {
-          const value = obj2[path2[index]];
+          const value = obj2[path3[index]];
           if (!isDefined(value)) return;
-          if (index === path2.length - 1 && (isString(value) || isNumber(value) || isBoolean(value) || typeof value === "bigint")) list.push(arrayIndex !== void 0 ? {
+          if (index === path3.length - 1 && (isString(value) || isNumber(value) || isBoolean(value) || typeof value === "bigint")) list.push(arrayIndex !== void 0 ? {
             v: toString(value),
             i: arrayIndex
           } : toString(value));
           else if (isArray(value)) {
             arr = true;
-            for (let i = 0, len = value.length; i < len; i += 1) deepGet(value[i], path2, index + 1, i);
-          } else if (path2.length) deepGet(value, path2, index + 1, arrayIndex);
+            for (let i = 0, len = value.length; i < len; i += 1) deepGet(value[i], path3, index + 1, i);
+          } else if (path3.length) deepGet(value, path3, index + 1, arrayIndex);
         }
       };
-      deepGet(obj, isString(path) ? path.split(".") : path, 0);
+      deepGet(obj, isString(path2) ? path2.split(".") : path2, 0);
       return arr ? list : list[0];
     }
     var MatchOptions = {
@@ -1560,9 +1560,9 @@ var require_fuse = __commonJS({
   }
 });
 
-// plugins/stuffbucket/skills/skill-router/scripts/search.js
+// plugins/stuffbucket/router/scripts/search.js
 var require_search = __commonJS({
-  "plugins/stuffbucket/skills/skill-router/scripts/search.js"(exports2, module2) {
+  "plugins/stuffbucket/router/scripts/search.js"(exports2, module2) {
     function stem(word) {
       let w = word.toLowerCase();
       if (w.length < 4) return w;
@@ -1730,15 +1730,15 @@ var require_search = __commonJS({
   }
 });
 
-// plugins/stuffbucket/skills/skill-router/scripts/runtime-paths.js
+// plugins/stuffbucket/router/scripts/runtime-paths.js
 var require_runtime_paths = __commonJS({
-  "plugins/stuffbucket/skills/skill-router/scripts/runtime-paths.js"(exports2, module2) {
+  "plugins/stuffbucket/router/scripts/runtime-paths.js"(exports2, module2) {
     "use strict";
     var fs2 = require("fs");
-    var path = require("path");
+    var path2 = require("path");
     var ENTRY_PREFIX = ["plugins", "stuffbucket"];
     var SKILL_NAME = /^[a-z0-9][a-z0-9-]*$/;
-    var ROUTER_DIR = ["skills", "skill-router"];
+    var ROUTER_DIR = ["router"];
     var INDEX_FILE = "index.json";
     var SEMANTIC_FILE = "semantic-index.json";
     var MANIFEST_CANDIDATES = [
@@ -1749,7 +1749,7 @@ var require_runtime_paths = __commonJS({
       }
     ];
     function isBelow(parent, child) {
-      return child !== parent && child.startsWith(parent + path.sep);
+      return child !== parent && child.startsWith(parent + path2.sep);
     }
     function lexists(file) {
       try {
@@ -1775,7 +1775,7 @@ var require_runtime_paths = __commonJS({
     }
     function resolvePluginManifest(pluginRoot) {
       for (const candidate of MANIFEST_CANDIDATES) {
-        const file = path.join(pluginRoot, ...candidate.parts);
+        const file = path2.join(pluginRoot, ...candidate.parts);
         if (lexists(file)) {
           return resolveMarker(file, pluginRoot, candidate.label);
         }
@@ -1792,16 +1792,16 @@ var require_runtime_paths = __commonJS({
       }
       let root;
       try {
-        root = fs2.realpathSync(path.resolve(rootArg));
+        root = fs2.realpathSync(path2.resolve(rootArg));
       } catch {
         throw new Error("Catalog root does not exist or is not accessible");
       }
       if (!fs2.statSync(root).isDirectory()) {
         throw new Error("Catalog root is not a directory");
       }
-      const repoPluginRoot = path.join(root, ...ENTRY_PREFIX);
-      const isRepo = lexists(path.join(repoPluginRoot, ...ROUTER_DIR, INDEX_FILE));
-      const isPlugin = lexists(path.join(root, ...ROUTER_DIR, INDEX_FILE));
+      const repoPluginRoot = path2.join(root, ...ENTRY_PREFIX);
+      const isRepo = lexists(path2.join(repoPluginRoot, ...ROUTER_DIR, INDEX_FILE));
+      const isPlugin = lexists(path2.join(root, ...ROUTER_DIR, INDEX_FILE));
       if (isRepo && isPlugin) {
         throw new Error(
           "Catalog root is ambiguous: it matches both the repository and plugin layouts"
@@ -1809,7 +1809,7 @@ var require_runtime_paths = __commonJS({
       }
       if (!isRepo && !isPlugin) {
         throw new Error(
-          "Catalog root matches neither the repository layout (plugins/stuffbucket/skills/skill-router/index.json) nor the plugin layout (skills/skill-router/index.json)"
+          "Catalog root matches neither the repository layout (plugins/stuffbucket/router/index.json) nor the plugin layout (router/index.json)"
         );
       }
       const kind = isRepo ? "repository" : "plugin";
@@ -1818,13 +1818,13 @@ var require_runtime_paths = __commonJS({
       if (pluginRoot !== root && !isBelow(root, pluginRoot)) {
         throw new Error("Plugin root resolves outside the catalog root");
       }
-      const routerDir = path.join(pluginRoot, ...ROUTER_DIR);
+      const routerDir = path2.join(pluginRoot, ...ROUTER_DIR);
       const indexPath = resolveMarker(
-        path.join(routerDir, INDEX_FILE),
+        path2.join(routerDir, INDEX_FILE),
         pluginRoot,
         "index.json"
       );
-      const semanticFile = path.join(routerDir, SEMANTIC_FILE);
+      const semanticFile = path2.join(routerDir, SEMANTIC_FILE);
       const semanticPath = lexists(semanticFile) ? resolveMarker(semanticFile, pluginRoot, "semantic-index.json") : semanticFile;
       const pluginManifestPath = resolvePluginManifest(pluginRoot);
       return {
@@ -1851,26 +1851,26 @@ var require_runtime_paths = __commonJS({
       if (segments.some((s) => s === "." || s === "..")) {
         throw invalid("contains a dot segment");
       }
-      if (segments.length !== ENTRY_PREFIX.length + 2 || segments[0] !== ENTRY_PREFIX[0] || segments[1] !== ENTRY_PREFIX[1] || segments[2] !== "skills") {
-        throw invalid("expected plugins/stuffbucket/skills/<name>");
+      if (segments.length !== ENTRY_PREFIX.length + 2 || segments[0] !== ENTRY_PREFIX[0] || segments[1] !== ENTRY_PREFIX[1] || segments[2] !== "catalog") {
+        throw invalid("expected plugins/stuffbucket/catalog/<name>");
       }
       const name = segments[3];
       if (!SKILL_NAME.test(name)) throw invalid("malformed skill name");
       return name;
     }
-    function resolveSkillManifestPath2(layout, indexEntryPath) {
+    function resolveSkillDirectory(layout, indexEntryPath) {
       const name = parseEntry(indexEntryPath);
-      const skillsRoot = canonical(
-        path.join(layout.pluginRoot, "skills"),
-        "Skills catalog"
+      const catalogRoot = canonical(
+        path2.join(layout.pluginRoot, "catalog"),
+        "Skill catalog"
       );
-      if (!isBelow(layout.pluginRoot, skillsRoot)) {
-        throw new Error("Skills catalog resolves outside the plugin root");
+      if (!isBelow(layout.pluginRoot, catalogRoot)) {
+        throw new Error("Skill catalog resolves outside the plugin root");
       }
-      const skillDir = path.join(skillsRoot, name);
+      const declaredSkillDir = path2.join(catalogRoot, name);
       let dirStat;
       try {
-        dirStat = fs2.lstatSync(skillDir);
+        dirStat = fs2.lstatSync(declaredSkillDir);
       } catch {
         throw new Error(`Skill directory not found for ${indexEntryPath}`);
       }
@@ -1880,34 +1880,117 @@ var require_runtime_paths = __commonJS({
       if (!dirStat.isDirectory()) {
         throw invalid("skill path is not a directory");
       }
+      const skillDir = canonical(declaredSkillDir, `Skill directory for ${indexEntryPath}`);
+      if (!isBelow(catalogRoot, skillDir)) {
+        throw new Error("Skill directory resolves outside the skill catalog");
+      }
+      return skillDir;
+    }
+    function resolveSkillManifestPath2(layout, indexEntryPath) {
+      const skillDir = resolveSkillDirectory(layout, indexEntryPath);
       const manifest = canonical(
-        path.join(skillDir, "SKILL.md"),
+        path2.join(skillDir, "SKILL.md"),
         `SKILL.md for ${indexEntryPath}`
       );
-      if (!isBelow(skillsRoot, manifest)) {
-        throw new Error("SKILL.md resolves outside the skills catalog");
+      if (!isBelow(skillDir, manifest)) {
+        throw new Error("SKILL.md resolves outside the skill directory");
       }
       if (!fs2.statSync(manifest).isFile()) {
         throw new Error("SKILL.md is not a file");
       }
       return manifest;
     }
+    var RESOURCE_ROOTS = /* @__PURE__ */ new Set(["assets", "references", "scripts", "templates"]);
+    function parseResourcePath(resourcePath) {
+      if (typeof resourcePath !== "string" || resourcePath.length === 0) {
+        throw invalid("resource path must be a non-empty string");
+      }
+      if (resourcePath.includes("\0")) throw invalid("resource path contains a NUL byte");
+      if (resourcePath.includes("\\")) throw invalid("resource path contains a backslash");
+      if (resourcePath.startsWith("/")) throw invalid("resource path must be relative");
+      const segments = resourcePath.split("/");
+      if (segments.length < 2 || !RESOURCE_ROOTS.has(segments[0])) {
+        throw invalid(
+          "resource path must start with assets/, references/, scripts/, or templates/"
+        );
+      }
+      if (segments.some((segment) => segment === "")) {
+        throw invalid("resource path contains an empty segment");
+      }
+      if (segments.some((segment) => segment === "." || segment === "..")) {
+        throw invalid("resource path contains a dot segment");
+      }
+      return segments;
+    }
+    function resolveSkillResourcePath2(layout, indexEntryPath, resourcePath) {
+      const skillDir = resolveSkillDirectory(layout, indexEntryPath);
+      const segments = parseResourcePath(resourcePath);
+      let current = skillDir;
+      for (let index = 0; index < segments.length; index++) {
+        current = path2.join(current, segments[index]);
+        let stat;
+        try {
+          stat = fs2.lstatSync(current);
+        } catch {
+          throw new Error(`Skill resource not found: ${resourcePath}`);
+        }
+        if (stat.isSymbolicLink()) {
+          throw invalid("skill resource contains a symlink");
+        }
+        if (index < segments.length - 1 && !stat.isDirectory()) {
+          throw invalid("skill resource parent is not a directory");
+        }
+        if (index === segments.length - 1 && !stat.isFile()) {
+          throw invalid("skill resource is not a file");
+        }
+      }
+      const resource = canonical(current, `Skill resource ${resourcePath}`);
+      if (!isBelow(skillDir, resource)) {
+        throw new Error("Skill resource resolves outside the skill directory");
+      }
+      return resource;
+    }
     module2.exports = {
       resolveCatalogLayout: resolveCatalogLayout2,
-      resolveSkillManifestPath: resolveSkillManifestPath2
+      resolveSkillManifestPath: resolveSkillManifestPath2,
+      resolveSkillResourcePath: resolveSkillResourcePath2
     };
   }
 });
 
-// plugins/stuffbucket/skills/skill-router/scripts/mcp-server.js
+// plugins/stuffbucket/router/routing-policy.js
+var require_routing_policy = __commonJS({
+  "plugins/stuffbucket/router/routing-policy.js"(exports2, module2) {
+    "use strict";
+    var ROUTING_POLICY2 = `Stuffbucket provides packaged workflows through the \`list_skills\` and \`get_skill\` MCP tools.
+
+Routing policy:
+- If the user includes the phrase \`use stuffbucket\`, always consult the catalog before answering.
+- If you know an exact skill name or qualified \`namespace/name\` ID, call \`get_skill\` directly.
+- Otherwise, when a Stuffbucket workflow may help, call \`list_skills\` with a short task description, select the best match, then call \`get_skill\`.
+- When a loaded skill names a bundled file, call \`get_skill\` again with its skill name and the relative \`resource\` path.
+- Retrieve resources by default. Execute only a \`scripts/\` resource, only when the workflow calls for it and current permissions allow it, by setting \`execute: true\` and passing \`scriptArgs\`; retrieval never implies execution.
+- If no useful match exists or the tools are unavailable, continue without inventing a result.
+
+Catalog skills are MCP-managed rather than native skills. Follow any loaded skill subject to user and repository instructions.`;
+    module2.exports = { ROUTING_POLICY: ROUTING_POLICY2 };
+  }
+});
+
+// plugins/stuffbucket/router/scripts/mcp-server.js
 var fs = require("fs");
+var path = require("path");
 var readline = require("readline");
+var { spawnSync } = require("child_process");
+var { TextDecoder } = require("util");
 var Fuse = require_fuse();
 var { createFuse, blendedSearch } = require_search();
 var {
   resolveCatalogLayout,
-  resolveSkillManifestPath
+  resolveSkillManifestPath,
+  resolveSkillResourcePath
 } = require_runtime_paths();
+var { ROUTING_POLICY } = require_routing_policy();
 function startupFail(message) {
   process.stderr.write(`stuffbucket: ${message}
 `);
@@ -1929,16 +2012,51 @@ function readPluginVersion(manifestPath) {
   return manifest.version;
 }
 var INDEX_PATH = LAYOUT.indexPath;
+var NAMESPACE_CONFIG_ENV = "STUFFBUCKET_NAMESPACES";
+var MAX_RESOURCE_BYTES = 1024 * 1024;
+var SCRIPT_TIMEOUT_MS = 3e4;
+var MAX_SCRIPT_OUTPUT_BYTES = 1024 * 1024;
+var RESOURCE_MIME_TYPES = /* @__PURE__ */ new Map([
+  [".avif", "image/avif"],
+  [".bin", "application/octet-stream"],
+  [".bmp", "image/bmp"],
+  [".gif", "image/gif"],
+  [".gz", "application/gzip"],
+  [".ico", "image/x-icon"],
+  [".jpeg", "image/jpeg"],
+  [".jpg", "image/jpeg"],
+  [".mp3", "audio/mpeg"],
+  [".mp4", "video/mp4"],
+  [".ogg", "audio/ogg"],
+  [".otf", "font/otf"],
+  [".pdf", "application/pdf"],
+  [".png", "image/png"],
+  [".tar", "application/x-tar"],
+  [".ttf", "font/ttf"],
+  [".wasm", "application/wasm"],
+  [".wav", "audio/wav"],
+  [".webm", "video/webm"],
+  [".webp", "image/webp"],
+  [".woff", "font/woff"],
+  [".woff2", "font/woff2"],
+  [".zip", "application/zip"]
+]);
 var TOOLS = [
   {
     name: "list_skills",
-    description: "Search the packaged-skill catalog before answering tasks that might match a curated workflow. Catalog covers Tauri (60+ skills), React, design systems, boundary-engineered TypeScript, GLSL/shaders, GitHub Pages, Azure CLI, git, Docker, code review, evals, and more. Call with no arguments to browse families grouped by root, or pass a natural-language query (e.g. 'tauri vibrancy', 'react performance', 'review my pull request'). Each result includes a 'use when' trigger sentence. Users can force-route by including the phrase 'use stuffbucket' in their request. Costs almost nothing and avoids reinventing solutions the catalog already encodes.",
+    description: "Search enabled packaged skills by namespace and intent.",
     inputSchema: {
       type: "object",
       properties: {
         query: {
           type: "string",
-          description: "Keyword to filter skills by name, description, or tags. Omit to return all."
+          description: "Keyword to filter skills by name, description, or tags. Omit to return all in the selected namespaces."
+        },
+        namespaces: {
+          type: "array",
+          description: "Enabled namespace IDs to include as a union. Omit to search all enabled namespaces.",
+          items: { type: "string" },
+          uniqueItems: true
         }
       },
       additionalProperties: false
@@ -1946,13 +2064,32 @@ var TOOLS = [
   },
   {
     name: "get_skill",
-    description: "Load a skill's full instructions by name. Skill names are kebab-case identifiers from list_skills.",
+    description: "Load skill instructions, retrieve a bundled text or binary resource, or explicitly run a bundled script by globally unique name or namespace/name. Binary resources use an MCP embedded resource block with a base64 blob and MIME type when known.",
     inputSchema: {
       type: "object",
       properties: {
         name: {
           type: "string",
-          description: "Skill name, e.g. code-analysis-skill."
+          description: "Skill name or qualified namespace/name, e.g. git-workflow-skill or general/git-workflow-skill."
+        },
+        namespace: {
+          type: "string",
+          description: "Optional namespace used to disambiguate a skill name."
+        },
+        resource: {
+          type: "string",
+          description: "Optional relative file under references/, scripts/, assets/, or templates/. Omit to load SKILL.md."
+        },
+        execute: {
+          type: "boolean",
+          description: "Set true to execute the selected scripts/ resource. This is explicit and never implied by retrieval.",
+          default: false
+        },
+        scriptArgs: {
+          type: "array",
+          description: "Arguments passed verbatim to an explicitly executed script without shell interpolation.",
+          items: { type: "string", maxLength: 4096 },
+          maxItems: 32
         }
       },
       required: ["name"],
@@ -1960,9 +2097,92 @@ var TOOLS = [
     }
   }
 ];
+function buildTools() {
+  const namespaces = NAMESPACE_CONFIGURATION.enabledInventory;
+  const namespaceIds = [...NAMESPACE_CONFIGURATION.enabledIds];
+  const namespaceSummary = namespaces.map((namespace) => `${namespace.id} (${namespace.count})`).join(", ") || "none";
+  const listProperties = { ...TOOLS[0].inputSchema.properties };
+  const getProperties = { ...TOOLS[1].inputSchema.properties };
+  if (namespaceIds.length > 0) {
+    listProperties.namespaces = {
+      ...listProperties.namespaces,
+      items: {
+        ...listProperties.namespaces.items,
+        enum: namespaceIds
+      }
+    };
+    getProperties.namespace = {
+      ...getProperties.namespace,
+      enum: namespaceIds
+    };
+  } else {
+    delete listProperties.namespaces;
+    delete getProperties.namespace;
+  }
+  return [
+    {
+      ...TOOLS[0],
+      description: `${TOOLS[0].description} Enabled: ${namespaceSummary}. Omit arguments to browse all enabled skills.`,
+      inputSchema: {
+        ...TOOLS[0].inputSchema,
+        properties: listProperties
+      }
+    },
+    {
+      ...TOOLS[1],
+      inputSchema: {
+        ...TOOLS[1].inputSchema,
+        properties: getProperties
+      }
+    }
+  ];
+}
 function loadIndex() {
   return JSON.parse(fs.readFileSync(INDEX_PATH, "utf8"));
 }
+function getNamespaceInventory(index = loadIndex()) {
+  const counts = /* @__PURE__ */ new Map();
+  for (const skill of index.skills || []) {
+    const namespace = skill.namespace || "general";
+    counts.set(namespace, (counts.get(namespace) || 0) + 1);
+  }
+  const definitions = Array.isArray(index.namespaces) ? index.namespaces : [{ id: "general", description: "General skills" }];
+  return definitions.map((namespace) => ({
+    id: namespace.id,
+    description: namespace.description,
+    count: counts.get(namespace.id) || 0
+  })).filter((namespace) => namespace.count > 0);
+}
+function resolveNamespaceConfiguration(index = loadIndex()) {
+  const inventory = getNamespaceInventory(index);
+  const knownIds = new Set(inventory.map((namespace) => namespace.id));
+  const raw = process.env[NAMESPACE_CONFIG_ENV];
+  const normalized = raw?.trim().toLowerCase();
+  let enabledIds;
+  if (!normalized || normalized === "*" || normalized === "all") {
+    enabledIds = new Set(knownIds);
+  } else if (normalized === "none") {
+    enabledIds = /* @__PURE__ */ new Set();
+  } else {
+    enabledIds = new Set(
+      normalized.split(/[\s,]+/).filter(Boolean)
+    );
+    const unknown = [...enabledIds].filter((id) => !knownIds.has(id));
+    if (unknown.length > 0) {
+      startupFail(
+        `${NAMESPACE_CONFIG_ENV} contains unknown namespace${unknown.length === 1 ? "" : "s"}: ${unknown.join(", ")}. Valid namespaces: ${[...knownIds].join(", ")}`
+      );
+    }
+  }
+  return {
+    inventory,
+    enabledIds,
+    enabledInventory: inventory.filter(
+      (namespace) => enabledIds.has(namespace.id)
+    )
+  };
+}
+var NAMESPACE_CONFIGURATION = resolveNamespaceConfiguration();
 var SEMANTIC_PATH = LAYOUT.semanticPath;
 function loadSemanticIndex() {
   if (!fs.existsSync(SEMANTIC_PATH)) return null;
@@ -1984,8 +2204,9 @@ function getSearcher() {
   semanticIdx = loadSemanticIndex();
   return { searcher, skills: cachedSkills };
 }
-function searchSkills(query) {
-  const { searcher: s } = getSearcher();
+function searchSkills(query, candidates) {
+  const s = candidates ? createFuse(candidates, Fuse) : getSearcher().searcher;
+  if (candidates && semanticIdx === null) semanticIdx = loadSemanticIndex();
   return blendedSearch(query, {
     fuse: s.fuse,
     items: s.items,
@@ -1995,14 +2216,21 @@ function searchSkills(query) {
 }
 function fuzzyFindSkill(skills, name) {
   const q = name.toLowerCase().trim();
-  const exact = skills.find((s) => s.name === q);
-  if (exact) return { exact, matches: [exact] };
+  const qualified = skills.find((s) => s.id === q);
+  if (qualified) return { exact: qualified, matches: [qualified] };
+  const exactMatches = skills.filter((s) => s.name === q);
+  if (exactMatches.length === 1) {
+    return { exact: exactMatches[0], matches: exactMatches };
+  }
+  if (exactMatches.length > 1) {
+    return { exact: null, matches: exactMatches };
+  }
   const prefixMatches = skills.filter(
     (s) => s.name.startsWith(q) || q.startsWith(s.name)
   );
   if (prefixMatches.length === 1)
     return { exact: prefixMatches[0], matches: prefixMatches };
-  const fuseResults = searchSkills(q);
+  const fuseResults = searchSkills(q, skills);
   if (fuseResults.length > 0) {
     if (fuseResults.length === 1) {
       return { exact: fuseResults[0], matches: fuseResults };
@@ -2077,11 +2305,109 @@ function groupByFamily(skills) {
   }
   return lines.join("\n");
 }
+function namespaceError(message, inventory, label = "Valid namespaces") {
+  const choices = inventory.map(
+    (namespace) => `${namespace.id} (${namespace.count}) \u2014 ${namespace.description}`
+  ).join("; ");
+  return {
+    content: [
+      {
+        type: "text",
+        text: `${message} ${label}: ${choices || "none"}.`
+      }
+    ],
+    isError: true
+  };
+}
+function selectNamespaces(index, rawNamespaces) {
+  const inventory = NAMESPACE_CONFIGURATION.inventory;
+  const enabledInventory = NAMESPACE_CONFIGURATION.enabledInventory;
+  const enabledIds = NAMESPACE_CONFIGURATION.enabledIds;
+  const enabledSkills = index.skills.filter(
+    (skill) => enabledIds.has(skill.namespace || "general")
+  );
+  if (rawNamespaces === void 0 || rawNamespaces === null) {
+    return { inventory: enabledInventory, selected: null, skills: enabledSkills };
+  }
+  const values = Array.isArray(rawNamespaces) ? rawNamespaces : typeof rawNamespaces === "string" ? rawNamespaces.split(/[\s,]+/) : null;
+  if (!values || values.some((value) => typeof value !== "string")) {
+    return {
+      error: namespaceError(
+        "namespaces must be an array of strings.",
+        enabledInventory,
+        "Enabled namespaces"
+      )
+    };
+  }
+  const selected = new Set(
+    values.map((value) => value.trim().toLowerCase()).filter(Boolean)
+  );
+  if (selected.size === 0) {
+    return { inventory: enabledInventory, selected: null, skills: enabledSkills };
+  }
+  const known = new Set(inventory.map((namespace) => namespace.id));
+  const unknown = [...selected].filter((namespace) => !known.has(namespace));
+  if (unknown.length > 0) {
+    return {
+      error: namespaceError(
+        `Unknown namespace${unknown.length === 1 ? "" : "s"}: ${unknown.join(", ")}.`,
+        inventory
+      )
+    };
+  }
+  const disabled = [...selected].filter(
+    (namespace) => !enabledIds.has(namespace)
+  );
+  if (disabled.length > 0) {
+    return {
+      error: namespaceError(
+        `Namespace${disabled.length === 1 ? "" : "s"} disabled by ${NAMESPACE_CONFIG_ENV}: ${disabled.join(", ")}.`,
+        enabledInventory,
+        "Enabled namespaces"
+      )
+    };
+  }
+  return {
+    inventory: enabledInventory,
+    selected,
+    skills: enabledSkills.filter(
+      (skill) => selected.has(skill.namespace || "general")
+    )
+  };
+}
+function explicitlyNamesSkill(query, skill) {
+  const queryTokens = query.toLowerCase().match(/[a-z0-9]+/g) || [];
+  const skillTokens = skill.name.split("-");
+  if (skill.name.endsWith("-mode")) {
+    return queryTokens.includes(skillTokens[0]);
+  }
+  return skillTokens.every((token) => queryTokens.includes(token));
+}
 function handleListSkills(params) {
   const query = params && params.query;
-  const skills = searchSkills(query);
+  if (query !== void 0 && typeof query !== "string") {
+    return {
+      content: [{ type: "text", text: "query must be a string." }],
+      isError: true
+    };
+  }
+  const index = loadIndex();
+  const selection = selectNamespaces(index, params && params.namespaces);
+  if (selection.error) return selection.error;
+  const explicitMatches = query ? selection.skills.filter(
+    (skill) => skill.routing === "explicit" && explicitlyNamesSkill(query, skill)
+  ) : [];
+  const candidates = query ? selection.skills.filter(
+    (skill) => skill.routing !== "explicit" || explicitMatches.includes(skill)
+  ) : selection.skills;
+  const rankedSkills = searchSkills(query, candidates);
+  const explicitIds = new Set(explicitMatches.map((skill) => skill.id));
+  const skills = [
+    ...explicitMatches,
+    ...rankedSkills.filter((skill) => !explicitIds.has(skill.id))
+  ];
   if (!query) {
-    const grouped = groupByFamily(skills);
+    const grouped = skills.length > 0 ? groupByFamily(skills) : `No Stuffbucket namespaces are enabled. Set ${NAMESPACE_CONFIG_ENV} to * or a namespace ID.`;
     return {
       content: [
         {
@@ -2092,7 +2418,9 @@ function handleListSkills(params) {
     };
   }
   const summaries = skills.map((s) => ({
+    id: s.id || `${s.namespace || "general"}/${s.name}`,
     name: s.name,
+    namespace: s.namespace || "general",
     description: s.description,
     tags: s.tags
   }));
@@ -2109,7 +2437,19 @@ function buildRelatedFooter(skill) {
   try {
     const query = `${skill.name} ${skill.description || ""}`.trim();
     if (!query) return "";
-    const results = searchSkills(query).filter((s) => s.name !== skill.name);
+    const namespace = skill.namespace || "general";
+    const includeExplicit = skill.routing === "explicit";
+    const candidates = loadIndex().skills.filter(
+      (candidate) => (candidate.namespace || "general") === namespace && (includeExplicit || candidate.routing !== "explicit")
+    );
+    const family = skill.name.split("-")[0];
+    const familyCandidates = candidates.filter(
+      (candidate) => candidate.name === family || candidate.name.startsWith(`${family}-`)
+    );
+    const relatedCandidates = familyCandidates.length > 1 ? familyCandidates : candidates;
+    const results = searchSkills(query, relatedCandidates).filter(
+      (candidate) => candidate.id !== skill.id
+    );
     const top = results.slice(0, 5);
     if (top.length === 0) return "";
     const trunc = (d, n = 100) => {
@@ -2127,16 +2467,244 @@ function buildRelatedFooter(skill) {
     return "";
   }
 }
+function readSkillResource(resourcePath) {
+  const stat = fs.statSync(resourcePath);
+  if (stat.size > MAX_RESOURCE_BYTES) {
+    throw new Error(
+      `Resource is ${stat.size} bytes; maximum retrievable size is ${MAX_RESOURCE_BYTES} bytes`
+    );
+  }
+  const bytes = fs.readFileSync(resourcePath);
+  const mimeType = RESOURCE_MIME_TYPES.get(
+    path.extname(resourcePath).toLowerCase()
+  );
+  if (!mimeType) {
+    try {
+      return {
+        text: new TextDecoder("utf-8", { fatal: true }).decode(bytes)
+      };
+    } catch {
+    }
+  }
+  return {
+    blob: bytes.toString("base64"),
+    ...mimeType ? { mimeType } : {}
+  };
+}
+function skillResourceUri(skill, resourceName) {
+  const segments = [
+    skill.namespace || "general",
+    skill.name,
+    ...resourceName.split("/")
+  ];
+  return `stuffbucket://skills/${segments.map(encodeURIComponent).join("/")}`;
+}
+function scriptCommand(resourcePath) {
+  switch (path.extname(resourcePath).toLowerCase()) {
+    case ".sh":
+    case ".bash":
+      return { command: "sh", prefixArgs: [resourcePath] };
+    case ".js":
+    case ".cjs":
+    case ".mjs":
+      return { command: process.execPath, prefixArgs: [resourcePath] };
+    case ".py":
+      return { command: "python3", prefixArgs: [resourcePath] };
+    default:
+      throw new Error(
+        "Executable skill resources must use .sh, .bash, .js, .cjs, .mjs, or .py"
+      );
+  }
+}
+function executeSkillScript(skill, resourceName, resourcePath, scriptArgs) {
+  if (!resourceName.startsWith("scripts/")) {
+    throw new Error("Only resources under scripts/ can be executed");
+  }
+  const invocation = scriptCommand(resourcePath);
+  const skillDir = path.dirname(resolveSkillManifestPath(LAYOUT, skill.path));
+  const result = spawnSync(
+    invocation.command,
+    [...invocation.prefixArgs, ...scriptArgs],
+    {
+      cwd: skillDir,
+      encoding: "utf8",
+      shell: false,
+      timeout: SCRIPT_TIMEOUT_MS,
+      maxBuffer: MAX_SCRIPT_OUTPUT_BYTES
+    }
+  );
+  const execution = {
+    skill: skill.name,
+    script: resourceName,
+    exitCode: result.status,
+    signal: result.signal,
+    stdout: result.stdout || "",
+    stderr: result.stderr || "",
+    timedOut: result.error?.code === "ETIMEDOUT"
+  };
+  if (result.error) execution.error = result.error.message;
+  return {
+    content: [{ type: "text", text: JSON.stringify(execution, null, 2) }],
+    ...result.error || result.status !== 0 ? { isError: true } : {}
+  };
+}
+function validateGetSkillResourceParams(params) {
+  if (params.resource !== void 0 && (typeof params.resource !== "string" || !params.resource.trim())) {
+    return "resource must be a non-empty string.";
+  }
+  if (params.execute !== void 0 && typeof params.execute !== "boolean") {
+    return "execute must be a boolean.";
+  }
+  if (params.execute && params.resource === void 0) {
+    return "execute requires a scripts/ resource.";
+  }
+  if (params.scriptArgs !== void 0) {
+    if (!params.execute) return "scriptArgs requires execute: true.";
+    if (!Array.isArray(params.scriptArgs) || params.scriptArgs.length > 32 || params.scriptArgs.some(
+      (arg) => typeof arg !== "string" || arg.length > 4096 || arg.includes("\0")
+    )) {
+      return "scriptArgs must be an array of at most 32 strings, each at most 4096 characters and without NUL bytes.";
+    }
+  }
+  return null;
+}
 function handleGetSkill(params) {
-  if (!params || !params.name) {
+  if (!params || typeof params.name !== "string" || !params.name.trim()) {
     return {
       content: [{ type: "text", text: "Error: name parameter is required." }],
       isError: true
     };
   }
-  const { searcher: s } = getSearcher();
-  const { exact, matches } = fuzzyFindSkill(s.items, params.name);
+  const resourceParamError = validateGetSkillResourceParams(params);
+  if (resourceParamError) {
+    return {
+      content: [{ type: "text", text: resourceParamError }],
+      isError: true
+    };
+  }
+  const index = loadIndex();
+  let requestedName = params.name.trim().toLowerCase();
+  let requestedNamespace = params.namespace;
+  if (requestedNamespace !== void 0 && (typeof requestedNamespace !== "string" || !requestedNamespace.trim())) {
+    return {
+      content: [{ type: "text", text: "namespace must be a non-empty string." }],
+      isError: true
+    };
+  }
+  if (requestedNamespace) {
+    requestedNamespace = requestedNamespace.trim().toLowerCase();
+  }
+  if (requestedName.includes("/")) {
+    const parts = requestedName.split("/");
+    if (parts.length !== 2 || parts.some((part) => !part)) {
+      return {
+        content: [
+          {
+            type: "text",
+            text: "Qualified skill names must use namespace/name."
+          }
+        ],
+        isError: true
+      };
+    }
+    if (requestedNamespace && requestedNamespace !== parts[0]) {
+      return {
+        content: [
+          {
+            type: "text",
+            text: `Conflicting namespaces: "${requestedNamespace}" and "${parts[0]}".`
+          }
+        ],
+        isError: true
+      };
+    }
+    [requestedNamespace, requestedName] = parts;
+  }
+  if (NAMESPACE_CONFIGURATION.enabledIds.size === 0) {
+    return {
+      content: [
+        {
+          type: "text",
+          text: `No Stuffbucket namespaces are enabled. Set ${NAMESPACE_CONFIG_ENV} to * or a namespace ID.`
+        }
+      ],
+      isError: true
+    };
+  }
+  if (!requestedNamespace) {
+    const exactCandidate = index.skills.find(
+      (skill) => skill.name === requestedName
+    );
+    const candidateNamespace = exactCandidate?.namespace || "general";
+    if (exactCandidate && !NAMESPACE_CONFIGURATION.enabledIds.has(candidateNamespace)) {
+      return namespaceError(
+        `Namespace disabled by ${NAMESPACE_CONFIG_ENV}: ${candidateNamespace}.`,
+        NAMESPACE_CONFIGURATION.enabledInventory,
+        "Enabled namespaces"
+      );
+    }
+  }
+  const selection = selectNamespaces(
+    index,
+    requestedNamespace ? [requestedNamespace] : void 0
+  );
+  if (selection.error) return selection.error;
+  const { exact, matches } = fuzzyFindSkill(
+    selection.skills,
+    requestedName
+  );
   if (exact) {
+    const normalizedInput = params.name.toLowerCase().trim();
+    const exactId = exact.id || `${exact.namespace || "general"}/${exact.name}`;
+    const resolved = normalizedInput !== exact.name && normalizedInput !== exactId ? `Resolved "${params.name}" \u2192 ${exactId}
+
+` : "";
+    if (params.resource !== void 0) {
+      const resourceName = params.resource.trim();
+      try {
+        const resourcePath = resolveSkillResourcePath(
+          LAYOUT,
+          exact.path,
+          resourceName
+        );
+        if (params.execute) {
+          return executeSkillScript(
+            exact,
+            resourceName,
+            resourcePath,
+            params.scriptArgs || []
+          );
+        }
+        const resource = readSkillResource(resourcePath);
+        if (resource.text !== void 0) {
+          return {
+            content: [{ type: "text", text: resolved + resource.text }]
+          };
+        }
+        const content2 = [];
+        if (resolved) {
+          content2.push({ type: "text", text: resolved.trimEnd() });
+        }
+        content2.push({
+          type: "resource",
+          resource: {
+            uri: skillResourceUri(exact, resourceName),
+            ...resource
+          }
+        });
+        return { content: content2 };
+      } catch (err) {
+        return {
+          content: [
+            {
+              type: "text",
+              text: `Cannot ${params.execute ? "execute" : "load"} resource "${resourceName}" from skill "${exact.name}": ${err.message}`
+            }
+          ],
+          isError: true
+        };
+      }
+    }
     let content;
     try {
       content = fs.readFileSync(
@@ -2154,16 +2722,15 @@ function handleGetSkill(params) {
         isError: true
       };
     }
-    const resolved = exact.name !== params.name.toLowerCase().trim() ? `Resolved "${params.name}" \u2192 ${exact.name}
-
-` : "";
     const relatedFooter = buildRelatedFooter(exact);
     return {
       content: [{ type: "text", text: resolved + content + relatedFooter }]
     };
   }
   if (matches.length > 0) {
-    const suggestions = matches.slice(0, 3).map((s2) => `  ${s2.name}: ${s2.description}`).join("\n");
+    const suggestions = matches.slice(0, 3).map(
+      (skill) => `  ${skill.id || `${skill.namespace || "general"}/${skill.name}`}: ${skill.description}`
+    ).join("\n");
     return {
       content: [
         {
@@ -2177,7 +2744,7 @@ Call get_skill with one of these names.`
       isError: true
     };
   }
-  const available = s.items.map((sk) => sk.name).join(", ");
+  const available = selection.skills.map((skill) => skill.id || `${skill.namespace || "general"}/${skill.name}`).join(", ");
   return {
     content: [
       {
@@ -2201,7 +2768,8 @@ function handleRequest(request) {
           serverInfo: {
             name: "skill-router",
             version: PLUGIN_VERSION
-          }
+          },
+          instructions: ROUTING_POLICY
         }
       };
     case "notifications/initialized":
@@ -2212,7 +2780,7 @@ function handleRequest(request) {
       return {
         jsonrpc: "2.0",
         id,
-        result: { tools: TOOLS }
+        result: { tools: buildTools() }
       };
     case "tools/call": {
       const toolName = params && params.name;
@@ -2304,7 +2872,7 @@ function startRepl() {
         break;
       }
       case "tools": {
-        for (const tool of TOOLS) {
+        for (const tool of buildTools()) {
           console.log(`  ${tool.name}`);
           console.log(`    ${tool.description}`);
           const params = Object.keys(tool.inputSchema.properties || {});

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Unresolved</title>
+    <link rel="stylesheet" href="../design/tokens.css">
+    <style>
+      :root {
+        --color-action: color-mix(in srgb, var(--color-missing) 50%, white);
+        --color-brand: color-mix(in oklch, var(--loop-a), white);
+        --loop-a: var(--loop-b);
+        --loop-b: var(--loop-a);
+      }
+      .note { color: color-mix(in srgb, var(--nope) 40%, #ffffff); }
+    </style>
+  </head>
+  <body>
+    <p class="note">Unresolved</p>
+  </body>
+</html>

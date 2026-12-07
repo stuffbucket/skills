@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "name": "Colors Fixture (light-only canonical)",
+  "themes": ["light", "dark"],
+  "sources": [
+    {
+      "id": "core-colors",
+      "role": "canonical",
+      "type": "css",
+      "path": "../design/tokens.css",
+      "domains": ["color"],
+      "themes": ["light"]
+    }
+  ],
+  "tokenPatterns": {
+    "color": ["--color-*"],
+    "typography": ["--font-*"]
+  }
+}
