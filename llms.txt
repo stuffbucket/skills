@@ -220,7 +220,7 @@ skill's "Use when..." guidance when present.
 
 ## MCP Server
 
-Server: `stuffbucket`
+Server: `skills`
 Command: `${CLAUDE_PLUGIN_ROOT}/runtime/stuffbucket-mcp ${CLAUDE_PLUGIN_ROOT}`
 
 Tools:

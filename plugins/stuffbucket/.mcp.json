@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "stuffbucket": {
+    "skills": {
       "type": "stdio",
       "command": "${CLAUDE_PLUGIN_ROOT}/runtime/stuffbucket-mcp",
       "args": [

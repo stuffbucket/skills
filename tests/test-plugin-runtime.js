@@ -206,17 +206,17 @@ async function main() {
     agentMcp && agentMcp.$schema === "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
     `got: ${agentMcp && agentMcp.$schema}`,
   );
-  for (const [label, manifest] of [
-    [".mcp.json", claudeMcp],
-    ["mcp.json", agentMcp],
+  // Claude Code labels a plugin server `plugin:<plugin>:<server>`, so its server is named for what it
+  // serves (`plugin:stuffbucket:skills`). Copilot CLI shows the bare server name, so its server keeps the
+  // plugin's name.
+  for (const [label, manifest, name] of [
+    [".mcp.json", claudeMcp, "skills"],
+    ["mcp.json", agentMcp, "stuffbucket"],
   ]) {
     const servers = manifest && manifest.mcpServers;
-    test(
-      `${label} defines exactly one server named stuffbucket`,
-      servers && same(Object.keys(servers), ["stuffbucket"]),
-    );
+    test(`${label} defines exactly one server named ${name}`, servers && same(Object.keys(servers), [name]));
   }
-  const claudeServer = claudeMcp && claudeMcp.mcpServers && claudeMcp.mcpServers.stuffbucket;
+  const claudeServer = claudeMcp && claudeMcp.mcpServers && claudeMcp.mcpServers.skills;
   const agentServer = agentMcp && agentMcp.mcpServers && agentMcp.mcpServers.stuffbucket;
   test(
     ".mcp.json runs the committed launcher with the plugin root",

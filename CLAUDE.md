@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-A monorepo that distributes the `stuffbucket` plugin — a native MCP server (`stuffbucket`, written in Go) plus a collection of
+A monorepo that distributes the `stuffbucket` plugin — a native MCP server (written in Go; Claude Code shows it as `plugin:stuffbucket:skills`, Copilot as `stuffbucket`) plus a collection of
 agent **skills** — through its GitHub-hosted Claude and Copilot plugin marketplaces. The `stuffbucket` MCP
 server exposes only two MCP tools (`list_skills`, `get_skill`) so agents can search by intent and load skill
 content on demand instead of registering every skill as its own tool. This keeps context-window cost constant

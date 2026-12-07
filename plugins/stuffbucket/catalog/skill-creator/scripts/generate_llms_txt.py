@@ -153,7 +153,7 @@ def probe_mcp(root):
     results = []
     for server_name, server_config in json.loads(mcp_path.read_text()).get('mcpServers', {}).items():
         tools = []
-        if server_name == 'stuffbucket':
+        if server_name == 'skills':
             for definition in definitions:
                 schema = definition.get('inputSchema', {})
                 required = set(schema.get('required', []))

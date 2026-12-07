@@ -123,7 +123,7 @@ async function main() {
   console.log(`launchers on ${process.platform}-${process.arch} under ${RUNTIME}`);
 
   const claudeVars = { CLAUDE_PLUGIN_ROOT: PLUGIN, "user_config.namespaces": "*" };
-  const claude = readJSON(".mcp.json").mcpServers.stuffbucket;
+  const claude = readJSON(".mcp.json").mcpServers.skills;
   checkMcp(
     "Claude .mcp.json",
     await mcpSession(substitute(claude.command, claudeVars), claude.args.map((arg) => substitute(arg, claudeVars)), {

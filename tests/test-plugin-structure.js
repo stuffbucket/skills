@@ -228,7 +228,7 @@ for (const dir of pluginDirs) {
     const claudeMcp = readJSON(`${dir}/.mcp.json`);
     test(
       "Claude MCP maps namespace configuration into the runtime environment",
-      claudeMcp?.mcpServers?.stuffbucket?.env?.STUFFBUCKET_NAMESPACES ===
+      claudeMcp?.mcpServers?.skills?.env?.STUFFBUCKET_NAMESPACES ===
         "${user_config.namespaces}",
       "STUFFBUCKET_NAMESPACES must reference user_config.namespaces",
     );

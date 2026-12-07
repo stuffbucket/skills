@@ -52,7 +52,11 @@ Rebuild the binaries after changing `server/` with `pnpm run build:mcp` (Go from
 
 ## Skill Router (Context Window Optimization)
 
-The MCP server (`stuffbucket`) exposes a skill-router instead of registering each skill as a separate tool. This keeps context window cost constant regardless of how many skills exist.
+The MCP server exposes a skill-router instead of registering each skill as a separate tool. This keeps context window cost constant regardless of how many skills exist.
+
+Claude Code labels plugin servers `plugin:<plugin>:<server>`, so `.mcp.json` names the server `skills` and tool calls show as
+`plugin:stuffbucket:skills` (tool IDs `mcp__plugin_stuffbucket_skills__list_skills` and `..._get_skill`). Copilot CLI shows the
+bare server name, so `mcp.json` keeps `stuffbucket`.
 
 **Without router:** N skills × ~100 token description each = N×100 tokens in context on every turn.
 **With router:** 2 tool descriptions (~80 tokens total) + on-demand skill loading only when needed.
