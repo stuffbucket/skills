@@ -18,7 +18,8 @@ var raw string
 // part of the policy, so editors that append one do not change the output.
 var Text = strings.TrimSuffix(strings.TrimSuffix(raw, "\n"), "\r")
 
-func additionalContext() string {
+// AdditionalContext is the routing policy as hooks inject it.
+func AdditionalContext() string {
 	return "<EXTREMELY_IMPORTANT>\n" + Text + "\n</EXTREMELY_IMPORTANT>"
 }
 
@@ -27,7 +28,7 @@ func additionalContext() string {
 // Claude Code hookSpecificOutput envelope, "copilot" a bare
 // additionalContext object.
 func SessionStart(host string) (string, error) {
-	ctx := jsjson.Str(additionalContext())
+	ctx := jsjson.Str(AdditionalContext())
 	var out jsjson.Value
 	switch host {
 	case "", "claude":

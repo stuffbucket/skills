@@ -102,17 +102,67 @@ function checkMcp(label, session) {
   test(`${label}: tools/list returns get_skill and list_skills`, tools.join(",") === "get_skill,list_skills", detail);
 }
 
-function runHook(label, command, args, options, extract) {
-  const result = spawnSync(command, args, { ...options, encoding: "utf8", timeout: 15000 });
-  let context;
+// Runs one hook launch and returns its parsed JSON output (or undefined) and a failure detail.
+function launch(command, args, options, input) {
+  const result = spawnSync(command, args, { ...options, input, encoding: "utf8", timeout: 15000 });
+  let output;
   try {
-    context = extract(JSON.parse(result.stdout));
+    output = JSON.parse(result.stdout);
   } catch {
-    context = undefined;
+    output = undefined;
   }
   const detail = result.error ? String(result.error) : `exit ${result.status}; stderr: ${String(result.stderr).trim().slice(0, 300)}`;
-  test(`${label}: prints the routing policy as additional context`, typeof context === "string" && context.includes(POLICY), detail);
+  return { output, detail };
 }
+
+// Drives a session through the host's launch path: the policy at session start, then a mode
+// switched on from a prompt (non-ASCII text checks stdin encoding), the playbook gate, the
+// delegate contract, and switching off. `run(event, input)` launches one hook the way the host
+// does; `fields` names the host's payload keys and output shapes.
+function hookFlow(label, run, host) {
+  const session = `launcher-${label.replace(/[^a-z0-9]+/gi, "-")}`;
+  const payload = (extra) => JSON.stringify({ [host.sessionKey]: session, ...extra });
+
+  const start = run("session-start", payload({}));
+  test(`${label}: session start prints the routing policy`, String(host.context(start.output)).includes(POLICY), start.detail);
+
+  const prompt = "Use poteto mode — café ☕";
+  const on = run("prompt", payload(host.prompt(prompt)));
+  const onText = String(host.promptContext(on.output));
+  test(`${label}: a prompt turns Poteto mode on`, onText.includes("Poteto mode is now on") && onText.includes("# Poteto mode"), on.detail);
+  if (host.echoesPrompt) {
+    test(`${label}: the prompt survives stdin encoding`, onText.startsWith(`<ctx/>\n\n${prompt}\n\n`), JSON.stringify(onText.slice(0, 80)));
+  }
+
+  const gate = run("pre-tool", payload(host.tool("write")));
+  test(`${label}: the first change without a playbook is refused`, host.denied(gate.output) === true, gate.detail);
+
+  const sub = run("subagent-start", payload({}));
+  test(`${label}: delegates receive the delegate contract`, String(host.context(sub.output)).includes("## Delegate contract"), sub.detail);
+
+  const off = run("prompt", payload(host.prompt("poteto mode off")));
+  test(`${label}: a prompt turns the mode off`, String(host.promptContext(off.output)).includes("now off"), off.detail);
+}
+
+const CLAUDE_SHAPE = {
+  sessionKey: "session_id",
+  prompt: (text) => ({ prompt: text }),
+  tool: () => ({ tool_name: "Write", tool_input: { file_path: "x", content: "y" } }),
+  context: (output) => output?.hookSpecificOutput?.additionalContext,
+  promptContext: (output) => output?.hookSpecificOutput?.additionalContext,
+  denied: (output) => output?.hookSpecificOutput?.permissionDecision === "deny",
+  echoesPrompt: false,
+};
+
+const COPILOT_SHAPE = {
+  sessionKey: "sessionId",
+  prompt: (text) => ({ prompt: text, transformedPrompt: `<ctx/>\n\n${text}` }),
+  tool: () => ({ toolName: "apply_patch", toolArgs: "*** Begin Patch\n*** Add File: x\n+y\n*** End Patch" }),
+  context: (output) => output?.additionalContext,
+  promptContext: (output) => output?.modifiedTransformedPrompt,
+  denied: (output) => output?.permissionDecision === "deny",
+  echoesPrompt: true,
+};
 
 function hasCommand(command) {
   const probe = spawnSync(command, ["-NoProfile", "-NonInteractive", "-Command", "exit 0"], { encoding: "utf8" });
@@ -144,33 +194,44 @@ async function main() {
     }),
   );
 
-  const claudeHook = readJSON("hooks/hooks.json").hooks.SessionStart[0].hooks[0];
-  runHook(
-    "Claude SessionStart hook (exec form)",
-    substitute(claudeHook.command, claudeVars),
-    claudeHook.args.map((arg) => substitute(arg, claudeVars)),
-    {},
-    (output) => output.hookSpecificOutput.hookEventName === "SessionStart" && output.hookSpecificOutput.additionalContext,
+  // Session state goes to a throwaway directory, never the user's cache.
+  const stateDir = fs.mkdtempSync(path.join(require("os").tmpdir(), "launcher-state-"));
+  const stateEnv = { ...process.env, STUFFBUCKET_STATE_DIR: stateDir };
+
+  const claudeHooks = readJSON("hooks/hooks.json").hooks;
+  const claudeEvents = { "session-start": "SessionStart", prompt: "UserPromptSubmit", "pre-tool": "PreToolUse", "subagent-start": "SubagentStart" };
+  hookFlow(
+    "Claude hooks (exec form)",
+    (event, input) => {
+      const hook = claudeHooks[claudeEvents[event]][0].hooks[0];
+      return launch(substitute(hook.command, claudeVars), hook.args.map((arg) => substitute(arg, claudeVars)), { env: stateEnv }, input);
+    },
+    CLAUDE_SHAPE,
   );
 
-  const copilotHook = readJSON("com.github.copilot/hooks/hooks.json").hooks.sessionStart[0];
-  const hookEnv = {
-    ...process.env,
+  const copilotHooks = readJSON("com.github.copilot/hooks/hooks.json").hooks;
+  const copilotEvents = { "session-start": "sessionStart", prompt: "userPromptTransformed", "pre-tool": "preToolUse", "subagent-start": "subagentStart" };
+  const hookEnv = (hook) => ({
+    ...stateEnv,
     PLUGIN_ROOT: PLUGIN,
     COPILOT_PLUGIN_ROOT: PLUGIN,
     CLAUDE_PLUGIN_ROOT: PLUGIN,
-    ...Object.fromEntries(Object.entries(copilotHook.env).map(([k, v]) => [k, substitute(v, agentVars)])),
+    ...Object.fromEntries(Object.entries(hook.env).map(([k, v]) => [k, substitute(v, agentVars)])),
+  });
+  const copilotRun = (shell) => (event, input) => {
+    const hook = copilotHooks[copilotEvents[event]][0];
+    return shell === "bash"
+      ? launch("bash", ["-c", hook.bash], { env: hookEnv(hook) }, input)
+      : launch(shell, ["-NoProfile", "-NonInteractive", "-Command", hook.powershell], { env: hookEnv(hook) }, input);
   };
-  const copilotContext = (output) => output.additionalContext;
   if (IS_WINDOWS) {
     const shells = ["pwsh", "powershell.exe"].filter(hasCommand);
-    test("a PowerShell is available for the Copilot hook", shells.length > 0);
-    for (const shell of shells) {
-      runHook(`Copilot sessionStart hook (${shell})`, shell, ["-NoProfile", "-NonInteractive", "-Command", copilotHook.powershell], { env: hookEnv }, copilotContext);
-    }
+    test("a PowerShell is available for the Copilot hooks", shells.length > 0);
+    for (const shell of shells) hookFlow(`Copilot hooks (${shell})`, copilotRun(shell), COPILOT_SHAPE);
   } else {
-    runHook("Copilot sessionStart hook (bash)", "bash", ["-c", copilotHook.bash], { env: hookEnv }, copilotContext);
+    hookFlow("Copilot hooks (bash)", copilotRun("bash"), COPILOT_SHAPE);
   }
+  fs.rmSync(stateDir, { recursive: true, force: true });
 
   console.log(`\nPASS: ${passed}  FAIL: ${failed}`);
   process.exitCode = failed === 0 ? 0 : 1;

@@ -98,6 +98,33 @@ packaged, so namespace filtering controls routing and context—not file secrecy
 Agent Plugins 1.0 does not currently define a portable per-plugin settings UI, so Copilot and other compatible hosts
 must supply the environment variable through their MCP launch configuration or process environment when supported.
 
+### Modes
+
+Some catalog skills are working modes: `poteto` (the `poteto-mode` skill and its `poteto-*` playbooks) and `noodle`
+(the `noodle` skill and its `noodle-*` stages). A mode stays on for the rest of the session once switched on:
+
+```text
+/stuffbucket:mode poteto        or   "use poteto mode", "poteto mode on"
+/stuffbucket:mode noodle        or   "use noodle mode", "noodle mode on"
+/stuffbucket:mode off           or   "mode off", "poteto mode off"
+/stuffbucket:mode               shows the current mode
+```
+
+While a mode is on, the plugin's hooks keep it in use in Claude Code and Copilot CLI:
+
+- Switching it on puts the whole mode skill in context. After that, every prompt gets a short reminder that names the
+  mode's playbooks and says to reload the mode skill if it has left the context. The full skill is injected again when
+  the host restarts the session context: on resume in both hosts, and after compaction in Claude Code.
+- The first file change or command in a request is refused until a playbook of the active mode has been loaded with
+  `get_skill` during that request. The refusal names the playbooks; the agent loads one and retries. It fires at most once
+  per request, so a missing playbook never blocks the session.
+- Delegates (subagents) receive the mode's contract section: Poteto's "Delegate contract", Noodle's "Stage contract".
+
+Mode state is per session, kept in the user cache directory (`stuffbucket/sessions`), never in the repository, and pruned
+after 30 days. A new session starts with no mode. A skill becomes a mode by declaring `metadata.mode` and
+`metadata.mode-contract` (the heading of its delegate section); its playbooks are the catalog skills named `<mode>-*`.
+Mode playbooks live in the `general` namespace, so keep that namespace enabled while using a mode.
+
 ## Create a Skill in 5 Minutes
 
 Anyone can contribute a skill. The entire workflow is scaffold → edit → validate → submit:

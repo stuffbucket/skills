@@ -13,8 +13,9 @@ Current state of each integration surface as of December 2026.
 | `plugins/stuffbucket/.mcp.json` | Claude Code | Claude MCP server config — runs `${CLAUDE_PLUGIN_ROOT}/runtime/stuffbucket-mcp`. |
 | `plugins/stuffbucket/mcp.json` | Copilot CLI, Codex CLI | Agent Plugins 1.0 MCP server config — runs `./runtime/stuffbucket-mcp` from the plugin root. |
 | `server/internal/policy/routing-policy.txt` | MCP clients, Claude Code, Copilot CLI | Shared direct-load, discovery, and explicit-trigger policy, embedded in the server binary and published by MCP initialization and both session hooks. |
-| `plugins/stuffbucket/hooks/hooks.json` | Claude Code | SessionStart hook (exec form, no shell) — runs `stuffbucket-mcp session-start` at startup, clear, and compaction. |
-| `plugins/stuffbucket/com.github.copilot/hooks/hooks.json` | Copilot CLI | sessionStart hook — Copilot's `bash`/`powershell` pair: the sh launcher on macOS/Linux, `stuffbucket-mcp.ps1` on Windows. |
+| `plugins/stuffbucket/hooks/hooks.json` | Claude Code | SessionStart, UserPromptSubmit, PreToolUse and SubagentStart hooks (exec form, no shell) — run `stuffbucket-mcp hook <event>` for the routing policy and session modes. |
+| `plugins/stuffbucket/com.github.copilot/hooks/hooks.json` | Copilot CLI | sessionStart, userPromptTransformed, preToolUse and subagentStart hooks — Copilot's `bash`/`powershell` pair: the sh launcher on macOS/Linux, `stuffbucket-mcp.ps1` on Windows. |
+| `plugins/stuffbucket/commands/mode.md`, `com.github.copilot/commands/mode.md` | Claude Code, Copilot CLI | `/stuffbucket:mode <noodle\|poteto\|off>`; the prompt hook applies the switch from the raw text. |
 | `plugins/stuffbucket/runtime/` | Plugin hosts | Committed native MCP server (Go, official MCP Go SDK) for darwin, linux, and windows on x64 and arm64, plus a POSIX launcher and a PowerShell launcher. The plugin needs no Node.js or other runtime on `PATH`. |
 | `.mcp.json` (root) | Claude Code, Cursor, other MCP clients | Local-development config for this checkout — runs the committed launcher. |
 | `.vscode/mcp.json` | VS Code built-in MCP support | Local-development config for this checkout — runs the committed launcher. |
@@ -92,11 +93,12 @@ Script execution requires a `scripts/` resource plus explicit `execute: true`; r
 explicit phrase `use stuffbucket` makes catalog consultation unconditional. The policy is regular MCP initialization
 metadata rather than a native bootstrap skill.
 
-Claude Code also runs a thin hook at `startup`, `clear`, and `compact`, which injects the same shared policy and restores it
-after context replacement. Copilot CLI runs the equivalent `sessionStart` hook from `com.github.copilot/hooks/hooks.json`,
+Claude Code also runs a thin hook at `startup`, `resume`, `clear`, and `compact`, which injects the same shared policy and restores it
+(and any active session mode) after context replacement. The prompt, tool and subagent hooks only act while a mode is on; see
+the README's "Modes" section. Copilot CLI runs the equivalent `sessionStart` hook from `com.github.copilot/hooks/hooks.json`,
 and also includes initialization instructions from allowlisted MCP servers up front and can
 fetch other server instructions when needed; `--allow-all-mcp-server-instructions` includes every configured server's
-instructions up front. The plugin exposes no host-native skills or native per-skill commands. Hosts that consume neither
+instructions up front. The plugin exposes no host-native skills or native per-skill commands; its one command is `/stuffbucket:mode`. Hosts that consume neither
 mechanism can use the documented priming snippet. Bootstrap behavior should be acceptance-tested on each target harness
 rather than inferred from files merely being present.
 

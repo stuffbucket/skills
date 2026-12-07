@@ -51,35 +51,66 @@ function runHook(...args) {
 console.log("Session Bootstrap Tests");
 console.log("=======================\n");
 
+// Each host event maps onto one runtime hook event. Copilot's prompt event is
+// userPromptTransformed because Copilot CLI drops userPromptSubmitted output.
+const EVENTS = [
+  { claude: "SessionStart", copilot: "sessionStart", runtime: "session-start", matcher: "startup|resume|clear|compact" },
+  { claude: "UserPromptSubmit", copilot: "userPromptTransformed", runtime: "prompt" },
+  {
+    claude: "PreToolUse",
+    copilot: "preToolUse",
+    runtime: "pre-tool",
+    matcher: "Bash|PowerShell|Edit|Write|MultiEdit|NotebookEdit|mcp__.*stuffbucket.*get_skill",
+  },
+  { claude: "SubagentStart", copilot: "subagentStart", runtime: "subagent-start" },
+];
+
 const claudeHooks = readJson(CLAUDE_HOOKS);
-const claudeSession = claudeHooks.hooks?.SessionStart?.[0];
 test(
-  "Claude hook runs at startup, clear, and compact",
-  claudeSession?.matcher === "startup|clear|compact",
+  "Claude hooks declare exactly the runtime's events",
+  JSON.stringify(Object.keys(claudeHooks.hooks).sort()) === JSON.stringify(EVENTS.map((e) => e.claude).sort()),
 );
-test(
-  "Claude hook synchronously execs the runtime's session-start without a shell",
-  claudeSession?.hooks?.length === 1 &&
-    claudeSession.hooks[0].type === "command" &&
-    claudeSession.hooks[0].async === false &&
-    claudeSession.hooks[0].command === "${CLAUDE_PLUGIN_ROOT}/runtime/stuffbucket-mcp" &&
-    JSON.stringify(claudeSession.hooks[0].args) === JSON.stringify(["session-start"]),
-);
+for (const event of EVENTS) {
+  const entry = claudeHooks.hooks?.[event.claude]?.[0];
+  test(`Claude ${event.claude} matcher`, entry?.matcher === event.matcher, entry?.matcher);
+  test(
+    `Claude ${event.claude} synchronously execs the runtime's ${event.runtime} hook without a shell`,
+    claudeHooks.hooks[event.claude].length === 1 &&
+      entry?.hooks?.length === 1 &&
+      entry.hooks[0].type === "command" &&
+      entry.hooks[0].async === false &&
+      entry.hooks[0].command === "${CLAUDE_PLUGIN_ROOT}/runtime/stuffbucket-mcp" &&
+      JSON.stringify(entry.hooks[0].args) === JSON.stringify(["hook", event.runtime, "--root", "${CLAUDE_PLUGIN_ROOT}"]),
+    JSON.stringify(entry),
+  );
+}
 
 // Copilot CLI's cross-platform form: `bash` on macOS/Linux, `powershell` on Windows,
 // with the plugin root passed through env as Copilot's own bundled plugins do.
-const copilotSession = readJson(COPILOT_HOOKS).hooks?.sessionStart;
-const copilotHook = copilotSession?.[0];
-test("Copilot hooks file declares version 1", readJson(COPILOT_HOOKS).version === 1);
+const copilotHooks = readJson(COPILOT_HOOKS);
+test("Copilot hooks file declares version 1", copilotHooks.version === 1);
 test(
-  "Copilot sessionStart hook pairs bash and powershell commands",
-  copilotSession?.length === 1 &&
-    copilotHook.type === "command" &&
-    !("command" in copilotHook) &&
-    copilotHook.bash.includes("$STUFFBUCKET_PLUGIN_ROOT/runtime/stuffbucket-mcp\" session-start --host copilot") &&
-    copilotHook.powershell.includes("'runtime/stuffbucket-mcp.ps1') session-start --host copilot") &&
-    copilotHook.env?.STUFFBUCKET_PLUGIN_ROOT === "${PLUGIN_ROOT}",
+  "Copilot hooks declare exactly the runtime's events",
+  JSON.stringify(Object.keys(copilotHooks.hooks).sort()) === JSON.stringify(EVENTS.map((e) => e.copilot).sort()),
 );
+for (const event of EVENTS) {
+  const hooks = copilotHooks.hooks?.[event.copilot];
+  const hook = hooks?.[0];
+  test(
+    `Copilot ${event.copilot} pairs bash and powershell commands for the ${event.runtime} hook`,
+    hooks?.length === 1 &&
+      hook.type === "command" &&
+      !("command" in hook) &&
+      hook.bash ===
+        `"$STUFFBUCKET_PLUGIN_ROOT/runtime/stuffbucket-mcp" hook ${event.runtime} --host copilot --root "$STUFFBUCKET_PLUGIN_ROOT"` &&
+      hook.powershell.includes(
+        `'runtime/stuffbucket-mcp.ps1') hook ${event.runtime} --host copilot --root $env:STUFFBUCKET_PLUGIN_ROOT; exit $LASTEXITCODE`,
+      ) &&
+      hook.env?.STUFFBUCKET_PLUGIN_ROOT === "${PLUGIN_ROOT}" &&
+      hook.timeoutSec === 10,
+    JSON.stringify(hook),
+  );
+}
 
 const copilot = runHook("--host", "copilot");
 test("Copilot bootstrap exits successfully", copilot.status === 0, copilot.stderr);

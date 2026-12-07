@@ -7,8 +7,14 @@
 
 // Command stuffbucket-mcp is the Stuffbucket skill-router MCP server.
 //
-//	stuffbucket-mcp <rootDir>                     serve MCP over stdio
-//	stuffbucket-mcp session-start [--host H]      print the SessionStart hook output
+//	stuffbucket-mcp <rootDir>                             serve MCP over stdio
+//	stuffbucket-mcp hook <event> [--host H] [--root R]    run a host hook event
+//	stuffbucket-mcp session-start [--host H] [--root R]   same as: hook session-start
+//
+// Hook events are session-start, prompt, pre-tool and subagent-start; H is
+// claude (the default) or copilot, and R is the plugin root, which enables the
+// session modes. A hook reads the host's JSON payload on stdin and always
+// exits 0 once its arguments are valid, so a failure never blocks the host.
 //
 // <rootDir> is the repository root or an installed plugin root. The server
 // logs only to stderr; stdout carries JSON-RPC.
@@ -21,10 +27,11 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/stuffbucket/skills/server/internal/hooks"
 	"github.com/stuffbucket/skills/server/internal/mcpserver"
-	"github.com/stuffbucket/skills/server/internal/policy"
 	"github.com/stuffbucket/skills/server/internal/router"
 	"github.com/stuffbucket/skills/server/internal/stdio"
 )
@@ -35,7 +42,14 @@ func main() {
 
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(args) > 0 && args[0] == "session-start" {
-		return sessionStart(args[1:], stdout, stderr)
+		return hook("session-start", args[1:], stdin, stdout, stderr)
+	}
+	if len(args) > 0 && args[0] == "hook" {
+		if len(args) < 2 || !hooks.ValidEvent(args[1]) {
+			fmt.Fprintf(stderr, "stuffbucket: hook: expected an event (%s)\n", strings.Join(hooks.Events, ", "))
+			return 2
+		}
+		return hook(args[1], args[2:], stdin, stdout, stderr)
 	}
 
 	var rootArg *string
@@ -62,29 +76,47 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	return 0
 }
 
-func sessionStart(args []string, stdout, stderr io.Writer) int {
-	host := ""
+func hook(event string, args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	host, root := "claude", ""
 	for i := 0; i < len(args); i++ {
-		switch {
-		case args[i] == "--host" && i+1 < len(args):
-			host = args[i+1]
+		name, value, hasValue := strings.Cut(args[i], "=")
+		if !hasValue && (name == "--host" || name == "--root") {
+			if i+1 >= len(args) {
+				fmt.Fprintf(stderr, "stuffbucket: %s: %s requires a value\n", event, name)
+				return 2
+			}
+			value = args[i+1]
 			i++
-		case len(args[i]) > 7 && args[i][:7] == "--host=":
-			host = args[i][7:]
+		}
+		switch name {
+		case "--host":
+			host = value
+		case "--root":
+			root = value
 		default:
-			fmt.Fprintf(stderr, "stuffbucket: session-start: unexpected argument %q\n", args[i])
+			fmt.Fprintf(stderr, "stuffbucket: %s: unexpected argument %q\n", event, args[i])
 			return 2
 		}
 	}
-	if host == "" && len(args) > 0 {
-		fmt.Fprintln(stderr, "stuffbucket: session-start: --host requires a value (claude or copilot)")
+	if !hooks.ValidHost(host) {
+		fmt.Fprintf(stderr, "stuffbucket: %s: unknown --host %q (expected claude or copilot)\n", event, host)
 		return 2
 	}
-	out, err := policy.SessionStart(host)
-	if err != nil {
-		fmt.Fprintf(stderr, "stuffbucket: session-start: %s\n", err.Error())
-		return 2
+	var input []byte
+	if f, ok := stdin.(*os.File); !ok || isPipe(f) {
+		input = hooks.ReadInput(stdin)
 	}
-	fmt.Fprintln(stdout, out)
+	res := hooks.Handle(hooks.Request{Event: event, Host: host, Root: root, Input: input})
+	if res.Err != nil {
+		fmt.Fprintf(stderr, "stuffbucket: %s: %s\n", event, res.Err.Error())
+	}
+	fmt.Fprintln(stdout, res.JSON)
 	return 0
+}
+
+// isPipe reports whether f is not an interactive terminal, so reading it
+// cannot wait on a person typing.
+func isPipe(f *os.File) bool {
+	st, err := f.Stat()
+	return err == nil && st.Mode()&os.ModeCharDevice == 0
 }
