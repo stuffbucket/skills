@@ -60,6 +60,28 @@ jobs:
               return;
             }
 
+            // This job rebuilds with main's generators. A PR that changes a generator would get
+            // its generated files rebuilt by the old version and pushed back, so skip it: that
+            // PR's own CI (check:readme, check:llms, the index tests) checks its generated files.
+            const generators = new Set([
+              'plugins/stuffbucket/router/scripts/build-index.js',
+              'plugins/stuffbucket/catalog/skill-creator/scripts/generate_llms_txt.py',
+              'scripts/build-readme.js',
+            ]);
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: pr.number,
+              per_page: 100,
+            });
+            const changed = files
+              .flatMap((f) => [f.filename, f.previous_filename])
+              .filter((name) => generators.has(name));
+            if (changed.length > 0) {
+              core.notice(`Skipping generated-file rebuild: this PR changes ${changed.join(', ')}`);
+              return;
+            }
+
             core.setOutput('number', pr.number);
             core.setOutput('branch', pr.head.ref);
             core.setOutput('should_run', 'true');
