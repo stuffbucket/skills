@@ -23,7 +23,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
 
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
@@ -148,7 +148,7 @@ jobs:
 
       # No cache in a write-token job: the post-step save would let code in
       # this job poison the cache that other workflows restore.
-      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         if: needs.validate-submission.result == 'success' && needs.validate-submission.outputs.has_attachment == 'true'
         with:
           cache: false
