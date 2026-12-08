@@ -104,7 +104,7 @@ Some catalog skills are working modes: `rigor` (the `rigor-mode` skill and its `
 (the `noodle` skill and its `noodle-*` stages). A mode stays on for the rest of the session once switched on:
 
 ```text
-/stuffbucket:mode rigor        or   "use rigor mode", "rigor mode on"
+/stuffbucket:mode rigor         or   "use rigor mode", "rigor mode on"
 /stuffbucket:mode noodle        or   "use noodle mode", "noodle mode on"
 /stuffbucket:mode off           or   "mode off", "rigor mode off"
 /stuffbucket:mode               shows the current mode
