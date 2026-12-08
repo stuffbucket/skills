@@ -979,13 +979,13 @@
       "lines": 62
     },
     {
-      "name": "poteto-authoring-a-skill",
+      "name": "rigor-authoring-a-skill",
       "namespace": "general",
-      "id": "general/poteto-authoring-a-skill",
-      "description": "Use only after poteto-mode routes creation or modification of an Agent Skill to this evidence-driven skill-authoring playbook.",
-      "path": "plugins/stuffbucket/catalog/poteto-authoring-a-skill",
+      "id": "general/rigor-authoring-a-skill",
+      "description": "Use only after rigor-mode routes creation or modification of an Agent Skill to this evidence-driven skill-authoring playbook.",
+      "path": "plugins/stuffbucket/catalog/rigor-authoring-a-skill",
       "tags": [
-        "poteto",
+        "rigor",
         "authoring",
         "a"
       ],
@@ -994,13 +994,13 @@
       "lines": 24
     },
     {
-      "name": "poteto-autonomous-run",
+      "name": "rigor-autonomous-run",
       "namespace": "general",
-      "id": "general/poteto-autonomous-run",
-      "description": "Use only after poteto-mode routes a long-running goal with an explicit completion predicate and bounded autonomy to this autonomous-run playbook.",
-      "path": "plugins/stuffbucket/catalog/poteto-autonomous-run",
+      "id": "general/rigor-autonomous-run",
+      "description": "Use only after rigor-mode routes a long-running goal with an explicit completion predicate and bounded autonomy to this autonomous-run playbook.",
+      "path": "plugins/stuffbucket/catalog/rigor-autonomous-run",
       "tags": [
-        "poteto",
+        "rigor",
         "autonomous",
         "run"
       ],
@@ -1009,13 +1009,13 @@
       "lines": 24
     },
     {
-      "name": "poteto-autopilot-full",
+      "name": "rigor-autopilot-full",
       "namespace": "general",
-      "id": "general/poteto-autopilot-full",
-      "description": "Use only after poteto-mode routes explicitly authorized ownership of a change queue through review, repair, and landing to this full-autopilot playbook.",
-      "path": "plugins/stuffbucket/catalog/poteto-autopilot-full",
+      "id": "general/rigor-autopilot-full",
+      "description": "Use only after rigor-mode routes explicitly authorized ownership of a change queue through review, repair, and landing to this full-autopilot playbook.",
+      "path": "plugins/stuffbucket/catalog/rigor-autopilot-full",
       "tags": [
-        "poteto",
+        "rigor",
         "autopilot",
         "full"
       ],
@@ -1024,13 +1024,13 @@
       "lines": 34
     },
     {
-      "name": "poteto-autopilot-stack",
+      "name": "rigor-autopilot-stack",
       "namespace": "general",
-      "id": "general/poteto-autopilot-stack",
-      "description": "Use only after poteto-mode routes creation and verification of a stacked change series without merging it to this stack playbook.",
-      "path": "plugins/stuffbucket/catalog/poteto-autopilot-stack",
+      "id": "general/rigor-autopilot-stack",
+      "description": "Use only after rigor-mode routes creation and verification of a stacked change series without merging it to this stack playbook.",
+      "path": "plugins/stuffbucket/catalog/rigor-autopilot-stack",
       "tags": [
-        "poteto",
+        "rigor",
         "autopilot",
         "stack"
       ],
@@ -1039,13 +1039,13 @@
       "lines": 23
     },
     {
-      "name": "poteto-babysit",
+      "name": "rigor-babysit",
       "namespace": "general",
-      "id": "general/poteto-babysit",
-      "description": "Use only after poteto-mode routes monitoring and review of an open pull request through checks, feedback, and merge readiness to this babysit playbook.",
-      "path": "plugins/stuffbucket/catalog/poteto-babysit",
+      "id": "general/rigor-babysit",
+      "description": "Use only after rigor-mode routes monitoring and review of an open pull request through checks, feedback, and merge readiness to this babysit playbook.",
+      "path": "plugins/stuffbucket/catalog/rigor-babysit",
       "tags": [
-        "poteto",
+        "rigor",
         "babysit"
       ],
       "routing": "explicit",
@@ -1053,13 +1053,13 @@
       "lines": 28
     },
     {
-      "name": "poteto-bug-fix",
+      "name": "rigor-bug-fix",
       "namespace": "general",
-      "id": "general/poteto-bug-fix",
-      "description": "Use only after poteto-mode routes a defect, regression, failing test, or incorrect behavior to this evidence-driven bug-fix playbook.",
-      "path": "plugins/stuffbucket/catalog/poteto-bug-fix",
+      "id": "general/rigor-bug-fix",
+      "description": "Use only after rigor-mode routes a defect, regression, failing test, or incorrect behavior to this evidence-driven bug-fix playbook.",
+      "path": "plugins/stuffbucket/catalog/rigor-bug-fix",
       "tags": [
-        "poteto",
+        "rigor",
         "bug",
         "fix"
       ],
@@ -1068,13 +1068,13 @@
       "lines": 27
     },
     {
-      "name": "poteto-eval",
+      "name": "rigor-eval",
       "namespace": "general",
-      "id": "general/poteto-eval",
-      "description": "Use only after poteto-mode routes a controlled comparison, benchmark, evaluation set, or falsifiable quality experiment to this eval playbook.",
-      "path": "plugins/stuffbucket/catalog/poteto-eval",
+      "id": "general/rigor-eval",
+      "description": "Use only after rigor-mode routes a controlled comparison, benchmark, evaluation set, or falsifiable quality experiment to this eval playbook.",
+      "path": "plugins/stuffbucket/catalog/rigor-eval",
       "tags": [
-        "poteto",
+        "rigor",
         "eval"
       ],
       "routing": "explicit",
@@ -1082,13 +1082,13 @@
       "lines": 29
     },
     {
-      "name": "poteto-feature",
+      "name": "rigor-feature",
       "namespace": "general",
-      "id": "general/poteto-feature",
-      "description": "Use only after poteto-mode routes a request for new behavior or a product capability to this contract-first feature playbook.",
-      "path": "plugins/stuffbucket/catalog/poteto-feature",
+      "id": "general/rigor-feature",
+      "description": "Use only after rigor-mode routes a request for new behavior or a product capability to this contract-first feature playbook.",
+      "path": "plugins/stuffbucket/catalog/rigor-feature",
       "tags": [
-        "poteto",
+        "rigor",
         "feature"
       ],
       "routing": "explicit",
@@ -1096,13 +1096,13 @@
       "lines": 26
     },
     {
-      "name": "poteto-hillclimb",
+      "name": "rigor-hillclimb",
       "namespace": "general",
-      "id": "general/poteto-hillclimb",
-      "description": "Use only after poteto-mode routes an iterative metric-improvement task with a runnable benchmark and stopping rule to this hillclimb playbook.",
-      "path": "plugins/stuffbucket/catalog/poteto-hillclimb",
+      "id": "general/rigor-hillclimb",
+      "description": "Use only after rigor-mode routes an iterative metric-improvement task with a runnable benchmark and stopping rule to this hillclimb playbook.",
+      "path": "plugins/stuffbucket/catalog/rigor-hillclimb",
       "tags": [
-        "poteto",
+        "rigor",
         "hillclimb"
       ],
       "routing": "explicit",
@@ -1110,13 +1110,13 @@
       "lines": 28
     },
     {
-      "name": "poteto-investigation",
+      "name": "rigor-investigation",
       "namespace": "general",
-      "id": "general/poteto-investigation",
-      "description": "Use only after poteto-mode routes a read-only explanation, repository investigation, architecture question, or evidence-based decision to this playbook.",
-      "path": "plugins/stuffbucket/catalog/poteto-investigation",
+      "id": "general/rigor-investigation",
+      "description": "Use only after rigor-mode routes a read-only explanation, repository investigation, architecture question, or evidence-based decision to this playbook.",
+      "path": "plugins/stuffbucket/catalog/rigor-investigation",
       "tags": [
-        "poteto",
+        "rigor",
         "investigation"
       ],
       "routing": "explicit",
@@ -1124,13 +1124,13 @@
       "lines": 26
     },
     {
-      "name": "poteto-mode",
+      "name": "rigor-mode",
       "namespace": "general",
-      "id": "general/poteto-mode",
-      "description": "Use only when the user asks for Poteto mode, Poteto's working style, or explicitly invokes this workflow; routes investigations, bug fixes, features, refactors, performance work, evals, pull requests, and long-running tasks through evidence-driven playbooks.",
-      "path": "plugins/stuffbucket/catalog/poteto-mode",
+      "id": "general/rigor-mode",
+      "description": "Use only when the user asks for Rigor mode, Rigor's working style, or explicitly invokes this workflow; routes investigations, bug fixes, features, refactors, performance work, evals, pull requests, and long-running tasks through evidence-driven playbooks.",
+      "path": "plugins/stuffbucket/catalog/rigor-mode",
       "tags": [
-        "poteto",
+        "rigor",
         "mode"
       ],
       "routing": "explicit",
@@ -1138,13 +1138,13 @@
       "lines": 143
     },
     {
-      "name": "poteto-multi-phase-plan",
+      "name": "rigor-multi-phase-plan",
       "namespace": "general",
-      "id": "general/poteto-multi-phase-plan",
-      "description": "Use only after poteto-mode routes a plan-only request for phased, dependency-aware work with verification gates to this planning playbook.",
-      "path": "plugins/stuffbucket/catalog/poteto-multi-phase-plan",
+      "id": "general/rigor-multi-phase-plan",
+      "description": "Use only after rigor-mode routes a plan-only request for phased, dependency-aware work with verification gates to this planning playbook.",
+      "path": "plugins/stuffbucket/catalog/rigor-multi-phase-plan",
       "tags": [
-        "poteto",
+        "rigor",
         "multi",
         "phase",
         "plan"
@@ -1154,13 +1154,13 @@
       "lines": 25
     },
     {
-      "name": "poteto-opening-a-pr",
+      "name": "rigor-opening-a-pr",
       "namespace": "general",
-      "id": "general/poteto-opening-a-pr",
-      "description": "Use only after poteto-mode routes preparation and opening of a pull request with concise rationale and verification evidence to this playbook.",
-      "path": "plugins/stuffbucket/catalog/poteto-opening-a-pr",
+      "id": "general/rigor-opening-a-pr",
+      "description": "Use only after rigor-mode routes preparation and opening of a pull request with concise rationale and verification evidence to this playbook.",
+      "path": "plugins/stuffbucket/catalog/rigor-opening-a-pr",
       "tags": [
-        "poteto",
+        "rigor",
         "opening",
         "a",
         "pr"
@@ -1170,13 +1170,13 @@
       "lines": 26
     },
     {
-      "name": "poteto-pause-safely",
+      "name": "rigor-pause-safely",
       "namespace": "general",
-      "id": "general/poteto-pause-safely",
-      "description": "Use only after poteto-mode routes a durable handoff or safe pause that must preserve state, evidence, and a precise restart point to this playbook.",
-      "path": "plugins/stuffbucket/catalog/poteto-pause-safely",
+      "id": "general/rigor-pause-safely",
+      "description": "Use only after rigor-mode routes a durable handoff or safe pause that must preserve state, evidence, and a precise restart point to this playbook.",
+      "path": "plugins/stuffbucket/catalog/rigor-pause-safely",
       "tags": [
-        "poteto",
+        "rigor",
         "pause",
         "safely"
       ],
@@ -1185,13 +1185,13 @@
       "lines": 22
     },
     {
-      "name": "poteto-perf-issue",
+      "name": "rigor-perf-issue",
       "namespace": "general",
-      "id": "general/poteto-perf-issue",
-      "description": "Use only after poteto-mode routes one measured performance defect, latency regression, throughput issue, or memory problem to this performance playbook.",
-      "path": "plugins/stuffbucket/catalog/poteto-perf-issue",
+      "id": "general/rigor-perf-issue",
+      "description": "Use only after rigor-mode routes one measured performance defect, latency regression, throughput issue, or memory problem to this performance playbook.",
+      "path": "plugins/stuffbucket/catalog/rigor-perf-issue",
       "tags": [
-        "poteto",
+        "rigor",
         "perf",
         "issue"
       ],
@@ -1200,13 +1200,13 @@
       "lines": 25
     },
     {
-      "name": "poteto-prototype",
+      "name": "rigor-prototype",
       "namespace": "general",
-      "id": "general/poteto-prototype",
-      "description": "Use only after poteto-mode routes a reversible design experiment, feasibility probe, or competing implementation choice to this prototype playbook.",
-      "path": "plugins/stuffbucket/catalog/poteto-prototype",
+      "id": "general/rigor-prototype",
+      "description": "Use only after rigor-mode routes a reversible design experiment, feasibility probe, or competing implementation choice to this prototype playbook.",
+      "path": "plugins/stuffbucket/catalog/rigor-prototype",
       "tags": [
-        "poteto",
+        "rigor",
         "prototype"
       ],
       "routing": "explicit",
@@ -1214,13 +1214,13 @@
       "lines": 26
     },
     {
-      "name": "poteto-refactoring",
+      "name": "rigor-refactoring",
       "namespace": "general",
-      "id": "general/poteto-refactoring",
-      "description": "Use only after poteto-mode routes a behavior-preserving structure change, cleanup, migration, or simplification to this refactoring playbook.",
-      "path": "plugins/stuffbucket/catalog/poteto-refactoring",
+      "id": "general/rigor-refactoring",
+      "description": "Use only after rigor-mode routes a behavior-preserving structure change, cleanup, migration, or simplification to this refactoring playbook.",
+      "path": "plugins/stuffbucket/catalog/rigor-refactoring",
       "tags": [
-        "poteto",
+        "rigor",
         "refactoring"
       ],
       "routing": "explicit",
@@ -1228,13 +1228,13 @@
       "lines": 27
     },
     {
-      "name": "poteto-runtime-forensics",
+      "name": "rigor-runtime-forensics",
       "namespace": "general",
-      "id": "general/poteto-runtime-forensics",
-      "description": "Use only after poteto-mode routes diagnosis of a live process, hang, crash, leak, contention issue, or runtime anomaly to this forensics playbook.",
-      "path": "plugins/stuffbucket/catalog/poteto-runtime-forensics",
+      "id": "general/rigor-runtime-forensics",
+      "description": "Use only after rigor-mode routes diagnosis of a live process, hang, crash, leak, contention issue, or runtime anomaly to this forensics playbook.",
+      "path": "plugins/stuffbucket/catalog/rigor-runtime-forensics",
       "tags": [
-        "poteto",
+        "rigor",
         "runtime",
         "forensics"
       ],
@@ -1243,13 +1243,13 @@
       "lines": 25
     },
     {
-      "name": "poteto-session-pickup",
+      "name": "rigor-session-pickup",
       "namespace": "general",
-      "id": "general/poteto-session-pickup",
-      "description": "Use only after poteto-mode routes resumption of prior work from repository state, durable notes, and current evidence to this session-pickup playbook.",
-      "path": "plugins/stuffbucket/catalog/poteto-session-pickup",
+      "id": "general/rigor-session-pickup",
+      "description": "Use only after rigor-mode routes resumption of prior work from repository state, durable notes, and current evidence to this session-pickup playbook.",
+      "path": "plugins/stuffbucket/catalog/rigor-session-pickup",
       "tags": [
-        "poteto",
+        "rigor",
         "session",
         "pickup"
       ],
@@ -1258,13 +1258,13 @@
       "lines": 25
     },
     {
-      "name": "poteto-shipping",
+      "name": "rigor-shipping",
       "namespace": "general",
-      "id": "general/poteto-shipping",
-      "description": "Use only after poteto-mode routes authorized pull-request landing, stacked-branch integration, or merge verification to this shipping playbook.",
-      "path": "plugins/stuffbucket/catalog/poteto-shipping",
+      "id": "general/rigor-shipping",
+      "description": "Use only after rigor-mode routes authorized pull-request landing, stacked-branch integration, or merge verification to this shipping playbook.",
+      "path": "plugins/stuffbucket/catalog/rigor-shipping",
       "tags": [
-        "poteto",
+        "rigor",
         "shipping"
       ],
       "routing": "explicit",
@@ -1272,13 +1272,13 @@
       "lines": 32
     },
     {
-      "name": "poteto-trace-forensics",
+      "name": "rigor-trace-forensics",
       "namespace": "general",
-      "id": "general/poteto-trace-forensics",
-      "description": "Use only after poteto-mode routes analysis of an existing trace, profile, capture, log bundle, or recording to this trace-forensics playbook.",
-      "path": "plugins/stuffbucket/catalog/poteto-trace-forensics",
+      "id": "general/rigor-trace-forensics",
+      "description": "Use only after rigor-mode routes analysis of an existing trace, profile, capture, log bundle, or recording to this trace-forensics playbook.",
+      "path": "plugins/stuffbucket/catalog/rigor-trace-forensics",
       "tags": [
-        "poteto",
+        "rigor",
         "trace",
         "forensics"
       ],
@@ -1287,13 +1287,13 @@
       "lines": 24
     },
     {
-      "name": "poteto-visual-parity",
+      "name": "rigor-visual-parity",
       "namespace": "general",
-      "id": "general/poteto-visual-parity",
-      "description": "Use only after poteto-mode routes a pixel-equivalent UI migration, visual reproduction, or screenshot-matching task to this parity playbook.",
-      "path": "plugins/stuffbucket/catalog/poteto-visual-parity",
+      "id": "general/rigor-visual-parity",
+      "description": "Use only after rigor-mode routes a pixel-equivalent UI migration, visual reproduction, or screenshot-matching task to this parity playbook.",
+      "path": "plugins/stuffbucket/catalog/rigor-visual-parity",
       "tags": [
-        "poteto",
+        "rigor",
         "visual",
         "parity"
       ],
@@ -1302,13 +1302,13 @@
       "lines": 24
     },
     {
-      "name": "poteto-worktree-cleanup",
+      "name": "rigor-worktree-cleanup",
       "namespace": "general",
-      "id": "general/poteto-worktree-cleanup",
-      "description": "Use only after poteto-mode routes inspection and safe cleanup of Git worktrees and branches to this non-destructive cleanup playbook.",
-      "path": "plugins/stuffbucket/catalog/poteto-worktree-cleanup",
+      "id": "general/rigor-worktree-cleanup",
+      "description": "Use only after rigor-mode routes inspection and safe cleanup of Git worktrees and branches to this non-destructive cleanup playbook.",
+      "path": "plugins/stuffbucket/catalog/rigor-worktree-cleanup",
       "tags": [
-        "poteto",
+        "rigor",
         "worktree",
         "cleanup"
       ],

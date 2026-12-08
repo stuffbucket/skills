@@ -473,9 +473,9 @@ async function run() {
     explicitRoutingResp.result.content[0].text,
   );
   test(
-    "generic intent excludes explicit-only Poteto workflows",
-    explicitRoutingSkills.every((skill) => !skill.name.startsWith("poteto-")),
-    "no poteto-* results",
+    "generic intent excludes explicit-only Rigor workflows",
+    explicitRoutingSkills.every((skill) => !skill.name.startsWith("rigor-")),
+    "no rigor-* results",
   );
   test(
     "full-sentence failing-test intent finds the public testing workflow",
@@ -485,28 +485,28 @@ async function run() {
 
   send(proc, "tools/call", {
     name: "list_skills",
-    arguments: { query: "Use Poteto mode to ship a change" },
+    arguments: { query: "Use Rigor mode to ship a change" },
   });
-  const potetoOptInResp = await waitForResponse();
-  const potetoOptInSkills = JSON.parse(
-    potetoOptInResp.result.content[0].text,
+  const rigorOptInResp = await waitForResponse();
+  const rigorOptInSkills = JSON.parse(
+    rigorOptInResp.result.content[0].text,
   );
   test(
-    "explicit Poteto opt-in discovers the Poteto root",
-    potetoOptInSkills.some((skill) => skill.name === "poteto-mode"),
-    "poteto-mode result",
+    "explicit Rigor opt-in discovers the Rigor root",
+    rigorOptInSkills.some((skill) => skill.name === "rigor-mode"),
+    "rigor-mode result",
   );
 
   send(proc, "tools/call", {
     name: "get_skill",
-    arguments: { name: "poteto-bug-fix" },
+    arguments: { name: "rigor-bug-fix" },
   });
   const explicitGetResp = await waitForResponse();
   test(
     "explicit-only playbooks remain directly loadable",
-    explicitGetResp.result.content[0].text.includes("name: poteto-bug-fix") &&
+    explicitGetResp.result.content[0].text.includes("name: rigor-bug-fix") &&
       !explicitGetResp.result.isError,
-    "poteto-bug-fix body",
+    "rigor-bug-fix body",
   );
 
   // --- Test 6: list_skills (stemming test) ---

@@ -100,13 +100,13 @@ must supply the environment variable through their MCP launch configuration or p
 
 ### Modes
 
-Some catalog skills are working modes: `poteto` (the `poteto-mode` skill and its `poteto-*` playbooks) and `noodle`
+Some catalog skills are working modes: `rigor` (the `rigor-mode` skill and its `rigor-*` playbooks) and `noodle`
 (the `noodle` skill and its `noodle-*` stages). A mode stays on for the rest of the session once switched on:
 
 ```text
-/stuffbucket:mode poteto        or   "use poteto mode", "poteto mode on"
+/stuffbucket:mode rigor         or   "use rigor mode", "rigor mode on"
 /stuffbucket:mode noodle        or   "use noodle mode", "noodle mode on"
-/stuffbucket:mode off           or   "mode off", "poteto mode off"
+/stuffbucket:mode off           or   "mode off", "rigor mode off"
 /stuffbucket:mode               shows the current mode
 ```
 
@@ -118,7 +118,7 @@ While a mode is on, the plugin's hooks keep it in use in Claude Code and Copilot
 - The first file change or command in a request is refused until a playbook of the active mode has been loaded with
   `get_skill` during that request. The refusal names the playbooks; the agent loads one and retries. It fires at most once
   per request, so a missing playbook never blocks the session.
-- Delegates (subagents) receive the mode's contract section: Poteto's "Delegate contract", Noodle's "Stage contract".
+- Delegates (subagents) receive the mode's contract section: Rigor's "Delegate contract", Noodle's "Stage contract".
 
 Mode state is per session, kept in the user cache directory (`stuffbucket/sessions`), never in the repository, and pruned
 after 30 days. A new session starts with no mode; `/clear`, which both hosts implement as a new session in the same
@@ -230,32 +230,32 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full guide, or read the [Best Pra
 | `pages-prepare-vite` | Prepares a Vite project for GitHub Pages deployment via GitHub Actions |
 | `pages-publish-vite` | Monitors the GitHub Actions deployment workflow and reports the live GitHub Pages URL |
 | `pages-push-vite` | Pushes the current branch to the git remote, triggering the GitHub Actions workflow that builds and deploys the Vite project to GitHub Pages |
-| `poteto-authoring-a-skill` | Use only after poteto-mode routes creation or modification of an Agent Skill to this evidence-driven skill-authoring playbook. |
-| `poteto-autonomous-run` | Use only after poteto-mode routes a long-running goal with an explicit completion predicate and bounded autonomy to this autonomous-run playbook. |
-| `poteto-autopilot-full` | Use only after poteto-mode routes explicitly authorized ownership of a change queue through review, repair, and landing to this full-autopilot playbook. |
-| `poteto-autopilot-stack` | Use only after poteto-mode routes creation and verification of a stacked change series without merging it to this stack playbook. |
-| `poteto-babysit` | Use only after poteto-mode routes monitoring and review of an open pull request through checks, feedback, and merge readiness to this babysit playbook. |
-| `poteto-bug-fix` | Use only after poteto-mode routes a defect, regression, failing test, or incorrect behavior to this evidence-driven bug-fix playbook. |
-| `poteto-eval` | Use only after poteto-mode routes a controlled comparison, benchmark, evaluation set, or falsifiable quality experiment to this eval playbook. |
-| `poteto-feature` | Use only after poteto-mode routes a request for new behavior or a product capability to this contract-first feature playbook. |
-| `poteto-hillclimb` | Use only after poteto-mode routes an iterative metric-improvement task with a runnable benchmark and stopping rule to this hillclimb playbook. |
-| `poteto-investigation` | Use only after poteto-mode routes a read-only explanation, repository investigation, architecture question, or evidence-based decision to this playbook. |
-| `poteto-mode` | Use only when the user asks for Poteto mode, Poteto's working style, or explicitly invokes this workflow; routes investigations, bug fixes, features, refactors, performance work, evals, pull requests, and long-running tasks through evidence-driven playbooks. |
-| `poteto-multi-phase-plan` | Use only after poteto-mode routes a plan-only request for phased, dependency-aware work with verification gates to this planning playbook. |
-| `poteto-opening-a-pr` | Use only after poteto-mode routes preparation and opening of a pull request with concise rationale and verification evidence to this playbook. |
-| `poteto-pause-safely` | Use only after poteto-mode routes a durable handoff or safe pause that must preserve state, evidence, and a precise restart point to this playbook. |
-| `poteto-perf-issue` | Use only after poteto-mode routes one measured performance defect, latency regression, throughput issue, or memory problem to this performance playbook. |
-| `poteto-prototype` | Use only after poteto-mode routes a reversible design experiment, feasibility probe, or competing implementation choice to this prototype playbook. |
-| `poteto-refactoring` | Use only after poteto-mode routes a behavior-preserving structure change, cleanup, migration, or simplification to this refactoring playbook. |
-| `poteto-runtime-forensics` | Use only after poteto-mode routes diagnosis of a live process, hang, crash, leak, contention issue, or runtime anomaly to this forensics playbook. |
-| `poteto-session-pickup` | Use only after poteto-mode routes resumption of prior work from repository state, durable notes, and current evidence to this session-pickup playbook. |
-| `poteto-shipping` | Use only after poteto-mode routes authorized pull-request landing, stacked-branch integration, or merge verification to this shipping playbook. |
-| `poteto-trace-forensics` | Use only after poteto-mode routes analysis of an existing trace, profile, capture, log bundle, or recording to this trace-forensics playbook. |
-| `poteto-visual-parity` | Use only after poteto-mode routes a pixel-equivalent UI migration, visual reproduction, or screenshot-matching task to this parity playbook. |
-| `poteto-worktree-cleanup` | Use only after poteto-mode routes inspection and safe cleanup of Git worktrees and branches to this non-destructive cleanup playbook. |
 | `react` | Root index for the react-* family — performance best practices (Vercel Engineering guidelines for React + Next.js) and composition patterns (compound components, render props, context, React 19 API changes) |
 | `react-best-practices` | React and Next.js performance optimization guidelines from Vercel Engineering |
 | `react-composition` | React composition patterns that scale |
+| `rigor-authoring-a-skill` | Use only after rigor-mode routes creation or modification of an Agent Skill to this evidence-driven skill-authoring playbook. |
+| `rigor-autonomous-run` | Use only after rigor-mode routes a long-running goal with an explicit completion predicate and bounded autonomy to this autonomous-run playbook. |
+| `rigor-autopilot-full` | Use only after rigor-mode routes explicitly authorized ownership of a change queue through review, repair, and landing to this full-autopilot playbook. |
+| `rigor-autopilot-stack` | Use only after rigor-mode routes creation and verification of a stacked change series without merging it to this stack playbook. |
+| `rigor-babysit` | Use only after rigor-mode routes monitoring and review of an open pull request through checks, feedback, and merge readiness to this babysit playbook. |
+| `rigor-bug-fix` | Use only after rigor-mode routes a defect, regression, failing test, or incorrect behavior to this evidence-driven bug-fix playbook. |
+| `rigor-eval` | Use only after rigor-mode routes a controlled comparison, benchmark, evaluation set, or falsifiable quality experiment to this eval playbook. |
+| `rigor-feature` | Use only after rigor-mode routes a request for new behavior or a product capability to this contract-first feature playbook. |
+| `rigor-hillclimb` | Use only after rigor-mode routes an iterative metric-improvement task with a runnable benchmark and stopping rule to this hillclimb playbook. |
+| `rigor-investigation` | Use only after rigor-mode routes a read-only explanation, repository investigation, architecture question, or evidence-based decision to this playbook. |
+| `rigor-mode` | Use only when the user asks for Rigor mode or explicitly invokes this workflow; routes investigations, bug fixes, features, refactors, performance work, evals, pull requests, and long-running tasks through evidence-driven playbooks. |
+| `rigor-multi-phase-plan` | Use only after rigor-mode routes a plan-only request for phased, dependency-aware work with verification gates to this planning playbook. |
+| `rigor-opening-a-pr` | Use only after rigor-mode routes preparation and opening of a pull request with concise rationale and verification evidence to this playbook. |
+| `rigor-pause-safely` | Use only after rigor-mode routes a durable handoff or safe pause that must preserve state, evidence, and a precise restart point to this playbook. |
+| `rigor-perf-issue` | Use only after rigor-mode routes one measured performance defect, latency regression, throughput issue, or memory problem to this performance playbook. |
+| `rigor-prototype` | Use only after rigor-mode routes a reversible design experiment, feasibility probe, or competing implementation choice to this prototype playbook. |
+| `rigor-refactoring` | Use only after rigor-mode routes a behavior-preserving structure change, cleanup, migration, or simplification to this refactoring playbook. |
+| `rigor-runtime-forensics` | Use only after rigor-mode routes diagnosis of a live process, hang, crash, leak, contention issue, or runtime anomaly to this forensics playbook. |
+| `rigor-session-pickup` | Use only after rigor-mode routes resumption of prior work from repository state, durable notes, and current evidence to this session-pickup playbook. |
+| `rigor-shipping` | Use only after rigor-mode routes authorized pull-request landing, stacked-branch integration, or merge verification to this shipping playbook. |
+| `rigor-trace-forensics` | Use only after rigor-mode routes analysis of an existing trace, profile, capture, log bundle, or recording to this trace-forensics playbook. |
+| `rigor-visual-parity` | Use only after rigor-mode routes a pixel-equivalent UI migration, visual reproduction, or screenshot-matching task to this parity playbook. |
+| `rigor-worktree-cleanup` | Use only after rigor-mode routes inspection and safe cleanup of Git worktrees and branches to this non-destructive cleanup playbook. |
 | `skill-creator` | Guide for creating effective skills |
 | `skill-eval-loop` | Run the observe-analyze-iterate loop on promptfoo evals for a skill collection |
 | `tauri` | Root index for Tauri v2 (desktop + mobile apps from a Rust core and a WebView frontend) — setup, architecture, commands, events, plugins, security, bundling, sidecars, windows, tray/menu, updater, plugin authoring, debug/test |

@@ -30,7 +30,7 @@ const REAL_SKILLS = [
   "colima-docker-setup", // assets/*.yaml, references/, scripts/setup.sh (retrieval only)
   "noodle-meditate", // real scripts/snapshot.sh + golden-only extras
   "noodle-unslop", // references/patterns.md, LICENSE.txt outside resource roots
-  "poteto-bug-fix", // explicit-routing skill with its real body
+  "rigor-bug-fix", // explicit-routing skill with its real body
   "react", // family root
   "skill-creator", // real .py/.mjs scripts and JSON references
   "tauri-commands", // templates/
@@ -305,10 +305,10 @@ const SPECIAL_QUERIES = [
 ];
 
 const EXPLICIT_QUERIES = [
-  "poteto", "Poteto", "use poteto mode", "Use Poteto mode to ship a change", "poteto bug fix",
-  "bug fix", "poteto-bug-fix", "poteto shipping", "shipping", "poteto autopilot full",
-  "autopilot", "poteto mode autopilot", "poteto worktree cleanup", "mode", "poteto-mode",
-  "POTETO MODE", "pot", "poteto123", "poteto trace forensics and runtime forensics",
+  "rigor", "Rigor", "use rigor mode", "Use Rigor mode to ship a change", "rigor bug fix",
+  "bug fix", "rigor-bug-fix", "rigor shipping", "shipping", "rigor autopilot full",
+  "autopilot", "rigor mode autopilot", "rigor worktree cleanup", "mode", "rigor-mode",
+  "RIGOR MODE", "rig", "rigor123", "rigor trace forensics and runtime forensics",
 ];
 
 const FRAGMENT_QUERIES = [
@@ -341,7 +341,7 @@ const LIST_NAMESPACE_CASES = [
   { query: "signing", namespaces: ["tauri"] },
   { query: "signing", namespaces: ["general"] },
   { query: "git", namespaces: ["design"] },
-  { query: "poteto mode", namespaces: ["general"] },
+  { query: "rigor mode", namespaces: ["general"] },
   { query: "bug fix", namespaces: ["general"] },
   { query: "windows", namespaces: "tauri" },
   { query: "xyzzy", namespaces: ["react"] },
@@ -361,7 +361,7 @@ const LIST_ARGUMENT_CASES = [
 
 const GET_FUZZY_NAMES = [
   "file-management", "tauri-windows-splash", "noodle", "design-type", "tauri-bundling-macos",
-  "pages-", "boundary-d", "react-", "skill", "poteto", "poteto-auto", "tauri-", "design",
+  "pages-", "boundary-d", "react-", "skill", "rigor", "rigor-auto", "tauri-", "design",
   "git-workflow-skill-extra", "react-composition-patterns", "design-colorize-v2",
   "splashscreen", "macos signing", "git workflow", "colima", "docker", "azure", "unslop",
   "meditate", "ruminate", "refactoring", "e2e tests webdriver", "custom titlebar", "deep link",
@@ -399,10 +399,10 @@ const GET_ARGUMENT_CASES = [
   { name: "general/git-workflow-skill", namespace: "general" },
   { name: "general/git-workflow-skill", namespace: "tauri" },
   { name: "commands", namespace: "tauri" },
-  { name: "poteto-mode" },
-  { name: "poteto-bug-fix" },
-  { name: "general/poteto-shipping" },
-  { name: "poteto/poteto-mode" },
+  { name: "rigor-mode" },
+  { name: "rigor-bug-fix" },
+  { name: "general/rigor-shipping" },
+  { name: "rigor/rigor-mode" },
   { name: "react-composition" },
   { name: "ghostty-config" },
   { name: "npm-trusted-publishing" },

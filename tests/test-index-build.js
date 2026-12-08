@@ -339,13 +339,13 @@ console.log("modes");
 {
   const committed = JSON.parse(fs.readFileSync(TRACKED_INDEX, "utf8"));
   const byId = new Map((committed.modes || []).map((mode) => [mode.id, mode]));
-  test("committed index declares the poteto and noodle modes", [...byId.keys()].join(",") === "noodle,poteto");
+  test("committed index declares the rigor and noodle modes", [...byId.keys()].join(",") === "noodle,rigor");
   test(
-    "poteto mode routes through poteto-mode and its playbooks",
-    byId.get("poteto")?.skill === "general/poteto-mode" &&
-      byId.get("poteto").contract === "Delegate contract" &&
-      byId.get("poteto").playbooks.includes("poteto-feature") &&
-      !byId.get("poteto").playbooks.includes("poteto-mode"),
+    "rigor mode routes through rigor-mode and its playbooks",
+    byId.get("rigor")?.skill === "general/rigor-mode" &&
+      byId.get("rigor").contract === "Delegate contract" &&
+      byId.get("rigor").playbooks.includes("rigor-feature") &&
+      !byId.get("rigor").playbooks.includes("rigor-mode"),
   );
   test(
     "noodle mode routes through noodle and its stages",

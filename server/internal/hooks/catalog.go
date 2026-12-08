@@ -1,5 +1,5 @@
 // Package hooks implements the host hook events: the session-start routing
-// policy, and the session-scoped modes (for example Poteto and Noodle) that
+// policy, and the session-scoped modes (for example Rigor and Noodle) that
 // keep a mode skill's playbooks in use while the mode is on.
 package hooks
 
@@ -28,7 +28,7 @@ func (m *Mode) SkillName() string {
 	return m.Skill[strings.LastIndex(m.Skill, "/")+1:]
 }
 
-// Title is the mode's display name, e.g. "Poteto".
+// Title is the mode's display name, e.g. "Rigor".
 func (m *Mode) Title() string {
 	return strings.ToUpper(m.ID[:1]) + m.ID[1:]
 }

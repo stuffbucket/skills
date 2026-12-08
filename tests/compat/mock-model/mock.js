@@ -16,7 +16,7 @@
 // Prompt markers:
 //   SBTEST:write <path>               write the file; if refused, retry once without loading anything
 //                                     (a mode's gate should refuse the first write and allow the retry)
-//   SBTEST:loadwrite <path> [skill]   load a playbook with get_skill (default poteto-bug-fix), then write
+//   SBTEST:loadwrite <path> [skill]   load a playbook with get_skill (default rigor-bug-fix), then write
 //                                     (the gate should allow the first write); uses ToolSearch first when
 //                                     the host defers MCP tools, as Claude Code does
 //   SBTEST:delegate                   start a subagent; its first request should carry the delegate contract
@@ -106,7 +106,7 @@ function decide(body) {
       return { tool: search.name, input: { query: `select:${deferred}` } };
     }
     if (skillTool && !used.some((n) => /get_skill$/.test(n))) {
-      return { tool: skillTool.name, input: { name: arg2 || "poteto-bug-fix" } };
+      return { tool: skillTool.name, input: { name: arg2 || "rigor-bug-fix" } };
     }
     if (!used.includes(writeTool.name)) return write();
     return { text: `LOADWRITE RESULT after ${used.join(" > ")}: ${lastText.slice(0, 200)}` };

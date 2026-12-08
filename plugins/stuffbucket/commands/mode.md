@@ -1,6 +1,6 @@
 ---
-description: Turn a Stuffbucket mode (noodle or poteto) on or off for this session
-argument-hint: "[noodle|poteto|off]"
+description: Turn a Stuffbucket mode (noodle or rigor) on or off for this session
+argument-hint: "[noodle|rigor|off]"
 ---
 stuffbucket-mode: $ARGUMENTS
 

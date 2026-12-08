@@ -278,9 +278,6 @@ func contains(list []string, s string) bool {
 func explicitlyNamesSkill(query string, s *Skill) bool {
 	queryTokens := asciiAlnumTokens(query)
 	skillTokens := strings.Split(s.Name, "-")
-	if strings.HasSuffix(s.Name, "-mode") {
-		return contains(queryTokens, skillTokens[0])
-	}
 	for _, t := range skillTokens {
 		if !contains(queryTokens, t) {
 			return false

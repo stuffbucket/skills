@@ -126,10 +126,10 @@ function hookFlow(label, run, host) {
   const start = run("session-start", payload({}));
   test(`${label}: session start prints the routing policy`, String(host.context(start.output)).includes(POLICY), start.detail);
 
-  const prompt = "Use poteto mode — café ☕";
+  const prompt = "Use rigor mode — café ☕";
   const on = run("prompt", payload(host.prompt(prompt)));
   const onText = String(host.promptContext(on.output));
-  test(`${label}: a prompt turns Poteto mode on`, onText.includes("Poteto mode is now on") && onText.includes("# Poteto mode"), on.detail);
+  test(`${label}: a prompt turns Rigor mode on`, onText.includes("Rigor mode is now on") && onText.includes("# Rigor mode"), on.detail);
   if (host.echoesPrompt) {
     test(`${label}: the prompt survives stdin encoding`, onText.startsWith(`<ctx/>\n\n${prompt}\n\n`), JSON.stringify(onText.slice(0, 80)));
   }
@@ -144,9 +144,9 @@ function hookFlow(label, run, host) {
   run("session-end", payload({ reason: host.clearReason }));
   const cleared = `${session}-cleared`;
   const next = run("session-start", JSON.stringify({ [host.sessionKey]: cleared, source: host.clearSource }));
-  test(`${label}: the mode survives /clear`, String(host.context(next.output)).includes("Poteto mode is on for this session"), next.detail);
+  test(`${label}: the mode survives /clear`, String(host.context(next.output)).includes("Rigor mode is on for this session"), next.detail);
 
-  const off = run("prompt", JSON.stringify({ [host.sessionKey]: cleared, ...host.prompt("poteto mode off") }));
+  const off = run("prompt", JSON.stringify({ [host.sessionKey]: cleared, ...host.prompt("rigor mode off") }));
   test(`${label}: a prompt turns the mode off`, String(host.promptContext(off.output)).includes("now off"), off.detail);
 }
 

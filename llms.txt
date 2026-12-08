@@ -94,32 +94,32 @@ skill's "Use when..." guidance when present.
 | pages-prepare-vite | "Prepares a Vite project for GitHub Pages deployment via GitHub Actions. Patc... | — |
 | pages-publish-vite | "Monitors the GitHub Actions deployment workflow and reports the live GitHub ... | — |
 | pages-push-vite | "Pushes the current branch to the git remote, triggering the GitHub Actions w... | — |
-| poteto-authoring-a-skill | "Use only after poteto-mode routes creation or modification of an Agent Skill... | — |
-| poteto-autonomous-run | "Use only after poteto-mode routes a long-running goal with an explicit compl... | — |
-| poteto-autopilot-full | "Use only after poteto-mode routes explicitly authorized ownership of a chang... | — |
-| poteto-autopilot-stack | "Use only after poteto-mode routes creation and verification of a stacked cha... | — |
-| poteto-babysit | "Use only after poteto-mode routes monitoring and review of an open pull requ... | — |
-| poteto-bug-fix | "Use only after poteto-mode routes a defect, regression, failing test, or inc... | — |
-| poteto-eval | "Use only after poteto-mode routes a controlled comparison, benchmark, evalua... | — |
-| poteto-feature | "Use only after poteto-mode routes a request for new behavior or a product ca... | — |
-| poteto-hillclimb | "Use only after poteto-mode routes an iterative metric-improvement task with ... | — |
-| poteto-investigation | "Use only after poteto-mode routes a read-only explanation, repository invest... | — |
-| poteto-mode | "Use only when the user asks for Poteto mode, Poteto's working style, or expl... | — |
-| poteto-multi-phase-plan | "Use only after poteto-mode routes a plan-only request for phased, dependency... | — |
-| poteto-opening-a-pr | "Use only after poteto-mode routes preparation and opening of a pull request ... | — |
-| poteto-pause-safely | "Use only after poteto-mode routes a durable handoff or safe pause that must ... | — |
-| poteto-perf-issue | "Use only after poteto-mode routes one measured performance defect, latency r... | — |
-| poteto-prototype | "Use only after poteto-mode routes a reversible design experiment, feasibilit... | — |
-| poteto-refactoring | "Use only after poteto-mode routes a behavior-preserving structure change, cl... | — |
-| poteto-runtime-forensics | "Use only after poteto-mode routes diagnosis of a live process, hang, crash, ... | — |
-| poteto-session-pickup | "Use only after poteto-mode routes resumption of prior work from repository s... | — |
-| poteto-shipping | "Use only after poteto-mode routes authorized pull-request landing, stacked-b... | — |
-| poteto-trace-forensics | "Use only after poteto-mode routes analysis of an existing trace, profile, ca... | — |
-| poteto-visual-parity | "Use only after poteto-mode routes a pixel-equivalent UI migration, visual re... | — |
-| poteto-worktree-cleanup | "Use only after poteto-mode routes inspection and safe cleanup of Git worktre... | — |
 | react | Root index for the react-* family — performance best practices (Vercel Engine... | — |
 | react-best-practices | React and Next.js performance optimization guidelines from Vercel Engineering... | — |
 | react-composition | React composition patterns that scale. Use when refactoring components with b... | — |
+| rigor-authoring-a-skill | "Use only after rigor-mode routes creation or modification of an Agent Skill ... | — |
+| rigor-autonomous-run | "Use only after rigor-mode routes a long-running goal with an explicit comple... | — |
+| rigor-autopilot-full | "Use only after rigor-mode routes explicitly authorized ownership of a change... | — |
+| rigor-autopilot-stack | "Use only after rigor-mode routes creation and verification of a stacked chan... | — |
+| rigor-babysit | "Use only after rigor-mode routes monitoring and review of an open pull reque... | — |
+| rigor-bug-fix | "Use only after rigor-mode routes a defect, regression, failing test, or inco... | — |
+| rigor-eval | "Use only after rigor-mode routes a controlled comparison, benchmark, evaluat... | — |
+| rigor-feature | "Use only after rigor-mode routes a request for new behavior or a product cap... | — |
+| rigor-hillclimb | "Use only after rigor-mode routes an iterative metric-improvement task with a... | — |
+| rigor-investigation | "Use only after rigor-mode routes a read-only explanation, repository investi... | — |
+| rigor-mode | "Use only when the user asks for Rigor mode or explicitly invokes this workfl... | — |
+| rigor-multi-phase-plan | "Use only after rigor-mode routes a plan-only request for phased, dependency-... | — |
+| rigor-opening-a-pr | "Use only after rigor-mode routes preparation and opening of a pull request w... | — |
+| rigor-pause-safely | "Use only after rigor-mode routes a durable handoff or safe pause that must p... | — |
+| rigor-perf-issue | "Use only after rigor-mode routes one measured performance defect, latency re... | — |
+| rigor-prototype | "Use only after rigor-mode routes a reversible design experiment, feasibility... | — |
+| rigor-refactoring | "Use only after rigor-mode routes a behavior-preserving structure change, cle... | — |
+| rigor-runtime-forensics | "Use only after rigor-mode routes diagnosis of a live process, hang, crash, l... | — |
+| rigor-session-pickup | "Use only after rigor-mode routes resumption of prior work from repository st... | — |
+| rigor-shipping | "Use only after rigor-mode routes authorized pull-request landing, stacked-br... | — |
+| rigor-trace-forensics | "Use only after rigor-mode routes analysis of an existing trace, profile, cap... | — |
+| rigor-visual-parity | "Use only after rigor-mode routes a pixel-equivalent UI migration, visual rep... | — |
+| rigor-worktree-cleanup | "Use only after rigor-mode routes inspection and safe cleanup of Git worktree... | — |
 | skill-creator | Guide for creating effective skills. This skill should be used when users wan... | — |
 | skill-eval-loop | Run the observe-analyze-iterate loop on promptfoo evals for a skill collectio... | — |
 | tauri | Root index for Tauri v2 (desktop + mobile apps from a Rust core and a WebView... | — |
