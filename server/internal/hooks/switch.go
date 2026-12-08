@@ -23,7 +23,7 @@ type Switch struct {
 }
 
 // The plugin command reaches the hooks as raw text on both hosts, e.g.
-// "/stuffbucket:mode poteto", so the hook applies it whether or not the host
+// "/stuffbucket:mode rigor", so the hook applies it whether or not the host
 // expands the command.
 var commandRe = regexp.MustCompile(`(?i)^\s*/(?:stuffbucket:)?mode(?:\s+([^\s]+))?\s*$`)
 
@@ -35,8 +35,8 @@ var directiveRe = regexp.MustCompile(`(?im)^[ \t]*stuffbucket-mode:[ \t]*([^\s]*
 // ParseSwitch reads a mode request from a prompt. The command form takes
 // precedence; then turning a mode off; then turning one on.
 //
-//	/stuffbucket:mode poteto | off | (no argument: status)
-//	stuffbucket-mode: poteto | off | (empty: status)     the expanded command body
+//	/stuffbucket:mode rigor | off | (no argument: status)
+//	stuffbucket-mode: rigor | off | (empty: status)     the expanded command body
 //	use|enable|start|enter|switch to|turn on <mode> mode,  <mode> mode on
 //	disable|stop|exit|leave|end|turn off <mode> mode,  <mode> mode off,  mode off
 func ParseSwitch(prompt string, ids []string) Switch {

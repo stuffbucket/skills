@@ -10,31 +10,31 @@ import (
 	"github.com/stuffbucket/skills/server/internal/policy"
 )
 
-var ids = []string{"noodle", "poteto"}
+var ids = []string{"noodle", "rigor"}
 
 func TestParseSwitch(t *testing.T) {
 	cases := []struct {
 		prompt string
 		want   Switch
 	}{
-		{"/stuffbucket:mode poteto", Switch{TurnOn, "poteto"}},
+		{"/stuffbucket:mode rigor", Switch{TurnOn, "rigor"}},
 		{"  /mode Noodle ", Switch{TurnOn, "noodle"}},
 		{"/stuffbucket:mode off", Switch{TurnOff, ""}},
 		{"/stuffbucket:mode", Switch{Status, ""}},
 		{"/stuffbucket:mode turbo", Switch{UnknownMode, "turbo"}},
-		{"Use poteto mode.", Switch{TurnOn, "poteto"}},
+		{"Use rigor mode.", Switch{TurnOn, "rigor"}},
 		{"fix the bug, use the noodle mode please", Switch{TurnOn, "noodle"}},
-		{"poteto mode on", Switch{TurnOn, "poteto"}},
-		{"switch to Poteto mode and refactor", Switch{TurnOn, "poteto"}},
-		{"poteto mode off", Switch{TurnOff, ""}},
+		{"rigor mode on", Switch{TurnOn, "rigor"}},
+		{"switch to Rigor mode and refactor", Switch{TurnOn, "rigor"}},
+		{"rigor mode off", Switch{TurnOff, ""}},
 		{"ok, mode off now", Switch{TurnOff, ""}},
 		{"stop noodle mode", Switch{TurnOff, ""}},
-		{"what does poteto mode do?", Switch{}},
+		{"what does rigor mode do?", Switch{}},
 		{"use turbo mode", Switch{}},
 		{"the mode on this screen is dark", Switch{}},
-		{"see /stuffbucket:mode poteto in the docs", Switch{}},
+		{"see /stuffbucket:mode rigor in the docs", Switch{}},
 		// Copilot CLI's interactive expansion of the command: the argument survives only in the body line.
-		{"The user explicitly invoked the \"/stuffbucket:mode\" skill.\n\n<skill-context name=\"mode\">\nstuffbucket-mode: poteto\n\nThe hook reads the line above.\n</skill-context>", Switch{TurnOn, "poteto"}},
+		{"The user explicitly invoked the \"/stuffbucket:mode\" skill.\n\n<skill-context name=\"mode\">\nstuffbucket-mode: rigor\n\nThe hook reads the line above.\n</skill-context>", Switch{TurnOn, "rigor"}},
 		{"<skill-context>\nstuffbucket-mode: off\n</skill-context>", Switch{TurnOff, ""}},
 		{"<skill-context>\nstuffbucket-mode: \n</skill-context>", Switch{Status, ""}},
 		{"the stuffbucket-mode: line is documented here", Switch{}},
@@ -112,22 +112,22 @@ func TestClaudeModeLifecycle(t *testing.T) {
 		t.Fatal("no mode on: the gate must not refuse work")
 	}
 
-	ctx := s.prompt("Use poteto mode. Add a flag to the CLI.")
-	for _, want := range []string{"Poteto mode is now on", "<poteto-mode>", "# Poteto mode", "## Playbook router", "poteto-feature"} {
+	ctx := s.prompt("Use rigor mode. Add a flag to the CLI.")
+	for _, want := range []string{"Rigor mode is now on", "<rigor-mode>", "# Rigor mode", "## Playbook router", "rigor-feature"} {
 		if !strings.Contains(ctx, want) {
 			t.Errorf("activation context lacks %q", want)
 		}
 	}
 
 	denied, reason := s.tool("Edit", jsjson.Obj())
-	if !denied || !strings.Contains(reason, "no Poteto playbook has been loaded") {
+	if !denied || !strings.Contains(reason, "no Rigor playbook has been loaded") {
 		t.Fatalf("first edit without a playbook: denied=%v reason=%q", denied, reason)
 	}
 	if denied, _ := s.tool("Edit", jsjson.Obj()); denied {
 		t.Fatal("the gate refuses only once per request")
 	}
 
-	if ctx := s.prompt("now add a test"); !strings.Contains(ctx, "Poteto mode is on for this session") || strings.Contains(ctx, "# Poteto mode") {
+	if ctx := s.prompt("now add a test"); !strings.Contains(ctx, "Rigor mode is on for this session") || strings.Contains(ctx, "# Rigor mode") {
 		t.Fatalf("follow-up prompt: want the short reminder, got %q", ctx)
 	}
 	if denied, _ := s.tool("mcp__plugin_stuffbucket_skills__get_skill", skillArgs("noodle-execute")); denied {
@@ -138,7 +138,7 @@ func TestClaudeModeLifecycle(t *testing.T) {
 	}
 
 	s.prompt("and a changelog entry")
-	if denied, _ := s.tool("mcp__plugin_stuffbucket_skills__get_skill", skillArgs("general/poteto-feature")); denied {
+	if denied, _ := s.tool("mcp__plugin_stuffbucket_skills__get_skill", skillArgs("general/rigor-feature")); denied {
 		t.Fatal("loading a playbook is never refused")
 	}
 	if denied, _ := s.tool("Write", jsjson.Obj()); denied {
@@ -154,11 +154,11 @@ func TestClaudeModeLifecycle(t *testing.T) {
 	}
 
 	start := s.run("session-start").Get("hookSpecificOutput").Get("additionalContext").S
-	if !strings.HasPrefix(start, policy.AdditionalContext()) || !strings.Contains(start, "Poteto mode is on for this session") {
+	if !strings.HasPrefix(start, policy.AdditionalContext()) || !strings.Contains(start, "Rigor mode is on for this session") {
 		t.Fatal("after compaction the session-start context restores the policy and the mode")
 	}
 
-	if ctx := s.prompt("poteto mode off"); !strings.Contains(ctx, "now off") {
+	if ctx := s.prompt("rigor mode off"); !strings.Contains(ctx, "now off") {
 		t.Fatalf("turning off: got %q", ctx)
 	}
 	s.prompt("edit the readme")
@@ -202,7 +202,7 @@ func TestCopilotModeLifecycle(t *testing.T) {
 
 func TestSessionsAreIsolated(t *testing.T) {
 	a := newSession(t, "claude", "session-a")
-	a.prompt("use poteto mode")
+	a.prompt("use rigor mode")
 	b := &hostSession{t: t, host: "claude", id: "session-b", root: a.root}
 	b.prompt("edit something")
 	if denied, _ := b.tool("Write", jsjson.Obj()); denied {
@@ -255,10 +255,10 @@ func TestModeSurvivesClear(t *testing.T) {
 		return s.Mode()
 	}
 
-	call("prompt", 4242, `{"session_id":"before-clear","prompt":"/stuffbucket:mode poteto"}`)
+	call("prompt", 4242, `{"session_id":"before-clear","prompt":"/stuffbucket:mode rigor"}`)
 	call("session-end", 4242, `{"session_id":"before-clear","reason":"clear"}`)
 	start := call("session-start", 4242, `{"session_id":"after-clear","source":"clear"}`)
-	if mode("after-clear") != "poteto" || !strings.Contains(start.JSON, "Poteto mode is on for this session") {
+	if mode("after-clear") != "rigor" || !strings.Contains(start.JSON, "Rigor mode is on for this session") {
 		t.Fatalf("/clear in the same host process keeps the mode; got %q", mode("after-clear"))
 	}
 

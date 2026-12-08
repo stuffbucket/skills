@@ -128,12 +128,12 @@ func TestEncodeURIComponent(t *testing.T) {
 }
 
 func TestExplicitlyNamesSkill(t *testing.T) {
-	mode := &Skill{Name: "poteto-mode"}
-	if !explicitlyNamesSkill("Use Poteto mode", mode) || explicitlyNamesSkill("potato", mode) {
+	mode := &Skill{Name: "rigor-mode"}
+	if !explicitlyNamesSkill("Use Rigor mode", mode) || explicitlyNamesSkill("rigour", mode) {
 		t.Error("mode skill")
 	}
-	fix := &Skill{Name: "poteto-bug-fix"}
-	if !explicitlyNamesSkill("poteto bug fix please", fix) || explicitlyNamesSkill("poteto bug", fix) {
+	fix := &Skill{Name: "rigor-bug-fix"}
+	if !explicitlyNamesSkill("rigor bug fix please", fix) || explicitlyNamesSkill("rigor bug", fix) {
 		t.Error("multi-token skill")
 	}
 }
