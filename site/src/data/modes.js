@@ -21,4 +21,11 @@ export const MODES = [
       'A staged skill pipeline. Coordinates work through stages such as schedule, plan, execute, quality, review, ' +
       'debugging, testing, reflection, and worktree isolation.',
   },
+  {
+    id: 'design',
+    title: 'Design',
+    summary:
+      'UI work in the order a person perceives it: seen, attended, remembered, judged, reasoned about. Spends about ' +
+      '30% of the effort generating form and 70% evaluating it in context, stage by stage, with rendered evidence.',
+  },
 ];
