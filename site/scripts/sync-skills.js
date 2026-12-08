@@ -8,10 +8,13 @@
 //
 // What this does NOT do: infer, summarise, or generate any content.
 // It reads the source files and normalises the frontmatter for Astro.
+// The one body change: relative Markdown links (a skill's own scripts/,
+// assets/, or a doc's sibling files) point at the file on GitHub, because
+// those files are not published as site pages.
 // Adding a skill to the repo is all that's needed for a new page.
 
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync, statSync, rmSync } from 'fs';
-import { join, dirname, relative } from 'path';
+import { join, dirname, relative, posix } from 'path';
 import { fileURLToPath } from 'url';
 import { resolveIcon, ICON_PATHS } from '../src/lib/icons.js';
 
@@ -21,6 +24,29 @@ const PLUGINS_DIR = join(REPO_ROOT, 'plugins');
 const SKILLS_OUT = join(__dirname, '..', 'src', 'content', 'skills');
 const DOCS_OUT = join(__dirname, '..', 'src', 'content', 'docs');
 const PUBLIC_DIR = join(__dirname, '..', 'public');
+const REPO_BLOB_URL = 'https://github.com/stuffbucket/skills/blob/main';
+
+// Rewrite relative Markdown link targets, resolved against `baseDir` (a repo-relative
+// POSIX path), to GitHub URLs. Fenced code blocks and inline code spans are left alone.
+function rewriteRelativeLinks(body, baseDir) {
+  let inFence = false;
+  return body.split('\n').map(line => {
+    if (/^\s*(```|~~~)/.test(line)) {
+      inFence = !inFence;
+      return line;
+    }
+    if (inFence) return line;
+    return line.split(/(`[^`]*`)/).map(part => {
+      if (part.startsWith('`')) return part;
+      return part.replace(/\]\(([^)\s]+)\)/g, (match, target) => {
+        if (/^([a-z][a-z0-9+.-]*:|#|\/)/i.test(target)) return match;
+        const resolved = posix.normalize(posix.join(baseDir, target));
+        if (resolved.startsWith('..')) return match;
+        return `](${REPO_BLOB_URL}/${resolved})`;
+      });
+    }).join('');
+  }).join('\n');
+}
 
 function parseScalar(value) {
   if (value.length < 2 || value[0] !== value.at(-1)) return value;
@@ -131,7 +157,7 @@ function discoverSkills() {
         scriptCount,
         tags,
         icon,
-        body,
+        body: rewriteRelativeLinks(body, repoPath.split('\\').join('/')),
       });
     }
   }
@@ -229,7 +255,7 @@ function discoverDocs() {
     const content = readFileSync(filePath, 'utf8');
     const titleMatch = content.match(/^#\s+(.+)$/m);
     const title = titleMatch ? titleMatch[1].trim() : src.slug;
-    const body = content.replace(/^#\s+.+\n+/, '').trim();
+    const body = rewriteRelativeLinks(content.replace(/^#\s+.+\n+/, '').trim(), posix.dirname(src.file));
     docs.push({ slug: src.slug, title, icon: src.icon, order: src.order, sourcePath: src.file, body });
   }
   return docs.sort((a, b) => a.order - b.order);
