@@ -1,6 +1,6 @@
 {
   "name": "@stuffbucket/skills",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Agent skills, MCP skill-router server, and dev tooling for Claude, Copilot, and other AI assistants",
   "private": true,
   "packageManager": "pnpm@12.25.1",
