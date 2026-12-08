@@ -172,13 +172,13 @@ The marketplace and plugin identifiers (`stuffbucket-skills`, `stuffbucket`) are
 
 Pi is a documented manual compatibility target, not a Stuffbucket plugin-package target.
 The Docker C2 probe for Pi `1.7.0` verifies two independent surfaces without credentials or a model.
-A separate live probe verifies model-driven MCP tool use through host inference over the Docker bridge:
+A separate live probe checks model-driven MCP tool use through host inference over the Docker bridge:
 
 | Surface | Status | Integration path |
 | --- | --- | --- |
 | Native Agent Skills | Verified | Pass an explicit Stuffbucket catalog `SKILL.md` path with `--skill`. Pi reports it as a `/skill:<name>` command. Directory discovery was not tested. |
 | Built-in stdio MCP | Verified | Add an absolute-path entry to Pi's user `~/.pi/agent/mcp.json` and set `"exposure": "direct"`. |
-| Live model → MCP tool invocation | Verified | Dockerized Pi reached host inference on port `4141`, invoked `mcp__stuffbucket__get_skill`, and completed with the expected marker. |
+| Live model → MCP tool invocation | Failing | Dockerized Pi reaches host inference on port `4141` and calls `mcp__stuffbucket__get_skill`, but the model fills optional fields with empty defaults (`resource: ""`), which the server rejects. It passed on 2026-12-03. |
 | Agent Plugins 1.0 | Not probed | Stuffbucket ships no Pi adapter or installation path through its root `plugin.json` and `mcp.json`. |
 | Claude/Copilot marketplaces | Not probed | Stuffbucket ships no Pi installation path through either marketplace manifest. |
 
@@ -200,11 +200,10 @@ A minimal Pi MCP entry for a local checkout is:
 The C2 probe confirms that Pi leaves the Agent Plugins `${PLUGIN_ROOT}` variable unexpanded in MCP arguments
 and that its default MCP exposure is `codemode`. Use absolute paths (or a future Pi-specific adapter)
 and explicit direct exposure when the two Stuffbucket tools must be declared directly.
-The 2026-12-03 evidence predates the native server and used the earlier Node launch command; rerun `verify:pi` to refresh it.
 
 Run the offline probe with `mise exec -- pnpm run verify:pi` and the optional host-inference probe with
 `mise exec -- pnpm run verify:pi:live`. The dated environment, exact commands, limitations, and results are in the
-[2026-12-03 Pi compatibility evidence](compat/evidence/pi/2026-12-03/README.md).
+[2026-12-07 Pi compatibility evidence](compat/evidence/pi/2026-12-07/README.md).
 
 ### Copilot Chat (GitHub.com / VS Code extension)
 

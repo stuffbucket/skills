@@ -85,7 +85,7 @@ jobs:
             "$SKILL_URL"
 
           echo "archive_sha256=$(shasum -a 256 "$ARCHIVE" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
-          python3 -I plugins/stuffbucket/catalog/skill-creator/scripts/safe_extract_skill.py \
+          python3 -I scripts/skill-tools/safe_extract_skill.py \
             "$ARCHIVE" "$SKILL_NAME" "$DEST"
 
       - name: Validate skill
@@ -183,10 +183,10 @@ jobs:
             exit 1
           fi
 
-          python3 -I plugins/stuffbucket/catalog/skill-creator/scripts/safe_extract_skill.py \
+          python3 -I scripts/skill-tools/safe_extract_skill.py \
             "$ARCHIVE" "$SKILL_NAME" "$DEST"
           node plugins/stuffbucket/router/scripts/build-index.js
-          python3 -I plugins/stuffbucket/catalog/skill-creator/scripts/generate_llms_txt.py
+          python3 -I scripts/skill-tools/generate_llms_txt.py
           node scripts/build-readme.js
 
       - name: Create pull request

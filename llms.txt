@@ -25,7 +25,6 @@ skill's "Use when..." guidance when present.
 
 | Skill | Description | Allowed Tools |
 |---|---|---|
-| azure-cli-setup | Install and configure Azure CLI on macOS for local development. Use when the ... | — |
 | boundary | Root index for the boundary-* family — differential closure analysis for code... | — |
 | boundary-domain-closure | "Structure code so that the set of representable states equals the set of val... | — |
 | boundary-drift-detection | "Detect when code changes reopen closed domains or widen boundary conditions ... | — |
@@ -33,9 +32,7 @@ skill's "Use when..." guidance when present.
 | boundary-noise-model | "Characterize the stochastic noise envelope of LLM code generation to disting... | — |
 | boundary-scope-escape | "Enumerate values whose identity escapes their lexical scope — the first step... | — |
 | boundary-seed-encoding | "Encode shared values as seeds in domain-native representations that toolchai... | — |
-| code-analysis-skill | A skill for analyzing code quality, identifying patterns, and suggesting impr... | read_file, grep, list_directory |
 | code-review-cycle | "Run a full code review cycle on recent changes: lint auto-fix, three-agent q... | — |
-| colima-docker-setup | Set up Docker, docker compose, and docker buildx on macOS using Colima. Use w... | — |
 | design | Root index for the design-* family — UI/UX design review, refinement, and pro... | — |
 | design-adapt | Adapt designs to work across different screen sizes, devices, contexts, or pl... | — |
 | design-animate | Review a feature and enhance it with purposeful animations, micro-interaction... | — |
@@ -63,9 +60,6 @@ skill's "Use when..." guidance when present.
 | design-typeset | Improves typography by fixing font choices, hierarchy, sizing, weight, and re... | — |
 | design-typography-rules | Professional typography rules for UI design and web applications. Enforces ty... | — |
 | figma-make-to-vite | Initializes a Vite + React + TypeScript project and integrates a Figma Make e... | — |
-| file-management-skill | A skill for managing files and directories in a project. Use this skill when ... | read_file, write_file, list_directory, create_directory, delete_path, move_path, copy_path |
-| ghostty-config | "Configure and optimize Ghostty terminal for any machine. Use when setting up... | — |
-| git-workflow-skill | Git operations and workflows. Use when committing, branching, merging, rebasi... | read_file, write_file, list_directory |
 | noodle | "Use when coordinating software work through the Noodle-inspired skill-only p... | — |
 | noodle-adversarial-review | "Use when a large diff, plan, or high-risk change needs independent reviewers... | — |
 | noodle-brain | "Use when a project maintains a brain or knowledge vault and durable architec... | — |
@@ -83,7 +77,7 @@ skill's "Use when..." guidance when present.
 | noodle-review | "Use when reviewing a plan or code change for architecture, correctness, test... | — |
 | noodle-ruminate | "Use when the user asks to mine authorized project conversation history for r... | — |
 | noodle-schedule | "Use when selecting the next actionable backlog item, ordering plan phases, c... | — |
-| noodle-testing | "Use when reproducing bugs, writing behavior-focused tests, selecting test la... | — |
+| noodle-testing | "Use when reproducing bugs, writing behavior-focused tests, fixing failing te... | — |
 | noodle-todo | "Use when adding, editing, completing, archiving, or listing project backlog ... | — |
 | noodle-unslop | "Use when editing documentation, pull-request text, reports, or other prose t... | — |
 | noodle-worktree | "Use when concurrent sessions or autonomous work need branch isolation, or wh... | — |
@@ -120,71 +114,7 @@ skill's "Use when..." guidance when present.
 | rigor-trace-forensics | "Use only after rigor-mode routes analysis of an existing trace, profile, cap... | — |
 | rigor-visual-parity | "Use only after rigor-mode routes a pixel-equivalent UI migration, visual rep... | — |
 | rigor-worktree-cleanup | "Use only after rigor-mode routes inspection and safe cleanup of Git worktree... | — |
-| skill-creator | Guide for creating effective skills. This skill should be used when users wan... | — |
 | skill-eval-loop | Run the observe-analyze-iterate loop on promptfoo evals for a skill collectio... | — |
-| tauri | Root index for Tauri v2 (desktop + mobile apps from a Rust core and a WebView... | — |
-| tauri-architecture | Use when reasoning about Tauri v2 internals — process boundaries (Core vs Web... | — |
-| tauri-architecture-ipc-internals | Use when reasoning about how Tauri v2's `invoke()` actually crosses the proce... | — |
-| tauri-architecture-isolation-pattern | "Use when enabling Tauri v2's Isolation pattern — configuring `app.security.p... | — |
-| tauri-architecture-size-optimization | Use when shrinking a Tauri v2 release binary — tuning the Cargo release profi... | — |
-| tauri-bundling | Use when packaging a Tauri v2 app for release — building per-OS installers (d... | — |
-| tauri-bundling-github-actions | Use when wiring a production GitHub Actions release pipeline for a Tauri v2 a... | — |
-| tauri-bundling-linux-packaging | Use when packaging a Tauri v2 app for Linux distribution — choosing between A... | — |
-| tauri-bundling-macos-signing | Use when signing and notarizing a Tauri v2 macOS build for distribution outsi... | — |
-| tauri-bundling-mobile-stores | Use when submitting a Tauri v2 mobile build to the iOS App Store or Google Pl... | — |
-| tauri-bundling-windows-signing | Use when signing a Tauri v2 Windows installer (MSI or NSIS) for SmartScreen r... | — |
-| tauri-commands | Use when wiring JavaScript→Rust calls in a Tauri v2 app — defining `#[tauri::... | — |
-| tauri-commands-async-patterns | Use when writing async Tauri v2 commands — deciding when a command should be ... | — |
-| tauri-commands-error-handling | Use when designing production error handling for Tauri v2 commands — `thiserr... | — |
-| tauri-commands-state-injection | Use when wiring managed state into Tauri v2 commands — registering state with... | — |
-| tauri-debug-test | Use when debugging or testing a Tauri v2 app — enabling devtools in productio... | — |
-| tauri-debug-test-devtools-production | Use when you need the WebView inspector in a shipped Tauri v2 build — `tauri ... | — |
-| tauri-debug-test-mock-ipc | Use when unit-testing the frontend of a Tauri v2 app under jsdom/happy-dom — ... | — |
-| tauri-debug-test-webdriver-e2e | "Use when adding end-to-end tests to a Tauri v2 app via WebDriver — installin... | — |
-| tauri-events | Use when pushing data from Rust to JS in a Tauri v2 app — global events with ... | — |
-| tauri-events-channels-streaming | Use when streaming data from Rust to JS in a Tauri v2 app with `tauri::ipc::C... | — |
-| tauri-events-targeted-emit | Use when an event in a Tauri v2 app should reach only some windows/webviews —... | — |
-| tauri-plugin-dev | Use when authoring a custom Tauri v2 plugin — scaffolding the crate (`tauri p... | — |
-| tauri-plugin-dev-guest-js | Use when authoring the npm-package half of a Tauri v2 plugin — the `guest-js/... | — |
-| tauri-plugin-dev-mobile-bridges | "Use when adding iOS (Swift) or Android (Kotlin) native code to a Tauri v2 pl... | — |
-| tauri-plugin-dev-permissions-manifest | Use when wiring the `permissions/` directory and autogenerated manifest of a ... | — |
-| tauri-plugins | Use when adding an official Tauri v2 plugin — picking the right plugin (fs/di... | — |
-| tauri-plugins-deep-link | Use when registering custom URL schemes or universal/app links for a Tauri v2... | — |
-| tauri-plugins-dialog | Use when showing native pickers or modal dialogs in a Tauri v2 app — `open()`... | — |
-| tauri-plugins-fs | Use when reading/writing files or directories from a Tauri v2 app — `@tauri-a... | — |
-| tauri-plugins-http | Use when making HTTP requests from a Tauri v2 frontend — `fetch()` from `@tau... | — |
-| tauri-plugins-notification | Use when sending native OS notifications from a Tauri v2 app — `sendNotificat... | — |
-| tauri-plugins-shell | Use when running an external command, spawning a sidecar, or opening a URL/fi... | — |
-| tauri-plugins-sql | Use when wiring a real database into a Tauri v2 app — SQLite / MySQL / Postgr... | — |
-| tauri-plugins-store | Use when persisting key-value settings or small JSON state in a Tauri v2 app ... | — |
-| tauri-security | Use when configuring Tauri v2 access control — writing capability files, gran... | — |
-| tauri-security-asset-protocol | Use when serving local files into a Tauri v2 WebView — enabling `app.security... | — |
-| tauri-security-capabilities-authoring | Use when hand-writing Tauri v2 capability JSON files — choosing identifiers, ... | — |
-| tauri-security-csp | Use when setting a Content-Security-Policy in a Tauri v2 app — configuring `a... | — |
-| tauri-security-scopes | "Use when scoping Tauri v2 plugin permissions — writing object-form permissio... | — |
-| tauri-setup | Use when scaffolding a Tauri v2 app, fixing missing system prerequisites (Rus... | — |
-| tauri-setup-prerequisites | Use when installing Tauri v2 system prerequisites on a specific OS (Linux dis... | — |
-| tauri-setup-scaffolding | Use when standing up a new Tauri v2 project from scratch or bolting Tauri ont... | — |
-| tauri-setup-v1v2 | Use when migrating an existing Tauri 1.x app to Tauri 2.0 — running `tauri mi... | — |
-| tauri-setup-vite | Use when wiring Vite into a Tauri v2 project — writing `vite.config.ts`, sett... | — |
-| tauri-sidecar | Use when bundling an external binary (Go/Rust/Python/Node) with a Tauri v2 ap... | — |
-| tauri-sidecar-lifecycle | Use when managing the lifetime of a sidecar child in a Tauri v2 app — stashin... | — |
-| tauri-sidecar-node-sidecar | Use when embedding a Node.js, Bun, or Deno program as a sidecar in a Tauri v2... | — |
-| tauri-sidecar-target-triples | Use when picking, naming, or automating per-target sidecar binaries in a Taur... | — |
-| tauri-tray-menu | Use when building a Tauri v2 tray icon, system menu bar (macOS), window menu,... | — |
-| tauri-tray-menu-bar-app | Use when building a Tauri v2 menu-bar / status-bar app — tray icon with a pop... | — |
-| tauri-tray-menu-context-menus | Use when building right-click context menus on Tauri v2 windows — `Menu::with... | — |
-| tauri-tray-menu-dynamic-updates | Use when mutating Tauri v2 menus at runtime — stashing `MenuItem` / `CheckMen... | — |
-| tauri-updater | Use when adding auto-updates to a Tauri v2 app — generating signing keys, con... | — |
-| tauri-updater-github-releases | Use when hosting Tauri v2 update artifacts and the `latest.json` manifest on ... | — |
-| tauri-updater-install-flow | Use when wiring the Tauri v2 updater's check / download / install UX — `impor... | — |
-| tauri-updater-signing-keys | Use when managing the Tauri v2 updater's Ed25519 signing keypair — generating... | — |
-| tauri-windows | Use when creating, customizing, or managing Tauri v2 windows — decorations, t... | — |
-| tauri-windows-custom-titlebar | "Use when building a frameless Tauri v2 window with a custom HTML titlebar — ... | — |
-| tauri-windows-multi-window | Use when managing many Tauri v2 windows — declaring static windows in `app.wi... | — |
-| tauri-windows-splashscreen | Use when adding a splashscreen to a Tauri v2 app — declaring a visible splash... | — |
-| tauri-windows-transparency-vibrancy | "Use when building a transparent or vibrant Tauri v2 window — setting `transp... | — |
-| testing-skill | Writing and running tests. Use when creating unit tests, integration tests, e... | read_file, write_file, list_directory |
 
 ## Available Commands
 
@@ -210,14 +140,6 @@ skill's "Use when..." guidance when present.
 **router:**
 - `node build-index.js [rootDir] [--check]` — Builds a compact skill index from SKILL.md frontmatter across all plugins.
 
-**skill-creator:**
-- `generate_llms_txt.py [--check] [--stdout]` — llms.txt Generator - Assembles llms.txt from repo sources of truth
-- `init_skill.py <skill-name> [--path <path>]` — Skill Initializer - Creates a new skill from template
-- `package_skill.py <path/to/skill-folder> [output-directory]` — Skill Packager - Creates a distributable .skill file of a skill folder
-- `quick_validate.py <skill_directory> | --all <skills_root>` — Quick validation script for skills - minimal version
-- `safe_extract_skill.py` — Validate and safely extract a packaged skill archive.
-- `validate_schemas.py [repo-root]` — JSON Schema Validator - Validates marketplace, plugin, and MCP manifests against schemas
-
 ## MCP Server
 
 Server: `skills`
@@ -228,7 +150,7 @@ Tools:
   - `query` (string, optional) — Keyword to filter skills by name, description, or tags. Omit to return all in the selected namespaces.
   - `namespaces` (array, optional) — Enabled namespace IDs to include as a union. Omit to search all enabled namespaces.
 - `get_skill` — Load skill instructions, retrieve a bundled text or binary resource, or explicitly run a bundled script by globally unique name or namespace/name. Binary resources use an MCP embedded resource block with a base64 blob and MIME type when known.
-  - `name` (string, required) — Skill name or qualified namespace/name, e.g. git-workflow-skill or general/git-workflow-skill.
+  - `name` (string, required) — Skill name or qualified namespace/name, e.g. code-review-cycle or general/code-review-cycle.
   - `namespace` (string, optional) — Optional namespace used to disambiguate a skill name.
   - `resource` (string, optional) — Optional relative file under references/, scripts/, assets/, or templates/. Omit to load SKILL.md.
   - `execute` (boolean, optional) — Set true to execute the selected scripts/ resource. This is explicit and never implied by retrieval.

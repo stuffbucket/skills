@@ -64,7 +64,7 @@ Apply a principle only when its trigger fits. Record the decision it changed; ne
 - **Prove it works:** Verify the real artifact and user-visible path; compilation alone is not proof.
 - **Fix root causes:** Trace a symptom to the first incorrect state or transition.
 - **Sequence verifiable units:** Break work into units that each end in a check.
-- **Test behavior:** Assert observable outcomes that survive internal refactors.
+- **Test behavior:** Assert observable outcomes that survive internal refactors. Fake only system boundaries.
 - **Explain the number:** Name the workload, baseline, noise, limiting factor, and intended measurement.
 - **Guard the context window:** Route bulk reads and independent exploration to bounded delegates when available.
 - **Never block on reversible choices:** Proceed and report; pause only for irreversible actions, external messages, or

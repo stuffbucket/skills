@@ -1,0 +1,22 @@
+{
+  "verdict": "pass",
+  "nodeVersion": "v24.22.3",
+  "piVersion": "1.7.0",
+  "platform": "linux/arm64",
+  "nativeSkill": {
+    "command": "skill:noodle-testing",
+    "source": "skill",
+    "path": "/plugin/catalog/noodle-testing/SKILL.md"
+  },
+  "mcp": {
+    "server": "stuffbucket",
+    "state": "connected",
+    "exposure": "direct",
+    "defaultExposure": "codemode",
+    "pluginRootArgumentExpansion": "unexpanded",
+    "tools": [
+      "get_skill",
+      "list_skills"
+    ]
+  }
+}

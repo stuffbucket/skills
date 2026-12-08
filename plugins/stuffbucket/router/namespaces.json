@@ -3,11 +3,6 @@
   "default": "general",
   "namespaces": [
     {
-      "id": "tauri",
-      "description": "Tauri v2 desktop and mobile application development",
-      "prefixes": ["tauri"]
-    },
-    {
       "id": "design",
       "description": "Interface design, frontend implementation, typography, review, and polish",
       "prefixes": ["design"],

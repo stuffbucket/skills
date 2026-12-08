@@ -99,7 +99,10 @@ itself.
 
 ### Test behavior, not implementation
 
-Assert observable outcomes. Tests should fail when behavior breaks and survive internal refactors.
+Assert observable outcomes. Tests should fail when behavior breaks and survive internal refactors. Fake only system
+boundaries such as the network, filesystem, database, and clock. Never fake the unit under test, and prefer injecting
+a dependency over patching it. When a test fails, decide whether its expectation or the code is wrong before changing
+either, and run it alone to rule out order dependence.
 
 ### Explain the number
 

@@ -45,7 +45,6 @@ export default [
     ignores: [
       "node_modules/**",
       "site/**",
-      "**/templates/**",
       "plugins/stuffbucket/runtime/**",
       "plugins/stuffbucket/catalog/design-conform/scripts/lib/conform.bundle.mjs",
     ],

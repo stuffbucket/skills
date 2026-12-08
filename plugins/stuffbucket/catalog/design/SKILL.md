@@ -59,7 +59,6 @@ start by establishing project context (`design-context`), then branch into a tra
 - `react-composition` — when extracting components in `design-extract`, the React API design lives here.
 - `react-best-practices` — pairs with `design-optimize` for render-perf root causes.
 - `pages-prepare-vite` and the rest of `pages-*` — when shipping the resulting design as a static site.
-- `tauri-windows-custom-titlebar` / `tauri-windows-transparency-vibrancy` — when the surface is a Tauri WebView, not a plain browser page.
 - `code-review-cycle` — to land design changes through review.
 
 ## Decision flow

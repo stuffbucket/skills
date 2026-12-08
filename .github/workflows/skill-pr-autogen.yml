@@ -65,7 +65,7 @@ jobs:
             // PR's own CI (check:readme, check:llms, the index tests) checks its generated files.
             const generators = new Set([
               'plugins/stuffbucket/router/scripts/build-index.js',
-              'plugins/stuffbucket/catalog/skill-creator/scripts/generate_llms_txt.py',
+              'scripts/skill-tools/generate_llms_txt.py',
               'scripts/build-readme.js',
             ]);
             const files = await github.paginate(github.rest.pulls.listFiles, {
@@ -113,7 +113,7 @@ jobs:
           git restore --source=origin/main --worktree -- \
             mise.toml \
             plugins/stuffbucket/router/scripts/build-index.js \
-            plugins/stuffbucket/catalog/skill-creator/scripts/generate_llms_txt.py \
+            scripts/skill-tools/generate_llms_txt.py \
             scripts/build-readme.js
 
       # No cache in a write-token job: the post-step save would let code in
@@ -151,7 +151,7 @@ jobs:
         run: |
           set -euo pipefail
           node plugins/stuffbucket/router/scripts/build-index.js
-          python3 -I plugins/stuffbucket/catalog/skill-creator/scripts/generate_llms_txt.py
+          python3 -I scripts/skill-tools/generate_llms_txt.py
           node scripts/build-readme.js
 
       # Restore tooling to PR branch versions (don't commit main's copies)
@@ -162,7 +162,7 @@ jobs:
           for path in \
             mise.toml \
             plugins/stuffbucket/router/scripts/build-index.js \
-            plugins/stuffbucket/catalog/skill-creator/scripts/generate_llms_txt.py \
+            scripts/skill-tools/generate_llms_txt.py \
             scripts/build-readme.js; do
             if git cat-file -e "HEAD:${path}" 2>/dev/null; then
               git restore --source=HEAD --worktree -- "$path"

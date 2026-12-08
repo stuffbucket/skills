@@ -323,24 +323,24 @@ async function main() {
 
       const list = await session.request("tools/call", {
         name: "list_skills",
-        arguments: { query: "tauri windows" },
+        arguments: { query: "design polish" },
       });
       const listText = list.result && list.result.content && list.result.content[0].text;
       test(
         "list_skills returns matching skills",
-        typeof listText === "string" && listText.includes("tauri-windows") && !list.result.isError,
+        typeof listText === "string" && listText.includes("design-polish") && !list.result.isError,
       );
 
       const get = await session.request("tools/call", {
         name: "get_skill",
-        arguments: { name: "git-workflow-skill" },
+        arguments: { name: "code-review-cycle" },
       });
       const getText = get.result && get.result.content && get.result.content[0].text;
       test(
         "get_skill returns the full SKILL.md",
         typeof getText === "string" &&
           getText.startsWith("---") &&
-          /^name: git-workflow-skill$/m.test(getText) &&
+          /^name: code-review-cycle$/m.test(getText) &&
           !get.result.isError,
       );
 
