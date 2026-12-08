@@ -190,3 +190,13 @@ Test animations thoroughly:
 Remember: Motion should enhance understanding and provide feedback, not just add decoration. Animate
 with purpose, respect performance constraints, and always consider accessibility. Great animation is
 invisible - it just makes everything feel right.
+
+## Evaluate in context
+
+This playbook generates form, the smaller share of the design loop. The concepts it builds: the Doherty threshold,
+selective attention, and flow (`attention.md`); the peak-end rule (`memory.md`) for where motion earns its place. Load
+them from the `design` skill's references with `get_skill` (name `design`, resource `references/<file>`).
+
+Stop at the first complete draft that renders and hand it to `design-evaluate`, which checks it in its real context in
+perception order: seen, attended, remembered, judged, reasoned about. Repair what it finds in small passes, each
+followed by another evaluation.

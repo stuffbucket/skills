@@ -179,7 +179,10 @@ emit `component/*` findings.
 
 ## Improvement workflow
 
-Use this whenever findings are to be fixed, or a fix must be proven.
+Use this whenever findings are to be fixed, or a fix must be proven. In design mode, this report is evidence for
+`design-evaluate` when no browser render is available: color and typography drift are seen-stage findings, accessible
+names and semantics affect the attended and judged stages, and malformed markup is reasoned about. Mark those stages'
+confidence as low, because markup alone cannot show what a person perceives.
 
 1. **Context.** If `.design-context.md` is missing and the work involves visual
    judgment, run `design-context` first. Confirm whether `.design-conform.json`

@@ -15,7 +15,7 @@ Current state of each integration surface as of December 2026.
 | `server/internal/policy/routing-policy.txt` | MCP clients, Claude Code, Copilot CLI | Shared direct-load, discovery, and explicit-trigger policy, embedded in the server binary and published by MCP initialization and both session hooks. |
 | `plugins/stuffbucket/hooks/hooks.json` | Claude Code | SessionStart, UserPromptSubmit, PreToolUse and SubagentStart hooks (exec form, no shell) — run `stuffbucket-mcp hook <event>` for the routing policy and session modes. |
 | `plugins/stuffbucket/com.github.copilot/hooks/hooks.json` | Copilot CLI | sessionStart, userPromptTransformed, preToolUse and subagentStart hooks — Copilot's `bash`/`powershell` pair: the sh launcher on macOS/Linux, `stuffbucket-mcp.ps1` on Windows. |
-| `plugins/stuffbucket/commands/mode.md`, `com.github.copilot/commands/mode.md` | Claude Code, Copilot CLI | `/stuffbucket:mode <noodle\|rigor\|off>`; the prompt hook applies the switch from the raw text. |
+| `plugins/stuffbucket/commands/mode.md`, `com.github.copilot/commands/mode.md` | Claude Code, Copilot CLI | `/stuffbucket:mode <design\|noodle\|rigor\|off>`; the prompt hook applies the switch from the raw text. |
 | `plugins/stuffbucket/runtime/` | Plugin hosts | Committed native MCP server (Go, official MCP Go SDK) for darwin, linux, and windows on x64 and arm64, plus a POSIX launcher and a PowerShell launcher. The plugin needs no Node.js or other runtime on `PATH`. |
 | `.mcp.json` (root) | Claude Code, Cursor, other MCP clients | Local-development config for this checkout — runs the committed launcher. |
 | `.vscode/mcp.json` | VS Code built-in MCP support | Local-development config for this checkout — runs the committed launcher. |

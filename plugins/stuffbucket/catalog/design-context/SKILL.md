@@ -29,6 +29,8 @@ STOP and call the AskUserQuestion tool to clarify. Focus only on what you could 
 
 - Who uses this? What is their context when using it?
 - What job are they trying to get done?
+- What is their primary action on the main surfaces: finding something they already know (returning, looking up,
+  repeating a task) or orienting to something unfamiliar (first visit, new data, a new task)?
 - What emotions should the interface evoke? (confidence, delight, calm, urgency, etc.)
 
 ### Brand and Personality
@@ -59,6 +61,10 @@ Synthesize your findings and the user's answers into a `## Design Context` secti
 
 ### Users
 [Who they are, their context, the job to be done]
+
+### Primary Actions
+[For each main surface: the person, their primary action (finding the known or orienting to the unknown), what they
+must see first, and what they must be able to do. Design mode starts every task from one of these lines.]
 
 ### Brand Personality
 [Voice, tone, 3-word personality, emotional goals]

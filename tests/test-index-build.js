@@ -339,7 +339,40 @@ console.log("modes");
 {
   const committed = JSON.parse(fs.readFileSync(TRACKED_INDEX, "utf8"));
   const byId = new Map((committed.modes || []).map((mode) => [mode.id, mode]));
-  test("committed index declares the rigor and noodle modes", [...byId.keys()].join(",") === "noodle,rigor");
+  test("committed index declares the design, noodle, and rigor modes", [...byId.keys()].join(",") === "design,noodle,rigor");
+  const design = byId.get("design");
+  test(
+    "design mode routes through the design root and every design-* playbook",
+    design?.skill === "design/design" &&
+      design.path === "plugins/stuffbucket/catalog/design" &&
+      design.contract === "Design contract" &&
+      design.playbooks.includes("design-evaluate") &&
+      design.playbooks.includes("design-critique") &&
+      !design.playbooks.includes("design") &&
+      design.playbooks.every((name) => name.startsWith("design-")),
+    JSON.stringify(design),
+  );
+  // Every playbook name is repeated in each prompt's reminder and in the gate message, so UX
+  // concepts live as references of the design root instead of as design-* skills.
+  test("design mode keeps its playbook list short", design && design.playbooks.length <= 30, String(design?.playbooks.length));
+  const designRefs = path.join(ROOT, "plugins", "stuffbucket", "catalog", "design", "references");
+  const stageFiles = ["perception.md", "attention.md", "memory.md", "judgment.md", "reasoning.md"];
+  const conceptHeadings = stageFiles.flatMap((file) =>
+    fs.existsSync(path.join(designRefs, file))
+      ? fs.readFileSync(path.join(designRefs, file), "utf8").split("\n").filter((line) => line.startsWith("## ")).map((line) => line.slice(3))
+      : [],
+  );
+  const continuum = fs.existsSync(path.join(designRefs, "continuum.md")) ? fs.readFileSync(path.join(designRefs, "continuum.md"), "utf8") : "";
+  const indexed = [...continuum.matchAll(/^\| ([^|]+?) \| \d [A-Z][a-z]+ \| (?:Goal|Principle|Relational|Direct) \| `([a-z]+\.md)` \|$/gm)];
+  test(
+    "the design concept index lists every stage reference concept once, in its own file",
+    conceptHeadings.length === 30 &&
+      indexed.length === conceptHeadings.length &&
+      indexed.every(([, name, file]) =>
+        fs.readFileSync(path.join(designRefs, file), "utf8").split("\n").includes(`## ${name}`),
+      ),
+    `${conceptHeadings.length} headings, ${indexed.length} index rows`,
+  );
   test(
     "rigor mode routes through rigor-mode and its playbooks",
     byId.get("rigor")?.skill === "general/rigor-mode" &&

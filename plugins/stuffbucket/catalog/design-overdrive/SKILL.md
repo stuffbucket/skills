@@ -185,3 +185,14 @@ inevitable.
 - **The context test**: Does this make sense for THIS brand and audience?
 
 Remember: "Technically extraordinary" isn't about using the newest API. It's about making an interface do something users didn't think a website could do.
+
+## Evaluate in context
+
+This playbook generates form, the smaller share of the design loop. The concepts it builds: the Doherty threshold and
+flow (`attention.md`): ambition that misses the response threshold breaks the experience; the Von Restorff effect
+(`perception.md`): one spectacular moment, not many. Load them from the `design` skill's references with `get_skill`
+(name `design`, resource `references/<file>`).
+
+Stop at the first complete draft that renders and hand it to `design-evaluate`, which checks it in its real context in
+perception order: seen, attended, remembered, judged, reasoned about. Repair what it finds in small passes, each
+followed by another evaluation.

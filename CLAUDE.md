@@ -109,7 +109,7 @@ on PRs, but local checks are faster.
 (MD013 capped at 200 chars). A new skill that lints clean in isolation but fails MD040/MD013/MD032
 will block `pnpm run validate` — fix the markdown, don't suppress.
 
-**Modes.** A catalog skill with `metadata.mode` and `metadata.mode-contract` is a session mode (`rigor-mode`, `noodle`);
+**Modes.** A catalog skill with `metadata.mode` and `metadata.mode-contract` is a session mode (`design`, `rigor-mode`, `noodle`);
 its playbooks are the skills named `<mode>-*`, and `build-index.js` emits them as the index's `modes` list. The runtime's
 `hook <event>` subcommand (`server/internal/hooks`) implements the switch (`/stuffbucket:mode <name|off>` or `<name> mode on`),
 the per-prompt reminder, the once-per-request playbook gate on file changes and commands, and the delegate contract.

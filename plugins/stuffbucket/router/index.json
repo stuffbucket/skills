@@ -1,12 +1,12 @@
 {
-  "generated": "2026-12-08T01:44:32.482Z",
+  "generated": "2026-12-08T02:13:23.743Z",
   "description": "Compact skill index. Filter by namespace, then use name/description/tags to match tasks. Load instructions and bundled resources only when needed.",
-  "count": 90,
+  "count": 91,
   "namespaces": [
     {
       "id": "design",
       "description": "Interface design, frontend implementation, typography, review, and polish",
-      "count": 27
+      "count": 28
     },
     {
       "id": "boundary",
@@ -35,6 +35,40 @@
     }
   ],
   "modes": [
+    {
+      "id": "design",
+      "skill": "design/design",
+      "path": "plugins/stuffbucket/catalog/design",
+      "contract": "Design contract",
+      "playbooks": [
+        "design-adapt",
+        "design-animate",
+        "design-arrange",
+        "design-audit",
+        "design-bolder",
+        "design-check",
+        "design-clarify",
+        "design-colorize",
+        "design-conform",
+        "design-context",
+        "design-critique",
+        "design-delight",
+        "design-distill",
+        "design-evaluate",
+        "design-extract",
+        "design-frontend",
+        "design-harden",
+        "design-normalize",
+        "design-onboard",
+        "design-optimize",
+        "design-overdrive",
+        "design-polish",
+        "design-quieter",
+        "design-taste",
+        "design-typeset",
+        "design-typography-rules"
+      ]
+    },
     {
       "id": "noodle",
       "skill": "general/noodle",
@@ -209,13 +243,13 @@
       "name": "design",
       "namespace": "design",
       "id": "design/design",
-      "description": "Root index for the design-* family — UI/UX design review, refinement, and production polish across foundation (project context, design system, frontend scaffolding), visual treatment (color, typography, layout, motion), UX content and flow (clarity, onboarding, adaptation), and review/quality (audit, critique, check, polish, harden). Use when the user asks to design, review, improve, polish, animate, simplify, or audit a UI; or mentions visual hierarchy, design system drift, accessibility, or \"make this look better\". Routes to specific design-* sub-skills.",
+      "description": "Design mode root and index for the design-* family: UI/UX generation, review, and polish, organized around the order in which a person perceives an interface (seen, attended, remembered, judged, reasoned about) and a continuum of UX concepts from emergent goals to directly buildable properties. Use when the user asks to design, review, improve, polish, animate, simplify, or audit a UI; mentions visual hierarchy, design system drift, accessibility, UX laws (Fitts, Hick, Miller, proximity, Von Restorff, peak-end), or \"make this look better\"; or turns on design mode. Routes to design-* playbooks and splits effort about 30% generating form, 70% evaluating it in context.",
       "path": "plugins/stuffbucket/catalog/design",
       "tags": [
         "design"
       ],
       "allowed-tools": [],
-      "lines": 83
+      "lines": 160
     },
     {
       "name": "design-adapt",
@@ -228,7 +262,7 @@
         "adapt"
       ],
       "allowed-tools": [],
-      "lines": 217
+      "lines": 228
     },
     {
       "name": "design-animate",
@@ -241,7 +275,7 @@
         "animate"
       ],
       "allowed-tools": [],
-      "lines": 193
+      "lines": 203
     },
     {
       "name": "design-arrange",
@@ -254,7 +288,7 @@
         "arrange"
       ],
       "allowed-tools": [],
-      "lines": 133
+      "lines": 143
     },
     {
       "name": "design-audit",
@@ -272,7 +306,7 @@
         "Glob",
         "Grep"
       ],
-      "lines": 205
+      "lines": 222
     },
     {
       "name": "design-bolder",
@@ -285,7 +319,7 @@
         "bolder"
       ],
       "allowed-tools": [],
-      "lines": 94
+      "lines": 105
     },
     {
       "name": "design-check",
@@ -298,7 +332,7 @@
         "check"
       ],
       "allowed-tools": [],
-      "lines": 178
+      "lines": 184
     },
     {
       "name": "design-clarify",
@@ -311,7 +345,7 @@
         "clarify"
       ],
       "allowed-tools": [],
-      "lines": 206
+      "lines": 217
     },
     {
       "name": "design-colorize",
@@ -324,7 +358,7 @@
         "colorize"
       ],
       "allowed-tools": [],
-      "lines": 256
+      "lines": 267
     },
     {
       "name": "design-conform",
@@ -337,7 +371,7 @@
         "conform"
       ],
       "allowed-tools": [],
-      "lines": 261
+      "lines": 264
     },
     {
       "name": "design-context",
@@ -350,7 +384,7 @@
         "context"
       ],
       "allowed-tools": [],
-      "lines": 78
+      "lines": 84
     },
     {
       "name": "design-critique",
@@ -363,7 +397,7 @@
         "critique"
       ],
       "allowed-tools": [],
-      "lines": 240
+      "lines": 259
     },
     {
       "name": "design-delight",
@@ -376,7 +410,7 @@
         "delight"
       ],
       "allowed-tools": [],
-      "lines": 343
+      "lines": 354
     },
     {
       "name": "design-distill",
@@ -389,7 +423,20 @@
         "distill"
       ],
       "allowed-tools": [],
-      "lines": 135
+      "lines": 146
+    },
+    {
+      "name": "design-evaluate",
+      "namespace": "design",
+      "id": "design/design-evaluate",
+      "description": "Evaluate a UI design in its real context, in the order a person perceives it: what is seen first, then attended to, remembered, judged, and reasoned about. Renders the draft with real content, walks the primary action, checks each stage against UX laws (proximity, Von Restorff, Fitts, Doherty, chunking, peak-end, Hick, Jakob, Tesler, Postel, and more), and returns stage-ordered findings with evidence and the playbook for each fix. Use after any design generation pass, when design mode routes evaluation, or when the user asks whether a design works, why it feels off, or to validate a UI against UX laws.",
+      "path": "plugins/stuffbucket/catalog/design-evaluate",
+      "tags": [
+        "design",
+        "evaluate"
+      ],
+      "allowed-tools": [],
+      "lines": 94
     },
     {
       "name": "design-extract",
@@ -402,7 +449,7 @@
         "extract"
       ],
       "allowed-tools": [],
-      "lines": 97
+      "lines": 107
     },
     {
       "name": "design-frontend",
@@ -415,7 +462,7 @@
         "frontend"
       ],
       "allowed-tools": [],
-      "lines": 151
+      "lines": 162
     },
     {
       "name": "design-harden",
@@ -428,7 +475,7 @@
         "harden"
       ],
       "allowed-tools": [],
-      "lines": 298
+      "lines": 309
     },
     {
       "name": "design-normalize",
@@ -441,7 +488,7 @@
         "normalize"
       ],
       "allowed-tools": [],
-      "lines": 71
+      "lines": 82
     },
     {
       "name": "design-onboard",
@@ -454,7 +501,7 @@
         "onboard"
       ],
       "allowed-tools": [],
-      "lines": 281
+      "lines": 292
     },
     {
       "name": "design-optimize",
@@ -467,7 +514,7 @@
         "optimize"
       ],
       "allowed-tools": [],
-      "lines": 204
+      "lines": 214
     },
     {
       "name": "design-overdrive",
@@ -484,7 +531,7 @@
         "Read",
         "Glob"
       ],
-      "lines": 188
+      "lines": 199
     },
     {
       "name": "design-polish",
@@ -497,7 +544,7 @@
         "polish"
       ],
       "allowed-tools": [],
-      "lines": 194
+      "lines": 200
     },
     {
       "name": "design-quieter",
@@ -510,7 +557,7 @@
         "quieter"
       ],
       "allowed-tools": [],
-      "lines": 112
+      "lines": 123
     },
     {
       "name": "design-taste",
@@ -523,7 +570,7 @@
         "taste"
       ],
       "allowed-tools": [],
-      "lines": 167
+      "lines": 170
     },
     {
       "name": "design-typeset",
@@ -536,7 +583,7 @@
         "typeset"
       ],
       "allowed-tools": [],
-      "lines": 234
+      "lines": 245
     },
     {
       "name": "design-typography-rules",
@@ -550,7 +597,7 @@
         "rules"
       ],
       "allowed-tools": [],
-      "lines": 199
+      "lines": 209
     },
     {
       "name": "figma-make-to-vite",

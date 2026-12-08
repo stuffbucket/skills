@@ -36,6 +36,12 @@ Understand the current state and goals:
 
 Polish is the last step, not the first. Do not polish work that is not functionally complete.
 
+In design mode, polish is an evaluation pass with small repairs. Run it after `design-evaluate` reports no P0 or P1
+finding, inspect the rendered result rather than the source, and work in perception order: what is seen (alignment,
+spacing, consistent treatments), then what is attended (states, feedback, transitions), then what is remembered and
+judged (copy, the final confirmation). Re-run the affected `design-evaluate` stages after any change that is more than
+a detail.
+
 ## Polish Systematically
 
 Work through these dimensions methodically:

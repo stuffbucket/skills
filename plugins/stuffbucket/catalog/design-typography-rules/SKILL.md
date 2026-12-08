@@ -196,3 +196,13 @@ The rules do not change with screen size. Same line length, line spacing, hierar
 6. **Relate new to existing** — each element constrains the next
 7. **Keep it simple** — 3 colors and 5 fonts? Think again
 8. **Imitate what you like** — emulate good typography from the wild
+
+## Evaluate in context
+
+This playbook generates form, the smaller share of the design loop. The concepts it builds: similarity
+(`perception.md`): consistent quotes, dashes, and spacing read as one voice; inconsistency reads as two kinds of text.
+Load them from the `design` skill's references with `get_skill` (name `design`, resource `references/<file>`).
+
+Stop at the first complete draft that renders and hand it to `design-evaluate`, which checks it in its real context in
+perception order: seen, attended, remembered, judged, reasoned about. Repair what it finds in small passes, each
+followed by another evaluation.

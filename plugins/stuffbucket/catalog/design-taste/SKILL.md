@@ -164,3 +164,6 @@ Output exactly:
 - **Pairs WITH**: `design-critique` (UX quality) and `design-check` (technical) — this skill owns the
   aesthetic-defaultness axis only.
 - **Run first**: `design-context` — "slop" is undefined without an audience and a feeling.
+- **In design mode**: slop tells are first-glance failures, stage 1 (seen) of `design-evaluate`. Run this skill as
+  that stage's deep dive and as the closing gate after the last repair pass. A slop-free result can still fail the
+  later stages, so it never replaces the stage walk.

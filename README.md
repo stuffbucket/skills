@@ -100,15 +100,27 @@ must supply the environment variable through their MCP launch configuration or p
 
 ### Modes
 
-Some catalog skills are working modes: `rigor` (the `rigor-mode` skill and its `rigor-*` playbooks) and `noodle`
-(the `noodle` skill and its `noodle-*` stages). A mode stays on for the rest of the session once switched on:
+Some catalog skills are working modes: `rigor` (the `rigor-mode` skill and its `rigor-*` playbooks), `noodle`
+(the `noodle` skill and its `noodle-*` stages), and `design` (the `design` skill and its `design-*` playbooks). A mode
+stays on for the rest of the session once switched on:
 
 ```text
 /stuffbucket:mode rigor         or   "use rigor mode", "rigor mode on"
 /stuffbucket:mode noodle        or   "use noodle mode", "noodle mode on"
+/stuffbucket:mode design        or   "use design mode", "design mode on"
 /stuffbucket:mode off           or   "mode off", "rigor mode off"
 /stuffbucket:mode               shows the current mode
 ```
+
+A spoken switch does not count when the words after it place the mode somewhere else, so "switch to design mode in
+Figma" or "the design mode toggle" leave the session unchanged; "use design mode in this session" still switches.
+
+Design mode starts each task from how a person perceives the interface (what is seen, attended to, remembered,
+judged, then reasoned about) and their primary action, such as finding something known or orienting to something
+new. It spends about 30% of the effort generating form and 70% evaluating it in context with `design-evaluate`, stage
+by stage, against a continuum of UX concepts that runs from goals that emerge from the whole design (the
+aesthetic-usability effect) to properties set on one element (Fitts's law). The concepts are reference files of the
+`design` skill rather than separate skills, which keeps the playbook list in every reminder short.
 
 While a mode is on, the plugin's hooks keep it in use in Claude Code and Copilot CLI:
 
@@ -118,14 +130,16 @@ While a mode is on, the plugin's hooks keep it in use in Claude Code and Copilot
 - The first file change or command in a request is refused until a playbook of the active mode has been loaded with
   `get_skill` during that request. The refusal names the playbooks; the agent loads one and retries. It fires at most once
   per request, so a missing playbook never blocks the session.
-- Delegates (subagents) receive the mode's contract section: Rigor's "Delegate contract", Noodle's "Stage contract".
+- Delegates (subagents) receive the mode's contract section: Rigor's "Delegate contract", Noodle's "Stage contract",
+  Design's "Design contract".
 
 Mode state is per session, kept in the user cache directory (`stuffbucket/sessions`), never in the repository, and pruned
 after 30 days. A new session starts with no mode; `/clear`, which both hosts implement as a new session in the same
 process, keeps it. To see what a host sends the hooks, set `STUFFBUCKET_HOOK_LOG` to a file path; each hook call appends
 its event and the host's payload. A skill becomes a mode by declaring `metadata.mode` and
 `metadata.mode-contract` (the heading of its delegate section); its playbooks are the catalog skills named `<mode>-*`.
-Mode playbooks live in the `general` namespace, so keep that namespace enabled while using a mode.
+Rigor and Noodle playbooks live in the `general` namespace and Design playbooks in the `design` namespace, so keep a
+mode's namespace enabled while using it.
 
 ## Create a Skill in 5 Minutes
 
@@ -169,7 +183,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full guide, or read the [Best Pra
 | `boundary-scope-escape` | Enumerate values whose identity escapes their lexical scope — the first step of differential closure analysis |
 | `boundary-seed-encoding` | Encode shared values as seeds in domain-native representations that toolchains enforce inescapably, resolving boundary conditions by closing domains in dependency order |
 | `code-review-cycle` | Run a full code review cycle on recent changes: lint auto-fix, three-agent quality review (reuse, quality, efficiency), boundary analysis with separate new-file and modified-file review tracks, code smell audit with deferred triggers, and error-contract review |
-| `design` | Root index for the design-* family — UI/UX design review, refinement, and production polish across foundation (project context, design system, frontend scaffolding), visual treatment (color, typography, layout, motion), UX content and flow (clarity, onboarding, adaptation), and review/quality (audit, critique, check, polish, harden) |
+| `design` | Design mode root and index for the design-* family: UI/UX generation, review, and polish, organized around the order in which a person perceives an interface (seen, attended, remembered, judged, reasoned about) and a continuum of UX concepts from emergent goals to directly buildable properties |
 | `design-adapt` | Adapt designs to work across different screen sizes, devices, contexts, or platforms |
 | `design-animate` | Review a feature and enhance it with purposeful animations, micro-interactions, and motion effects that improve usability and delight |
 | `design-arrange` | Improve layout, spacing, and visual rhythm |
@@ -183,6 +197,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full guide, or read the [Best Pra
 | `design-critique` | Evaluate design from a UX perspective, assessing visual hierarchy, information architecture, emotional resonance, cognitive load, and overall quality with quantitative scoring, persona-based testing, and actionable feedback |
 | `design-delight` | Add moments of joy, personality, and unexpected touches that make interfaces memorable and enjoyable to use |
 | `design-distill` | Strip designs to their essence by removing unnecessary complexity |
+| `design-evaluate` | Evaluate a UI design in its real context, in the order a person perceives it: what is seen first, then attended to, remembered, judged, and reasoned about |
 | `design-extract` | Extract and consolidate reusable components, design tokens, and patterns into your design system |
 | `design-frontend` | Create distinctive, production-grade frontend interfaces that avoid generic AI aesthetics |
 | `design-harden` | Improve interface resilience through better error handling, i18n support, text overflow handling, and edge case management |

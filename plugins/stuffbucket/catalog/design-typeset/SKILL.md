@@ -231,3 +231,14 @@ Apply changes, re-run the validator, show what changed and why.
 ## Repeat Rounds 2-3
 
 Continue the implement-validate-refine loop until the designer is satisfied.
+
+## Evaluate in context
+
+This playbook generates form, the smaller share of the design loop. The concepts it builds: similarity and the Von
+Restorff effect for a hierarchy that reads at a glance (`perception.md`); chunking for scannable sections
+(`memory.md`). Load them from the `design` skill's references with `get_skill` (name `design`, resource
+`references/<file>`).
+
+Stop at the first complete draft that renders and hand it to `design-evaluate`, which checks it in its real context in
+perception order: seen, attended, remembered, judged, reasoned about. Repair what it finds in small passes, each
+followed by another evaluation.
