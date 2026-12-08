@@ -132,6 +132,10 @@ func TestExplicitlyNamesSkill(t *testing.T) {
 	if !explicitlyNamesSkill("Use Rigor mode", mode) || explicitlyNamesSkill("rigour", mode) {
 		t.Error("mode skill")
 	}
+	// The mode name is an ordinary word, so it alone does not name the skill.
+	if explicitlyNamesSkill("add more rigor to my test suite", mode) {
+		t.Error("mode skill named by its first word alone")
+	}
 	fix := &Skill{Name: "rigor-bug-fix"}
 	if !explicitlyNamesSkill("rigor bug fix please", fix) || explicitlyNamesSkill("rigor bug", fix) {
 		t.Error("multi-token skill")
