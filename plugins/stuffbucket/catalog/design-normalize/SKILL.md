@@ -68,3 +68,14 @@ After normalization, ensure code quality:
 - Remove orphaned code made obsolete by normalization.
 - Verify quality: lint, type-check, test. Ensure no regressions.
 - Ensure DRYness: consolidate duplication from refactoring.
+
+## Evaluate in context
+
+This playbook generates form, the smaller share of the design loop. The concepts it builds: similarity
+(`perception.md`) and Jakob's law (`judgment.md`): consistency inside the product is a convention people learn and
+rely on. Load them from the `design` skill's references with `get_skill` (name `design`, resource
+`references/<file>`).
+
+Stop at the first complete draft that renders and hand it to `design-evaluate`, which checks it in its real context in
+perception order: seen, attended, remembered, judged, reasoned about. Repair what it finds in small passes, each
+followed by another evaluation.

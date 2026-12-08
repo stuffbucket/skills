@@ -340,3 +340,14 @@ Test that delight actually delights:
 Remember: Delight is the difference between a tool and an experience. Add personality, surprise
 users positively, and create moments worth sharing. But always respect usability - delight should
 enhance, never obstruct.
+
+## Evaluate in context
+
+This playbook generates form, the smaller share of the design loop. The concepts it builds: the peak-end rule
+(`memory.md`): place delight at the peak and the end of the journey; the aesthetic-usability effect (`perception.md`)
+is a goal judged from the whole, never added directly. Load them from the `design` skill's references with `get_skill`
+(name `design`, resource `references/<file>`).
+
+Stop at the first complete draft that renders and hand it to `design-evaluate`, which checks it in its real context in
+perception order: seen, attended, remembered, judged, reasoned about. Repair what it finds in small passes, each
+followed by another evaluation.

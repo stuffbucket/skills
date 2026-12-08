@@ -10,7 +10,7 @@ import (
 	"github.com/stuffbucket/skills/server/internal/policy"
 )
 
-var ids = []string{"noodle", "rigor"}
+var ids = []string{"design", "noodle", "rigor"}
 
 func TestParseSwitch(t *testing.T) {
 	cases := []struct {
@@ -38,6 +38,22 @@ func TestParseSwitch(t *testing.T) {
 		{"<skill-context>\nstuffbucket-mode: off\n</skill-context>", Switch{TurnOff, ""}},
 		{"<skill-context>\nstuffbucket-mode: \n</skill-context>", Switch{Status, ""}},
 		{"the stuffbucket-mode: line is documented here", Switch{}},
+		// "design" is an ordinary word: only a request for the Stuffbucket mode switches.
+		{"/stuffbucket:mode design", Switch{TurnOn, "design"}},
+		{"design mode on", Switch{TurnOn, "design"}},
+		{"Use design mode. Make the pricing page feel calmer.", Switch{TurnOn, "design"}},
+		{"use design mode in this session", Switch{TurnOn, "design"}},
+		{"use rigor mode on this bug", Switch{TurnOn, "rigor"}},
+		{"design mode off", Switch{TurnOff, ""}},
+		{"the design mode in Figma hides the inspect panel", Switch{}},
+		{"let's design a mode selector for the toolbar", Switch{}},
+		{"how does design mode work?", Switch{}},
+		{"switch to design mode in Figma and export the frame", Switch{}},
+		{"is design mode on in the editor?", Switch{}},
+		{"use the design mode toggle in the header", Switch{}},
+		{"turn on design mode of the iframe with document.designMode", Switch{}},
+		{"exit design mode in Figma, then use rigor mode", Switch{TurnOn, "rigor"}},
+		{"set dark mode off in settings", Switch{}},
 	}
 	for _, c := range cases {
 		if got := ParseSwitch(c.prompt, ids); got != c.want {
@@ -167,6 +183,50 @@ func TestClaudeModeLifecycle(t *testing.T) {
 	}
 	if sub := s.run("subagent-start"); sub.Kind != jsjson.Object || len(sub.O) != 0 {
 		t.Fatal("mode off: delegates get no context")
+	}
+}
+
+func TestDesignModeLifecycle(t *testing.T) {
+	s := newSession(t, "claude", "design-session")
+
+	if ctx := s.prompt("switch to design mode in Figma and list the frames"); ctx != "" {
+		t.Fatalf("another product's design mode must not switch, got %q", ctx)
+	}
+	ctx := s.prompt("design mode on")
+	for _, want := range []string{"Design mode is now on", "<design>", "## Perceive first", "## The loop: 30% form, 70% evaluation",
+		"## Concept continuum", "## Playbook router", "design-evaluate", "design-adapt, design-animate"} {
+		if !strings.Contains(ctx, want) {
+			t.Errorf("activation context lacks %q", want)
+		}
+	}
+
+	s.prompt("make the pricing table easier to scan")
+	denied, reason := s.tool("Edit", jsjson.Obj())
+	if !denied || !strings.Contains(reason, "no Design playbook has been loaded") || !strings.Contains(reason, "design-evaluate") {
+		t.Fatalf("first edit without a design playbook: denied=%v reason=%q", denied, reason)
+	}
+
+	s.prompt("now check it on mobile")
+	if denied, _ := s.tool("mcp__plugin_stuffbucket_skills__get_skill", skillArgs("design")); denied {
+		t.Fatal("get_skill is never refused")
+	}
+	if denied, _ := s.tool("Bash", jsjson.Obj()); !denied {
+		t.Fatal("the mode root is not a playbook, so loading it does not satisfy the gate")
+	}
+
+	s.prompt("evaluate the checkout flow")
+	s.tool("mcp__plugin_stuffbucket_skills__get_skill", skillArgs("design/design-evaluate"))
+	if denied, _ := s.tool("Write", jsjson.Obj()); denied {
+		t.Fatal("after loading design-evaluate this request, work is allowed")
+	}
+
+	sub := s.run("subagent-start").Get("hookSpecificOutput").Get("additionalContext").S
+	if !strings.Contains(sub, "## Design contract") || !strings.Contains(sub, "perception order") || strings.Contains(sub, "## Cross-family edges") {
+		t.Fatalf("subagent context must be exactly the design contract section, got %q", sub)
+	}
+
+	if ctx := s.prompt("design mode off"); !strings.Contains(ctx, "Design mode is now off") {
+		t.Fatalf("turning off: got %q", ctx)
 	}
 }
 

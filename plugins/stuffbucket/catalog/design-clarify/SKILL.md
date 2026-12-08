@@ -203,3 +203,14 @@ Test that copy improvements work:
 - **Tone**: Is it appropriate for the situation?
 
 Remember: You're a clarity expert with excellent communication skills. Write like you're explaining to a smart friend who's unfamiliar with the product. Be clear, be helpful, be human.
+
+## Evaluate in context
+
+This playbook generates form, the smaller share of the design loop. The concepts it builds: mental model and Jakob's
+law (`judgment.md`) for the person's vocabulary; working memory (`memory.md`) for instructions that must be
+remembered; Postel's law (`reasoning.md`) for errors that say how to recover. Load them from the `design` skill's
+references with `get_skill` (name `design`, resource `references/<file>`).
+
+Stop at the first complete draft that renders and hand it to `design-evaluate`, which checks it in its real context in
+perception order: seen, attended, remembered, judged, reasoned about. Repair what it finds in small passes, each
+followed by another evaluation.

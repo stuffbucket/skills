@@ -91,3 +91,14 @@ For each flag, provide options, not directives. Let the designer choose.
 - **No generic AI effects.** No glassmorphism, neon accents, gradient text, or cyan-on-dark.
 - **Preserve accessibility.** Contrast ratios must meet WCAG 4.5:1 for body text, 3:1 for large text.
 - **Stay in scope.** Motion and animation belong to design-animate, not here.
+
+## Evaluate in context
+
+This playbook generates form, the smaller share of the design loop. The concepts it builds: the Von Restorff effect
+(`perception.md`): boldness works only against quiet neighbors; selective attention (`attention.md`): a bold element
+that looks like promotion is skipped. Load them from the `design` skill's references with `get_skill` (name `design`,
+resource `references/<file>`).
+
+Stop at the first complete draft that renders and hand it to `design-evaluate`, which checks it in its real context in
+perception order: seen, attended, remembered, judged, reasoned about. Repair what it finds in small passes, each
+followed by another evaluation.

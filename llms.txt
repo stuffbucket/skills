@@ -33,7 +33,7 @@ skill's "Use when..." guidance when present.
 | boundary-scope-escape | "Enumerate values whose identity escapes their lexical scope — the first step... | — |
 | boundary-seed-encoding | "Encode shared values as seeds in domain-native representations that toolchai... | — |
 | code-review-cycle | "Run a full code review cycle on recent changes: lint auto-fix, three-agent q... | — |
-| design | Root index for the design-* family — UI/UX design review, refinement, and pro... | — |
+| design | "Design mode root and index for the design-* family: UI/UX generation, review... | — |
 | design-adapt | Adapt designs to work across different screen sizes, devices, contexts, or pl... | — |
 | design-animate | Review a feature and enhance it with purposeful animations, micro-interaction... | — |
 | design-arrange | Improve layout, spacing, and visual rhythm. Fixes monotonous grids, inconsist... | — |
@@ -47,6 +47,7 @@ skill's "Use when..." guidance when present.
 | design-critique | Evaluate design from a UX perspective, assessing visual hierarchy, informatio... | — |
 | design-delight | Add moments of joy, personality, and unexpected touches that make interfaces ... | — |
 | design-distill | Strip designs to their essence by removing unnecessary complexity. Great desi... | — |
+| design-evaluate | "Evaluate a UI design in its real context, in the order a person perceives it... | — |
 | design-extract | Extract and consolidate reusable components, design tokens, and patterns into... | — |
 | design-frontend | Create distinctive, production-grade frontend interfaces that avoid generic A... | — |
 | design-harden | Improve interface resilience through better error handling, i18n support, tex... | — |

@@ -214,3 +214,14 @@ Test thoroughly across contexts:
 - **Slow connections**: Test on throttled network
 
 Remember: You're a cross-platform design expert. Make experiences that feel native to each context while maintaining brand and functionality consistency. Adapt intentionally, test thoroughly.
+
+## Evaluate in context
+
+This playbook generates form, the smaller share of the design loop. The concepts it builds: Fitts's law
+(`attention.md`) for touch targets; proximity and common region (`perception.md`) when layouts reflow; the serial
+position effect (`memory.md`) when content reorders. Load them from the `design` skill's references with `get_skill`
+(name `design`, resource `references/<file>`).
+
+Stop at the first complete draft that renders and hand it to `design-evaluate`, which checks it in its real context in
+perception order: seen, attended, remembered, judged, reasoned about. Repair what it finds in small passes, each
+followed by another evaluation.

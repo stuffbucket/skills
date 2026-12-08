@@ -16,6 +16,25 @@ Protocol**. Follow the protocol before proceeding — if no design context exist
 
 Conduct a holistic design critique, evaluating whether the interface actually works — not just technically, but as a designed experience. Think like a design director giving feedback.
 
+## Perception order
+
+Critique the interface in the order a person meets it, and present Priority Issues in that order within each severity.
+Each dimension below belongs to a stage; the stage's concepts are in the `design` skill's references (`get_skill` name
+`design`, resource `references/<file>`):
+
+| Stage | Dimensions | Concepts |
+| --- | --- | --- |
+| 1 Seen | 1 AI slop, 2 Visual hierarchy, 6 Composition, 8 Color | `perception.md` |
+| 2 Attended | 5 Discoverability and affordance, 7 Typography as communication | `attention.md` |
+| 3 Remembered | 3 Information architecture and cognitive load, 4 Emotional journey | `memory.md` |
+| 4 Judged | 10 Microcopy and voice, persona walkthroughs | `judgment.md` |
+| 5 Reasoned about | 9 States and edge cases | `reasoning.md` |
+
+Observe the rendered interface for each stage rather than reading the source. Name the concept behind each issue, and
+when a goal (aesthetic-usability, flow, cognitive load, mental model) falls short, trace it to the stage issue that
+causes it. For a full stage-by-stage evaluation with evidence, use `design-evaluate`; this critique adds the heuristic
+scores, the persona red flags, and the conversation with the user.
+
 ## Phase 1: Design Critique
 
 Evaluate the interface across these dimensions:
@@ -145,7 +164,7 @@ For each issue, tag severity as **P0** blocker, **P1** serious, **P2** moderate,
 - **Why it matters**: How this hurts users or undermines goals
 - **Fix**: What to do about it (be concrete)
 - **Suggested command**: Which command could address this (from: /design-animate, /design-quieter,
-  /design-optimize, /design-adapt, /clarify, /design-distill, /design-delight, /design-onboard,
+  /design-optimize, /design-adapt, /design-clarify, /design-distill, /design-delight, /design-onboard,
   /design-normalize, /design-check, /design-harden, /design-polish, /design-extract, /design-bolder,
   /design-arrange, /design-typeset, /design-critique, /design-colorize, /design-overdrive)
 
@@ -221,7 +240,7 @@ List recommended commands in priority order, based on the user's answers:
 **Rules for recommendations**:
 
 - Only recommend commands from: /design-animate, /design-quieter, /design-optimize, /design-adapt,
-  /clarify, /design-distill, /design-delight, /design-onboard, /design-normalize, /design-check,
+  /design-clarify, /design-distill, /design-delight, /design-onboard, /design-normalize, /design-check,
   /design-harden, /design-polish, /design-extract, /design-bolder, /design-arrange, /design-typeset,
   /design-critique, /design-colorize, /design-overdrive
 - Order by the user's stated priorities first, then by impact

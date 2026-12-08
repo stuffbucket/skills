@@ -109,3 +109,14 @@ Ensure refinement maintains quality:
 - **Sophistication**: Does it feel more refined and premium?
 
 Remember: Quiet design is confident design. It doesn't need to shout. Less is more, but less is also harder. Refine with precision and maintain intentionality.
+
+## Evaluate in context
+
+This playbook generates form, the smaller share of the design loop. The concepts it builds: the Von Restorff effect
+(`perception.md`): keep one standout per region while lowering the rest; cognitive load (`memory.md`) is the goal that
+quieting serves. Load them from the `design` skill's references with `get_skill` (name `design`, resource
+`references/<file>`).
+
+Stop at the first complete draft that renders and hand it to `design-evaluate`, which checks it in its real context in
+perception order: seen, attended, remembered, judged, reasoned about. Repair what it finds in small passes, each
+followed by another evaluation.

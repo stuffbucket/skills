@@ -253,3 +253,14 @@ Pipe the palette (both modes) through `scripts/validate_colors.py`. Fix any
   for well-known brand primaries (IBM, LinkedIn, Spotify, HubSpot, etc.)
 - `scripts/validate_colors.py` — deterministic checker for contrast,
   scale completeness, semantic discriminability, and claim/hue match
+
+## Evaluate in context
+
+This playbook generates form, the smaller share of the design loop. The concepts it builds: the Von Restorff effect
+and similarity for what color singles out and groups (`perception.md`); Jakob's law and cognitive bias for the
+meanings people already attach to colors (`judgment.md`). Load them from the `design` skill's references with
+`get_skill` (name `design`, resource `references/<file>`).
+
+Stop at the first complete draft that renders and hand it to `design-evaluate`, which checks it in its real context in
+perception order: seen, attended, remembered, judged, reasoned about. Repair what it finds in small passes, each
+followed by another evaluation.
