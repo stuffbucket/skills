@@ -11,11 +11,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = (
     ROOT
-    / "plugins"
-    / "stuffbucket"
-    / "catalog"
-    / "skill-creator"
     / "scripts"
+    / "skill-tools"
     / "validate_schemas.py"
 )
 SPEC = importlib.util.spec_from_file_location("validate_schemas", SCRIPT)

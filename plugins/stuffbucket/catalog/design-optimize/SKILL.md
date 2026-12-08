@@ -201,3 +201,13 @@ Measure on real devices with real network conditions. Desktop Chrome with fast c
 - **Slow connections**: Throttle to 3G, test experience
 - **No regressions**: Ensure functionality still works
 - **User perception**: Does it feel faster?
+
+## Evaluate in context
+
+This playbook generates form, the smaller share of the design loop. The concepts it builds: the Doherty threshold,
+flow, and the goal-gradient effect for long waits (`attention.md`). Load them from the `design` skill's references
+with `get_skill` (name `design`, resource `references/<file>`).
+
+Stop at the first complete draft that renders and hand it to `design-evaluate`, which checks it in its real context in
+perception order: seen, attended, remembered, judged, reasoned about. Repair what it finds in small passes, each
+followed by another evaluation.

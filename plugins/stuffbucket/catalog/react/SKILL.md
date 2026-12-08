@@ -16,7 +16,6 @@ Small family with two complementary skills — one for runtime/build performance
 
 ## Cross-family edges
 
-- `tauri` (and especially `tauri-setup-vite`, `tauri-commands`, `tauri-events`) — when React is the frontend of a Tauri app; the React-side patterns live here while the Rust-side patterns live there.
 - `figma-make-to-vite` — turn a Figma Make export into a Vite + React app; pair with `react-composition` when extracting reusable components.
 - `design-frontend`, `design-extract`, `design-polish` — design judgment paired with React implementation.
 - `design-optimize` — when slow UI is symptom-first; `react-best-practices` is the root-cause counterpart.

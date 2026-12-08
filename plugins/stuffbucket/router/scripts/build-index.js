@@ -146,7 +146,7 @@ function extractTags(fm) {
   if (fm.metadata && typeof fm.metadata === 'object' && fm.metadata.tags) {
     return fm.metadata.tags;
   }
-  // Infer from name: "code-analysis-skill" → ["code", "analysis"]
+  // Infer from name: "pdf-tools-skill" → ["pdf", "tools"]
   const name = fm.name || '';
   return name.replace(/-skill$/, '').split('-').filter(Boolean);
 }

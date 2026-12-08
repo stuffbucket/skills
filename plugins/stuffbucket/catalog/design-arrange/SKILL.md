@@ -130,3 +130,13 @@ Create a systematic plan:
 - **Responsiveness**: Does the layout adapt gracefully across screen sizes?
 
 Remember: Space is the most underused design tool. A layout with the right rhythm and hierarchy can make even simple content feel polished and intentional.
+
+## Evaluate in context
+
+This playbook generates form, the smaller share of the design loop. The concepts it builds: proximity, common region,
+similarity, and the Von Restorff effect (`perception.md`); chunking and the serial position effect (`memory.md`). Load
+them from the `design` skill's references with `get_skill` (name `design`, resource `references/<file>`).
+
+Stop at the first complete draft that renders and hand it to `design-evaluate`, which checks it in its real context in
+perception order: seen, attended, remembered, judged, reasoned about. Repair what it finds in small passes, each
+followed by another evaluation.

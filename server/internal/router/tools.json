@@ -29,7 +29,7 @@
       "properties": {
         "name": {
           "type": "string",
-          "description": "Skill name or qualified namespace/name, e.g. git-workflow-skill or general/git-workflow-skill."
+          "description": "Skill name or qualified namespace/name, e.g. code-review-cycle or general/code-review-cycle."
         },
         "namespace": {
           "type": "string",

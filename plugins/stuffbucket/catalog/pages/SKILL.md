@@ -30,8 +30,6 @@ After the first run, individual steps can be re-run as needed (e.g. re-build + p
 - `figma-make-to-vite` — common predecessor: convert a Figma Make export into a Vite app, then deploy it through this pipeline.
 - `design-frontend`, `design-polish`, `design-check` — typical predecessors that produce ship-worthy UI.
 - `react-best-practices` — bundle / perf concerns surfaced during `pages-build-vite`.
-- `git-workflow-skill` — the commit and push steps; use here when the user prefers a richer git workflow.
-- `tauri` — explicitly NOT in this pipeline; Tauri ships installers, not static sites.
 
 ## Decision flow
 
@@ -45,5 +43,4 @@ After the first run, individual steps can be re-run as needed (e.g. re-build + p
 
 - Non-Vite frameworks (Next.js export, Astro, SvelteKit static-adapter) — the patcher is Vite-specific.
 - Hosting on Cloudflare Pages / Netlify / Vercel — these are GitHub Pages workflows.
-- Tauri or other desktop bundles — see the `tauri` family.
 - A project that already has a working `deploy.yml` and just needs a one-off deploy — `pages-push-vite` is enough.

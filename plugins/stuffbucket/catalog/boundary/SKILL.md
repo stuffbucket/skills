@@ -43,12 +43,9 @@ The skills are designed as a pipeline; pick the entry by what you have in hand.
 
 ## Cross-family edges
 
-- `code-analysis-skill` — for the raw static-analysis pass that feeds `boundary-scope-escape` and `boundary-drift-detection`.
-- `testing-skill` — domain closure usually pairs with property-style tests; `boundary-domain-closure` types narrow the surface, tests cover the rest.
+- `noodle-testing` — domain closure usually pairs with property-style tests; `boundary-domain-closure` types narrow the surface, tests cover the rest.
 - `code-review-cycle` — drift detection plugs into PR review.
 - `react-composition` — when the open domain is a React component API (boolean-prop proliferation), encode the seed as discriminated-union props.
-- `tauri-security-capabilities-authoring` — capability files are a closed-domain authoring exercise; the same closure discipline applies.
-- `git-workflow-skill` — diffs are the substrate for drift detection.
 
 ## Decision flow
 

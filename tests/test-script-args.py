@@ -26,12 +26,12 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CREATOR = ROOT / "plugins" / "stuffbucket" / "catalog" / "skill-creator" / "scripts"
+CREATOR = ROOT / "scripts" / "skill-tools"
 INIT = CREATOR / "init_skill.py"
 PACKAGE = CREATOR / "package_skill.py"
 VALIDATE = CREATOR / "quick_validate.py"
 BUILD_INDEX = ROOT / "plugins" / "stuffbucket" / "router" / "scripts" / "build-index.js"
-SAMPLE_SKILL = ROOT / "plugins" / "stuffbucket" / "catalog" / "file-management-skill"
+SAMPLE_SKILL = ROOT / "plugins" / "stuffbucket" / "catalog" / "code-review-cycle"
 SAMPLE_SKILL_NAME = SAMPLE_SKILL.name
 
 

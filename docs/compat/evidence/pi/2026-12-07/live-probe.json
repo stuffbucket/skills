@@ -1,0 +1,29 @@
+{
+  "verdict": "fail",
+  "mode": "live",
+  "nodeVersion": "v24.22.3",
+  "piVersion": "1.7.0",
+  "platform": "linux/arm64",
+  "inference": {
+    "baseUrl": "http://host.docker.internal:4141/v1",
+    "provider": "stuffbucket-host",
+    "api": "openai-responses",
+    "model": "gpt-5.6-sol-fast"
+  },
+  "mcp": {
+    "server": "stuffbucket",
+    "tool": "mcp__stuffbucket__get_skill",
+    "arguments": {
+      "name": "noodle-testing",
+      "namespace": "general",
+      "resource": "",
+      "execute": false,
+      "scriptArgs": []
+    }
+  },
+  "failure": {
+    "check": "get_skill arguments are exactly name and namespace",
+    "serverResponse": "resource must be a non-empty string.",
+    "reproducedOn": "84027ad8a52cc46ef5fd5a7ab56bc83a3529a2a6 (main) with git-workflow-skill"
+  }
+}

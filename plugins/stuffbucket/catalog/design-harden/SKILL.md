@@ -295,3 +295,14 @@ Test thoroughly with edge cases:
 - Use fixed widths for text
 - Assume English-length text
 - Block entire interface when one component errors
+
+## Evaluate in context
+
+This playbook generates form, the smaller share of the design loop. The concepts it builds: Postel's law and Tesler's
+law (`reasoning.md`); the Zeigarnik effect (`memory.md`) for interrupted work; the peak-end rule (`memory.md`) for
+error moments. Load them from the `design` skill's references with `get_skill` (name `design`, resource
+`references/<file>`).
+
+Stop at the first complete draft that renders and hand it to `design-evaluate`, which checks it in its real context in
+perception order: seen, attended, remembered, judged, reasoned about. Repair what it finds in small passes, each
+followed by another evaluation.

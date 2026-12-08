@@ -39,9 +39,9 @@ ACTIVE = (
 )
 
 BUILD_INDEX = "plugins/stuffbucket/router/scripts/build-index.js"
-BUILD_LLMS = "plugins/stuffbucket/catalog/skill-creator/scripts/generate_llms_txt.py"
+BUILD_LLMS = "scripts/skill-tools/generate_llms_txt.py"
 BUILD_README = "scripts/build-readme.js"
-EXTRACTOR = "plugins/stuffbucket/catalog/skill-creator/scripts/safe_extract_skill.py"
+EXTRACTOR = "scripts/skill-tools/safe_extract_skill.py"
 
 NPM_TOKEN = re.compile(r"(^|[\s;&|()\"'`])(npm|npx)(?=$|[\s;&|()\"'`])", re.M)
 CONSUMER = re.compile(r"^\s*(?:run: |- run: )?(?:pnpm|node)\s", re.M)
@@ -517,11 +517,11 @@ NODE_BUILTINS = {"fs", "path", "os", "node:fs", "node:path", "node:os"}
 # trusted generators. If any of them runs, it writes the sentinel.
 SHADOW_MODULES = ("json", "re", "difflib", "pathlib", "subprocess", "os", "typing", "enum")
 PR_HELPERS = (
-    "plugins/stuffbucket/catalog/skill-creator/scripts/quick_validate.py",
-    "plugins/stuffbucket/catalog/skill-creator/scripts/validate_schemas.py",
-    "plugins/stuffbucket/catalog/skill-creator/scripts/package_skill.py",
-    "plugins/stuffbucket/catalog/skill-creator/scripts/init_skill.py",
-    "plugins/stuffbucket/catalog/skill-creator/scripts/safe_markdownlint.mjs",
+    "scripts/skill-tools/quick_validate.py",
+    "scripts/skill-tools/validate_schemas.py",
+    "scripts/skill-tools/package_skill.py",
+    "scripts/skill-tools/init_skill.py",
+    "scripts/skill-tools/safe_markdownlint.mjs",
     "plugins/stuffbucket/runtime/stuffbucket-mcp",
 )
 

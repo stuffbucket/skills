@@ -15,7 +15,7 @@ const EVIDENCE = require(path.join(
   "compat",
   "evidence",
   "pi",
-  "2026-12-03",
+  "2026-12-07",
   "environment.json",
 ));
 const PROBE_EVIDENCE = require(path.join(
@@ -24,7 +24,7 @@ const PROBE_EVIDENCE = require(path.join(
   "compat",
   "evidence",
   "pi",
-  "2026-12-03",
+  "2026-12-07",
   "probe.json",
 ));
 const LIVE_PROBE_EVIDENCE = require(path.join(
@@ -33,7 +33,7 @@ const LIVE_PROBE_EVIDENCE = require(path.join(
   "compat",
   "evidence",
   "pi",
-  "2026-12-03",
+  "2026-12-07",
   "live-probe.json",
 ));
 const LAUNCHER = path.join(ROOT, "scripts", "verify-pi-agent.js");
@@ -175,7 +175,7 @@ test("live contract uses bridge networking without host credentials", () => {
   });
   assert.deepEqual(contract.live.expected, {
     tool: "mcp__stuffbucket__get_skill",
-    skill: "git-workflow-skill",
+    skill: "noodle-testing",
     namespace: "general",
     response: "STUFFBUCKET_PI_LIVE_OK",
   });
@@ -261,9 +261,9 @@ test("contract verifies native skill discovery through Pi RPC", () => {
     "--offline",
     "--no-mcp",
     "--skill",
-    "/plugin/catalog/git-workflow-skill/SKILL.md",
+    "/plugin/catalog/noodle-testing/SKILL.md",
   ]);
-  assert.equal(contract.nativeSkill.expectedCommand, "skill:git-workflow-skill");
+  assert.equal(contract.nativeSkill.expectedCommand, "skill:noodle-testing");
   assert.equal(contract.nativeSkill.expectedSource, "skill");
 });
 
@@ -300,10 +300,11 @@ test("evidence distinguishes verified capabilities from unprobed packaging", () 
       status: "verified-unexpanded",
     },
     liveModelMcpToolInvocation: {
-      status: "verified",
+      status: "failing",
       configuration: "host-bridge-openai-responses",
       model: "gpt-5.6-sol-fast",
       credentialMounts: false,
+      reason: EVIDENCE.capabilities.liveModelMcpToolInvocation.reason,
     },
     agentPlugins1: {
       status: "not-probed",
@@ -332,21 +333,16 @@ test("evidence distinguishes verified capabilities from unprobed packaging", () 
     api: contract.live.inference.api,
     model: contract.live.inference.defaultModel,
   });
-  assert.deepEqual(LIVE_PROBE_EVIDENCE.mcp, {
-    server: contract.mcp.serverName,
-    tool: contract.live.expected.tool,
-    arguments: {
-      name: contract.live.expected.skill,
-      namespace: contract.live.expected.namespace,
-    },
-  });
-  assert.equal(
-    LIVE_PROBE_EVIDENCE.response,
-    contract.live.expected.response,
-  );
+  assert.match(EVIDENCE.capabilities.liveModelMcpToolInvocation.reason, /resource ""/);
+  assert.equal(LIVE_PROBE_EVIDENCE.verdict, "fail");
+  assert.equal(LIVE_PROBE_EVIDENCE.mcp.server, contract.mcp.serverName);
+  assert.equal(LIVE_PROBE_EVIDENCE.mcp.tool, contract.live.expected.tool);
+  assert.equal(LIVE_PROBE_EVIDENCE.mcp.arguments.name, contract.live.expected.skill);
+  assert.equal(LIVE_PROBE_EVIDENCE.mcp.arguments.namespace, contract.live.expected.namespace);
+  assert.equal(LIVE_PROBE_EVIDENCE.response, undefined);
   assert.equal(
     EVIDENCE.evidencePath,
-    "docs/compat/evidence/pi/2026-12-03/README.md",
+    "docs/compat/evidence/pi/2026-12-07/README.md",
   );
 });
 
@@ -354,7 +350,7 @@ test("public status documents Pi's verified and unprobed surfaces", () => {
   assert.match(INTEGRATION_STATUS, /### Pi coding agent compatibility/);
   assert.match(INTEGRATION_STATUS, /Native Agent Skills \| Verified/);
   assert.match(INTEGRATION_STATUS, /Built-in stdio MCP \| Verified/);
-  assert.match(INTEGRATION_STATUS, /Live model → MCP tool invocation \| Verified/);
+  assert.match(INTEGRATION_STATUS, /Live model → MCP tool invocation \| Failing/);
   assert.match(INTEGRATION_STATUS, /Agent Plugins 1\.0 \| Not probed/);
   assert.match(
     INTEGRATION_STATUS,
@@ -366,7 +362,7 @@ test("public status documents Pi's verified and unprobed surfaces", () => {
   assert.match(INTEGRATION_STATUS, /"exposure": "direct"/);
   assert.match(
     INTEGRATION_STATUS,
-    /compat\/evidence\/pi\/2026-12-03\/README\.md/,
+    /compat\/evidence\/pi\/2026-12-07\/README\.md/,
   );
 });
 

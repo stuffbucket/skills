@@ -13,11 +13,8 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 VALIDATOR_PATH = (
     ROOT
-    / "plugins"
-    / "stuffbucket"
-    / "catalog"
-    / "skill-creator"
     / "scripts"
+    / "skill-tools"
     / "quick_validate.py"
 )
 SPEC = importlib.util.spec_from_file_location("quick_validate", VALIDATOR_PATH)

@@ -22,7 +22,7 @@ body:
     id: skill
     attributes:
       label: Affected skill (if applicable)
-      placeholder: e.g., skill-creator
+      placeholder: e.g., code-review-cycle
 
   - type: dropdown
     id: platform

@@ -12,11 +12,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 EXTRACTOR = (
     ROOT
-    / "plugins"
-    / "stuffbucket"
-    / "catalog"
-    / "skill-creator"
     / "scripts"
+    / "skill-tools"
     / "safe_extract_skill.py"
 )
 WORKFLOW = ROOT / ".github" / "workflows" / "skill-submission.yml"
@@ -81,7 +78,7 @@ class SafeExtractSkillTests(unittest.TestCase):
     def test_submission_workflow_uses_the_safe_extractor(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
 
-        self.assertIn("scripts/safe_extract_skill.py", workflow)
+        self.assertIn("scripts/skill-tools/safe_extract_skill.py", workflow)
         self.assertNotIn("unzip -q", workflow)
         self.assertNotIn("find /tmp/skill-extract", workflow)
         self.assertNotIn("cp -r", workflow)
@@ -102,10 +99,10 @@ class SafeExtractSkillTests(unittest.TestCase):
         )
         self.assertLess(
             validation_job.index("pnpm install --frozen-lockfile"),
-            validation_job.index("scripts/safe_extract_skill.py"),
+            validation_job.index("scripts/skill-tools/safe_extract_skill.py"),
         )
         self.assertLess(
-            validation_job.index("scripts/safe_extract_skill.py"),
+            validation_job.index("scripts/skill-tools/safe_extract_skill.py"),
             validation_job.index("pnpm run validate:one"),
         )
         self.assertNotIn("contents: write", validation_job)

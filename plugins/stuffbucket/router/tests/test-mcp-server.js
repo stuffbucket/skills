@@ -347,9 +347,9 @@ async function run() {
   test(
     "list_skills publishes namespace choices",
     Array.isArray(namespaceEnum) &&
-      namespaceEnum.includes("tauri") &&
+      namespaceEnum.includes("design") &&
       namespaceEnum.includes("general"),
-    "namespace enum containing tauri and general",
+    "namespace enum containing design and general",
   );
 
   // --- Test 4: list_skills (no filter) ---
@@ -384,7 +384,7 @@ async function run() {
   console.log("\n5. List Skills (filtered: 'file')");
   send(proc, "tools/call", {
     name: "list_skills",
-    arguments: { query: "file" },
+    arguments: { query: "review cycle" },
   });
   const filterResp = await waitForResponse();
   const filterText = filterResp.result.content[0].text;
@@ -396,11 +396,11 @@ async function run() {
   }
   test("returns results", Array.isArray(filteredSkills), "array");
   test(
-    "file-management-skill is top result",
+    "code-review-cycle is top result",
     filteredSkills &&
       filteredSkills.length > 0 &&
-      filteredSkills[0].name === "file-management-skill",
-    "file-management-skill first",
+      filteredSkills[0].name === "code-review-cycle",
+    "code-review-cycle first",
   );
 
   console.log("\n5a. List Skills (namespace filter: react)");
@@ -416,9 +416,9 @@ async function run() {
     "React skill bullets",
   );
   test(
-    "react namespace excludes Tauri skills",
-    !/- `tauri(?:-|`)/.test(reactText),
-    "no Tauri skill bullets",
+    "react namespace excludes Design skills",
+    !/- `design(?:-|`)/.test(reactText),
+    "no Design skill bullets",
   );
 
   console.log("\n5b. List Skills (query plus namespace union)");
@@ -465,7 +465,7 @@ async function run() {
   send(proc, "tools/call", {
     name: "list_skills",
     arguments: {
-      query: "Fix a failing unit test in a small JavaScript function",
+      query: "Fix a failing unit test",
     },
   });
   const explicitRoutingResp = await waitForResponse();
@@ -479,8 +479,8 @@ async function run() {
   );
   test(
     "full-sentence failing-test intent finds the public testing workflow",
-    explicitRoutingSkills.some((skill) => skill.name === "testing-skill"),
-    "testing-skill result",
+    explicitRoutingSkills.some((skill) => skill.name === "noodle-testing"),
+    "noodle-testing result",
   );
 
   send(proc, "tools/call", {
@@ -529,35 +529,35 @@ async function run() {
     "non-empty array",
   );
   test(
-    "code-analysis-skill in results",
-    stemSkills && stemSkills.some((s) => s.name === "code-analysis-skill"),
-    "code-analysis-skill found",
+    "code-review-cycle in results",
+    stemSkills && stemSkills.some((s) => s.name === "code-review-cycle"),
+    "code-review-cycle found",
   );
 
   // --- Test 7: get_skill (exact and qualified names) ---
-  console.log("\n7. Get Skill (exact: 'git-workflow-skill')");
+  console.log("\n7. Get Skill (exact: 'code-review-cycle')");
   send(proc, "tools/call", {
     name: "get_skill",
-    arguments: { name: "git-workflow-skill" },
+    arguments: { name: "code-review-cycle" },
   });
   const getResp = await waitForResponse();
   const getContent = getResp.result.content[0].text;
   test("returns content", getContent && getContent.length > 0, "non-empty");
   test(
     "contains frontmatter",
-    getContent && getContent.includes("name: git-workflow-skill"),
-    "name: git-workflow-skill",
+    getContent && getContent.includes("name: code-review-cycle"),
+    "name: code-review-cycle",
   );
   test("no isError", !getResp.result.isError, "not an error");
 
   send(proc, "tools/call", {
     name: "get_skill",
-    arguments: { name: "general/git-workflow-skill" },
+    arguments: { name: "general/code-review-cycle" },
   });
   const qualifiedResp = await waitForResponse();
   test(
     "qualified namespace/name resolves",
-    qualifiedResp.result.content[0].text.includes("name: git-workflow-skill") &&
+    qualifiedResp.result.content[0].text.includes("name: code-review-cycle") &&
       !qualifiedResp.result.isError,
     "qualified skill body",
   );
@@ -577,13 +577,13 @@ async function run() {
   test(
     "related skills stay within a declared skill family",
     relatedFooter.includes("`noodle-") &&
-      !relatedFooter.includes("azure-cli-setup"),
+      !relatedFooter.includes("code-review-cycle"),
     "Noodle-only related skills",
   );
 
   send(proc, "tools/call", {
     name: "get_skill",
-    arguments: { name: "git-workflow-skill", namespace: "react" },
+    arguments: { name: "code-review-cycle", namespace: "react" },
   });
   const wrongNamespaceResp = await waitForResponse();
   test(
@@ -764,17 +764,17 @@ async function run() {
   );
 
   // --- Test 8: get_skill (fuzzy — prefix match) ---
-  console.log("\n8. Get Skill (fuzzy prefix: 'file-management')");
+  console.log("\n8. Get Skill (fuzzy prefix: 'code-review')");
   send(proc, "tools/call", {
     name: "get_skill",
-    arguments: { name: "file-management" },
+    arguments: { name: "code-review" },
   });
   const fuzzyResp = await waitForResponse();
   const fuzzyContent = fuzzyResp.result.content[0].text;
   test(
-    "resolves to file-management-skill",
-    fuzzyContent && fuzzyContent.includes("file-management-skill"),
-    "file-management-skill in content",
+    "resolves to code-review-cycle",
+    fuzzyContent && fuzzyContent.includes("code-review-cycle"),
+    "code-review-cycle in content",
   );
   test("no isError", !fuzzyResp.result.isError, "not an error");
 
@@ -888,7 +888,7 @@ async function run() {
       method: "tools/call",
       params: {
         name: "get_skill",
-        arguments: { name: "git-workflow-skill" },
+        arguments: { name: "code-review-cycle" },
       },
     },
     {
@@ -902,7 +902,7 @@ async function run() {
       method: "tools/call",
       params: {
         name: "list_skills",
-        arguments: { namespaces: ["tauri"] },
+        arguments: { namespaces: ["design"] },
       },
     },
   ]);
@@ -923,8 +923,8 @@ async function run() {
   const reactList = reactOnly.responses[1]?.result?.content?.[0]?.text || "";
   test(
     "unscoped discovery is restricted to enabled namespaces",
-    /- `react(?:-|`)/.test(reactList) && !/- `tauri(?:-|`)/.test(reactList),
-    "React skills without Tauri skills",
+    /- `react(?:-|`)/.test(reactList) && !/- `design(?:-|`)/.test(reactList),
+    "React skills without Design skills",
   );
   const disabledGet = reactOnly.responses[2]?.result;
   test(
@@ -943,7 +943,7 @@ async function run() {
   test(
     "explicit disabled namespace selection is rejected clearly",
     disabledList?.isError === true &&
-      /disabled by STUFFBUCKET_NAMESPACES: tauri/.test(
+      /disabled by STUFFBUCKET_NAMESPACES: design/.test(
         disabledList.content[0].text,
       ),
     "disabled namespace error",

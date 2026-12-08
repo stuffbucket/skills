@@ -1,0 +1,141 @@
+---
+import Base from '../layouts/Base.astro';
+import catalogIndex from '../../../plugins/stuffbucket/router/index.json';
+import pluginManifest from '../../../plugins/stuffbucket/plugin.json';
+import { MODES } from '../data/modes.js';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const repo = 'https://github.com/stuffbucket/skills';
+
+// Everything below is read from the plugin's committed manifest and router index at build
+// time, so version, counts, namespaces, and modes cannot drift from what ships.
+const version = pluginManifest.version;
+const skillCount = catalogIndex.count ?? catalogIndex.skills.length;
+const namespaces = catalogIndex.namespaces;
+
+const skillByName = new Map(catalogIndex.skills.map(s => [s.name, s]));
+const modeCopy = new Map(MODES.map((m, i) => [m.id, { ...m, order: i }]));
+const modes = (catalogIndex.modes ?? []).map(mode => {
+  const slug = mode.skill.split('/').at(-1);
+  const copy = modeCopy.get(mode.id);
+  return {
+    id: mode.id,
+    order: copy?.order ?? MODES.length,
+    title: copy?.title ?? mode.id.charAt(0).toUpperCase() + mode.id.slice(1),
+    summary: copy?.summary ?? skillByName.get(slug)?.description ?? '',
+    slug,
+    contract: mode.contract,
+    playbooks: mode.playbooks,
+  };
+}).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+---
+
+<Base title="About" description="Install the Stuffbucket plugin, and how its catalog, namespaces, and session modes work.">
+  <section class="docs-hero">
+    <h1>About the <span class="text-gradient">plugin</span></h1>
+    <p class="docs-subtitle">
+      One plugin for Claude Code and Copilot CLI: a native MCP server with two tools,
+      and a catalog of {skillCount} skills the agent loads on demand.
+    </p>
+  </section>
+
+  <article class="doc-page">
+    <div class="doc-header">
+      <span class="meta-badge">v{version}</span>
+      <span class="meta-badge">{skillCount} skills</span>
+      <span class="meta-badge">{namespaces.length} namespaces</span>
+      <span class="meta-badge">{modes.length} modes</span>
+    </div>
+
+    <div class="skill-content">
+      <h2 id="install">Install</h2>
+      <p>
+        Install the <code>stuffbucket</code> plugin from the GitHub-hosted plugin marketplace.
+        No package registry is involved.
+      </p>
+      <pre><code># Claude Code
+/plugin marketplace add stuffbucket/skills
+/plugin install stuffbucket@stuffbucket-skills
+
+# Copilot CLI
+copilot plugin marketplace add stuffbucket/skills
+copilot plugin install stuffbucket@stuffbucket-skills</code></pre>
+      <p>
+        Nothing else to install. The MCP server ships inside the plugin as a native binary for macOS, Linux,
+        and Windows (x64 and arm64), so it needs no Node.js, Python, or other runtime on your <code>PATH</code>.
+        A few skills bundle scripts that need their own interpreter, and only when the agent runs them
+        (<code>python3</code> for <code>.py</code>, Node.js for <code>.mjs</code>).
+      </p>
+
+      <h2 id="how-it-works">How it works</h2>
+      <p>
+        The <code>stuffbucket</code> MCP server exposes two tools instead of one per skill:
+        <code>list_skills</code> searches the catalog by intent, and <code>get_skill</code> loads a skill's
+        instructions or one of its bundled files. The context cost stays the same however large the catalog grows.
+        A session-start hook, and the server's own initialization instructions, tell the agent to use them.
+      </p>
+      <p>
+        Include the phrase <code>use stuffbucket</code> in a prompt to make the agent consult the catalog
+        before answering. Per-host details are in <a href={`${base}/docs/integration-status/`}>Integration status</a>.
+      </p>
+
+      <h2 id="namespaces">Namespaces</h2>
+      <p>
+        Every skill belongs to one catalog namespace. Claude Code asks for the plugin's
+        <strong>Stuffbucket catalog namespaces</strong> setting; other MCP clients set
+        <code>STUFFBUCKET_NAMESPACES</code> (for example <code>react,design</code>) when they launch the server.
+        The default, <code>*</code>, enables all of them.
+      </p>
+      <table>
+        <thead>
+          <tr><th>Namespace</th><th>Skills</th><th>Covers</th></tr>
+        </thead>
+        <tbody>
+          {namespaces.map(ns => (
+            <tr><td><code>{ns.id}</code></td><td>{ns.count}</td><td>{ns.description}</td></tr>
+          ))}
+        </tbody>
+      </table>
+
+      <h2 id="modes">Modes</h2>
+      <p>
+        A mode is a way of working that stays on for the rest of the session. Turning one on puts its mode skill
+        in context, and the plugin's hooks then remind the agent of the mode on every prompt, have it load one of the
+        mode's playbooks before its first file change or command in each request, and pass the mode's contract to
+        subagents. Modes are switched per session by those hooks; there is nothing to add to
+        <code>CLAUDE.md</code> or <code>AGENTS.md</code>.
+      </p>
+      {modes.map(mode => (
+        <Fragment>
+          <h3 id={`mode-${mode.id}`}>{mode.title}</h3>
+          <p>{mode.summary}</p>
+          <p>
+            Turn on with <code>/stuffbucket:mode {mode.id}</code> or say <code>{mode.id} mode on</code>.
+            Mode skill: <a href={`${base}/catalog/${mode.slug}/`}><code>{mode.slug}</code></a>.
+            Subagents receive its “{mode.contract}”.
+          </p>
+          <details>
+            <summary>{mode.playbooks.length} playbooks</summary>
+            <ul>
+              {mode.playbooks.map(p => (
+                <li><a href={`${base}/catalog/${p}/`}><code>{p}</code></a></li>
+              ))}
+            </ul>
+          </details>
+        </Fragment>
+      ))}
+      <p>
+        <code>/stuffbucket:mode off</code> (or <code>mode off</code>) turns the active mode off, and
+        <code>/stuffbucket:mode</code> on its own shows the current one. Every new session starts with no mode.
+        Mode playbooks live in the <code>general</code> namespace, so keep it enabled while you use a mode.
+      </p>
+
+      <h2 id="source">Source</h2>
+      <p>
+        Every catalog page is generated from the skill's <code>SKILL.md</code> in
+        <a href={repo}>stuffbucket/skills</a>. To add a skill, see <a href={`${base}/docs/contributing/`}>Contributing</a>
+        or start from the <a href={`${base}/create/`}>Create</a> page.
+      </p>
+    </div>
+  </article>
+</Base>

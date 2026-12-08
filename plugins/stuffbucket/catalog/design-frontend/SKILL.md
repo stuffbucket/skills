@@ -148,3 +148,14 @@ For detailed guidance, read these references:
 - `references/visual-foundations.md` — color systems, typography scales, spacing, layout grids, responsive patterns, visual hierarchy, data visualization
 - `references/research-methods.md` — user research methods (interviews, personas, journey maps, JTBD)
 - `references/design-strategy.md` — design briefs, principles, competitive analysis, metrics, stakeholder alignment
+
+## Evaluate in context
+
+This playbook generates form, the smaller share of the design loop. The concepts it builds: Prägnanz, proximity, and
+the Von Restorff effect for the first glance (`perception.md`); Fitts's law for the primary targets (`attention.md`);
+Jakob's law for conventions (`judgment.md`). Load them from the `design` skill's references with `get_skill` (name
+`design`, resource `references/<file>`).
+
+Stop at the first complete draft that renders and hand it to `design-evaluate`, which checks it in its real context in
+perception order: seen, attended, remembered, judged, reasoned about. Repair what it finds in small passes, each
+followed by another evaluation.

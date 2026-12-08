@@ -18,6 +18,12 @@ Run systematic **technical** quality checks and generate a comprehensive report.
 
 This is a code-level audit, not a design critique. Check what's measurable and verifiable in the implementation.
 
+In design mode this is a deep dive for `design-evaluate`. Tag each issue with the perception stage it affects, using
+the `design` skill's references (`get_skill` name `design`, resource `references/<file>`): contrast and theming are
+seen (`perception.md`); target size, focus order, and response time are attended (`attention.md`, Fitts's law and the
+Doherty threshold); responsive reflow affects seen and attended; error handling is reasoned about (`reasoning.md`).
+Accessibility runs through every stage.
+
 ## Diagnostic Scan
 
 Run comprehensive checks across 5 dimensions. Score each dimension 0-4 using the criteria below.

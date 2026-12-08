@@ -45,7 +45,7 @@ pnpm run bump -- <semver>   # bump the version across all plugin and marketplace
 ```
 
 Run a single skill validation: `pnpm run validate:one -- plugins/stuffbucket/catalog/<name>`. The
-validator is `plugins/stuffbucket/catalog/skill-creator/scripts/quick_validate.py` — invoke it
+validator is `scripts/skill-tools/quick_validate.py` — invoke it
 directly for tighter feedback loops.
 
 The MCP server source is the Go module in `server/` (official `modelcontextprotocol/go-sdk`; routing policy in
@@ -109,7 +109,7 @@ on PRs, but local checks are faster.
 (MD013 capped at 200 chars). A new skill that lints clean in isolation but fails MD040/MD013/MD032
 will block `pnpm run validate` — fix the markdown, don't suppress.
 
-**Modes.** A catalog skill with `metadata.mode` and `metadata.mode-contract` is a session mode (`rigor-mode`, `noodle`);
+**Modes.** A catalog skill with `metadata.mode` and `metadata.mode-contract` is a session mode (`design`, `rigor-mode`, `noodle`);
 its playbooks are the skills named `<mode>-*`, and `build-index.js` emits them as the index's `modes` list. The runtime's
 `hook <event>` subcommand (`server/internal/hooks`) implements the switch (`/stuffbucket:mode <name|off>` or `<name> mode on`),
 the per-prompt reminder, the once-per-request playbook gate on file changes and commands, and the delegate contract.
@@ -118,17 +118,6 @@ Both hosts' hook configs map onto the same four events; see the README's "Modes"
 **Trigger phrase + priming.** The catalog supports an explicit-routing memetic phrase — `use stuffbucket` — that signals downstream agents to call `list_skills`
 before answering. The README's "Trigger your agent to use skills" section is the canonical home for this, including a copy-pastable priming snippet for
 `CLAUDE.md` / `AGENTS.md` / `.clinerules`. When updating user-facing routing guidance, edit that README section rather than duplicating it here.
-
-**Tauri skill family (61 skills).** A large hierarchical cluster covers Tauri v2:
-`tauri-architecture`, `tauri-bundling`, `tauri-commands`, `tauri-debug-test`, `tauri-events`,
-`tauri-plugin-dev`, `tauri-plugins`, `tauri-security`, `tauri-setup`, `tauri-sidecar`,
-`tauri-tray-menu`, `tauri-updater`, `tauri-windows`. Each "parent" skill is a high-level orientation
-that triggers on broad reasoning ("how does Tauri's IPC work?"); each child (`<parent>-<topic>`) is a
-narrow deep-dive that triggers on specific implementation questions (e.g. `tauri-windows-splashscreen`,
-`tauri-bundling-macos-signing`). When adding a new Tauri topic, follow this two-level pattern — keep
-the parent ≤500 lines and push detail into siblings rather than expanding the parent. Some Tauri
-skills also ship hand-written browser-context code under `templates/` (e.g. the isolation hook); the
-root `eslint.config.mjs` ignores `**/templates/**` for that reason.
 
 ## When adding or editing skills
 

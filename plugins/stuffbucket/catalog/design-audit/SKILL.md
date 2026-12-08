@@ -55,6 +55,23 @@ Anyone with front-end code to improve. Adjust language to the user:
 
 For detailed definitions, violation patterns, and fix guidance: read `references/heuristics.md`.
 
+### Principles by perception stage
+
+Walk the principles in the order a person meets the interface, and group findings by stage within each severity. The
+stage concepts are in the `design` skill's references (`get_skill` name `design`, resource `references/<file>`).
+
+| Stage | Principles | Concepts |
+| --- | --- | --- |
+| 1 Seen | 8 Aesthetic and Minimalist Design, 12 Structure, 14 Perceptibility | `perception.md` |
+| 2 Attended | 1 Visibility of System Status, 11 Affordances and Signifiers | `attention.md` |
+| 3 Remembered | 6 Recognition Over Recall | `memory.md` |
+| 4 Judged | 2 Match Between System and Real World, 4 Consistency and Standards, 7 Flexibility and Efficiency | `judgment.md` |
+| 5 Reasoned about | 3 User Control and Freedom, 5 Error Prevention, 9 Error Recovery, 10 Help and Documentation, 15 Tolerance and Forgiveness | `reasoning.md` |
+
+13 Accessibility runs through every stage. An earlier-stage failure usually outranks a later one of the same severity,
+because later stages never see what earlier ones lose. For a stage-by-stage evaluation of a rendered draft with
+evidence, use `design-evaluate`; this audit adds the principle coverage and the implementation phases.
+
 ---
 
 ## Severity Scale

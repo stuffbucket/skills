@@ -444,6 +444,27 @@ body {
   color: var(--sl-color-accent);
 }
 
+.install-hint {
+  font-size: var(--fs-sm);
+  color: var(--sl-color-gray-3);
+  margin: -2rem auto 3rem;
+  position: relative;
+  z-index: 1;
+}
+
+.install-hint code {
+  font-family: var(--sl-font-mono);
+  color: var(--sl-color-gray-2);
+}
+
+.install-hint a {
+  color: var(--sl-color-gray-2);
+}
+
+.install-hint a:hover {
+  color: var(--sl-color-accent);
+}
+
 /* ── Feature grid ────────────────────────────────────────────── */
 
 .features {

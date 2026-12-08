@@ -452,7 +452,7 @@ function listFiles(relDir, accept, { recurse = true, skipDirs = [] } = {}) {
 
 const CODE_OR_DOC = (n) => /\.(js|mjs|py|sh|md|ya?ml|json|jsonc|toml|astro|txt|ts)$/.test(n);
 const ROUTER = "plugins/stuffbucket/router";
-const CREATOR = "plugins/stuffbucket/catalog/skill-creator";
+const CREATOR = "scripts/skill-tools";
 const activeFiles = [
   ...[
     "package.json",
@@ -475,7 +475,6 @@ const activeFiles = [
     "plugins/stuffbucket/runtime/stuffbucket-mcp",
     "plugins/stuffbucket/runtime/stuffbucket-mcp.ps1",
     "server/internal/policy/routing-policy.txt",
-    `${CREATOR}/SKILL.md`,
   ],
   // Recorded test data copies catalog descriptions, whose subject may be a package manager.
   ...listFiles("server", (n) => /\.(go|json|txt|mod)$/.test(n), { skipDirs: ["testdata"] }),
@@ -490,8 +489,6 @@ const activeFiles = [
   ...listFiles("plugins/stuffbucket/.claude-plugin", CODE_OR_DOC),
   ...listFiles(`${ROUTER}/scripts`, CODE_OR_DOC),
   ...listFiles(`${ROUTER}/tests`, CODE_OR_DOC),
-  ...listFiles(`${CREATOR}/scripts`, CODE_OR_DOC),
-  ...listFiles(`${CREATOR}/references`, CODE_OR_DOC),
 ].filter((rel, i, all) => all.indexOf(rel) === i && exists(rel));
 
 const NPM_WORD = new RegExp(`\\b(${NPM}|${NPX})\\b`);
@@ -541,9 +538,8 @@ for (const rel of [
   "plugins/stuffbucket/com.github.copilot/hooks/hooks.json",
   "server/internal/policy/routing-policy.txt",
   "server/internal/router/tools.json",
-  `${CREATOR}/SKILL.md`,
-  `${CREATOR}/scripts/generate_llms_txt.py`,
-  `${CREATOR}/scripts/init_skill.py`,
+  `${CREATOR}/generate_llms_txt.py`,
+  `${CREATOR}/init_skill.py`,
   "template/SKILL.md",
   ".claude-plugin/marketplace.json",
   ".github/plugin/marketplace.json",

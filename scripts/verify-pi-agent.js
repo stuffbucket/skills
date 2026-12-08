@@ -61,9 +61,9 @@ const contract = {
       "--offline",
       "--no-mcp",
       "--skill",
-      "/plugin/catalog/git-workflow-skill/SKILL.md",
+      "/plugin/catalog/noodle-testing/SKILL.md",
     ],
-    expectedCommand: "skill:git-workflow-skill",
+    expectedCommand: "skill:noodle-testing",
     expectedSource: "skill",
   },
   mcp: {
@@ -95,7 +95,7 @@ const contract = {
     },
     expected: {
       tool: "mcp__stuffbucket__get_skill",
-      skill: "git-workflow-skill",
+      skill: "noodle-testing",
       namespace: "general",
       response: "STUFFBUCKET_PI_LIVE_OK",
     },
